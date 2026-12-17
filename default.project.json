@@ -5,11 +5,12 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Shared": { "$path": "src/Shared" },
-      "Remotes": { "$className": "Folder" },
+      "Remotes": { "$className": "Folder", "$ignoreUnknownInstances": true },
       "Assets": {
         "$className": "Folder",
-        "VFX": { "$className": "Folder" },
-        "Icons": { "$className": "Folder" }
+        "$ignoreUnknownInstances": true,
+        "VFX": { "$className": "Folder", "$ignoreUnknownInstances": true },
+        "Icons": { "$className": "Folder", "$ignoreUnknownInstances": true }
       }
     },
     "ServerScriptService": {

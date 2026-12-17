@@ -1,9 +1,18 @@
 --!strict
 -- Contratos compartidos entre servidor y cliente. Toda tabla pública es exportada.
+-- Naming convention: inglés (camelCase / PascalCase), comentarios en español.
 
-export type ElementId = "Fire" | "Lightning" | "Water"
+export type ElementId = "Fire" | "Lightning"
 export type SpellSlot = 1 | 2 | 3 | 4 | 5
+export type DeliveryKind = "Projectile" | "AoE" | "Dash" | "Shield" | "Ultimate"
 export type StatusKind = "Burn" | "Stun" | "Freeze" | "Knockback"
+export type PhaseName = "Windup" | "Release" | "Travel" | "Impact"
+
+export type StatusSpec = {
+	Kind: StatusKind,
+	Duration: number,
+	Power: number,
+}
 
 export type SpellDef = {
 	Id: string,
@@ -15,6 +24,12 @@ export type SpellDef = {
 	Damage: number,
 	Windup: number,
 	Range: number,
+	Delivery: DeliveryKind,
+	HitboxRadius: number,
+	ProjectileSpeed: number,
+	StatusEffect: StatusSpec?,
+	KnockbackForce: number,
+	Interruptible: boolean,
 }
 
 export type PlayerCombatState = {
@@ -24,12 +39,30 @@ export type PlayerCombatState = {
 	Status: { [string]: number },
 }
 
-export type SpellRequest = {
+export type CastSpellRequest = {
 	spellId: string,
 	aimDirection: Vector3,
 	clientTimestamp: number,
+	castId: string,
 }
 
-export type PhaseName = "Windup" | "Release" | "Travel" | "Impact"
+export type SelectElementRequest = {
+	elementId: ElementId,
+}
+
+export type CombatStateSnapshot = {
+	mana: number,
+	maxMana: number,
+	cooldownEnds: { [string]: number },
+	statuses: { [string]: number },
+}
+
+export type SpellVFXEvent = {
+	castId: string,
+	spellId: string,
+	phase: PhaseName,
+	origin: Vector3,
+	aimDirection: Vector3,
+}
 
 return {}

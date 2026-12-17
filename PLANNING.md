@@ -88,7 +88,7 @@ Para que el combate se sienta instantáneo como en los mejores juegos de pelea d
    • Verifica predicción local: ¿está vivo, sin Stun y con Cooldown libre y Maná suficiente?
    • Si NO: dispara `UIAnimator.shakeInsufficientMana()` o flash de cooldown en la Hotbar + sonido seco (0 tráfico de red).
    • Si SÍ: reproduce animación de `Windup` local inmediata (0 ms de latencia percibida) y envía:
-     `CastSpellRequest:FireServer({ spellId = "Fire_1", aimDirection = unitVector, clientTime = os.clock() })`
+     `CastSpellRequest:FireServer({ spellId = "Fire_1", aimDirection = unitVector, clientTimestamp = os.clock() })`
        │
        ▼
 2. CombatService (Servidor — Única Autoridad)
@@ -174,7 +174,7 @@ Aunque trabajemos con agentes de IA, cada cambio cruza **8 roles con entregables
 
 | Fase | Nombre | Qué se Construye | Criterio de Listo (Gate de Aceptación) |
 |---|---|---|---|
-| **F0** | **Bases, Arquitectura, KB y Gates** | `AGENTS.md`, `PLANNING.md`, `HANDOFF.md`, `kb/` completa (con 35 docs oficiales de Roblox e ideas organizadas), `.agents/skills/`, contratos Luau base y validador `main.py --check`. | `python main.py --check` 100% verde; `kb/wiki/INDEX.md` y `tickets/` operativos; commit inicial limpio. |
+| **F0** | **Bases, Arquitectura, KB y Gates** | `AGENTS.md`, `PLANNING.md`, `HANDOFF.md`, `kb/` completa (con 36 docs oficiales de Roblox e ideas organizadas), `.agents/skills/`, contratos Luau base y validador `main.py --check`. | `python main.py --check` 100% verde; `kb/wiki/INDEX.md` y `tickets/` operativos; commit inicial limpio. |
 | **M1** | **Núcleo UI/UX (`UITheme` + `UIAnimator` + `HUDView`)** | Sistema de escalado `ScreenScaler`, motor de animaciones `UIAnimator` (tweens simples), barra de vida/maná reactiva y hotbar de 5 hechizos con cooldown radial. | 3 Sub-tests en verde; HUD montado por código sin un solo color/fuente hardcodeado; prueba responsive 1080p y móvil. |
 | **M2** | **Motor de Combate Server-Authoritative** | `CombatService`, `HitboxService`, `StatusEffectService` (`Burn`, `Stun`, `Freeze`, `Knockback`), rate-limiter y validación estricta de `RemoteEvents`. | Sub-test 2 (Anti-Exploit) resiste payloads maliciosos (`NaN`, `huge`, spam, tipos inválidos) sin errores ni daño falso. |
 | **M3** | **Vertical Slice: 2 Elementos Completos (Réplica de Mecánicas)** | Implementación completa de **Fuego (`Fire`)** y **Rayo (`Lightning`)** (o Agua): proyectil, AoE, dash/movilidad, escudo y ultimate, con las 4 fases de VFX/SFX. | Combate fluido de principio a fin entre 2 jugadores/dummies en Studio; 0 lag de servidor; 4 fases sensoriales por hechizo. |

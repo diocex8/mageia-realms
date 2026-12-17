@@ -1,13 +1,15 @@
 """Punto de entrada del gate de calidad de `Mageia Realms` (Python 3.14 stdlib).
 
 Uso:
-    python main.py --check   → ejecuta los 3 Sub-tests sobre src/ + kb/
+    python main.py --check   → ejecuta los 3 Sub-tests + paridad sobre src/ + kb/
     python main.py --test    → ejecuta la suite unittest de tests/
+    python main.py --json    → resultados como JSON (exit 1 si falla algún gate)
 """
 
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unittest
 from pathlib import Path
@@ -16,6 +18,7 @@ from auditor import (
     Resultado,
     auditar_estricto_y_contratos,
     auditar_legibilidad,
+    auditar_paridad_catalogos,
     auditar_seguridad,
     rutas_luau,
     verificar_integridad_documental,
@@ -24,29 +27,36 @@ from auditor import (
 RAIZ = Path(__file__).resolve().parent
 
 
-def _cargar_hechizos() -> list[dict[str, object]]:
-    """Extrae los hechizos declarados en SpellDefinitions.luau sin ejecutar Luau."""
-    ruta = RAIZ / "src" / "Shared" / "SpellDefinitions.luau"
-    if not ruta.is_file():
+def _cargar_hechizos(ruta: Path | None = None) -> list[dict[str, object]]:
+    """Extrae IDs y valores reales de SpellDefinitions.luau sin ejecutar Luau."""
+    origen = ruta or (RAIZ / "src" / "Shared" / "SpellDefinitions.luau")
+    if not origen.is_file():
         return []
-    texto = ruta.read_text(encoding="utf-8", errors="replace")
+    texto = origen.read_text(encoding="utf-8", errors="replace")
     hechizos: list[dict[str, object]] = []
     actual: dict[str, object] | None = None
+
     for linea in texto.splitlines():
-        if "Slot" in linea and "=" in linea and "manaCost" not in linea:
+        codigo = linea.split("--", 1)[0]
+        declaracion = re.search(r"Spells\.(\w+)", codigo)
+        if declaracion and "{" in codigo:
             if actual:
                 hechizos.append(actual)
-            actual = {"id": "<hechizo>"}
+            actual = {"id": declaracion.group(1)}
+            continue
         if actual is None:
             continue
+        identificado = re.search(r"\bId\s*=\s*['\"](\w+)['\"]", codigo)
+        if identificado:
+            actual["id"] = identificado.group(1)
         for clave, patron in (
             ("slot", "Slot"),
             ("manaCost", "ManaCost"),
             ("cooldownSeconds", "Cooldown"),
             ("baseDamage", "Damage"),
         ):
-            if patron in linea and "=" in linea:
-                valor = linea.split("=", 1)[1].strip().rstrip(",").split("--")[0].strip()
+            if patron in codigo and "=" in codigo:
+                valor = codigo.split("=", 1)[1].strip().rstrip(",").strip()
                 try:
                     actual[clave] = float(valor)
                 except ValueError:
@@ -56,17 +66,23 @@ def _cargar_hechizos() -> list[dict[str, object]]:
     return hechizos
 
 
-def ejecutar_check() -> int:
+def _resultados() -> list[tuple[str, Resultado]]:
     rutas = rutas_luau(RAIZ)
-    resultados: list[tuple[str, Resultado]] = [
-        ("Sub-test 1 · Contratos --!strict", auditar_estricto_y_contratos(rutas, spells=_cargar_hechizos())),
+    frescos = auditar_estricto_y_contratos(rutas, spells=_cargar_hechizos())
+    if frescos.ok:
+        frescos = auditar_paridad_catalogos(RAIZ)
+    return [
+        ("Sub-test 1 · Contratos --!strict + paridad", frescos),
         ("Sub-test 2 · Seguridad Anti-Exploit", auditar_seguridad(rutas)),
         ("Sub-test 3 · Legibilidad y Anti-UI", auditar_legibilidad(rutas)),
         ("Integridad documental kb/", verificar_integridad_documental(RAIZ)),
     ]
 
+
+def ejecutar_check() -> int:
+    resultados = _resultados()
     print("=" * 72)
-    print("MAGEIA REALMS · GATE DE CALIDAD (3 SUB-TESTS)")
+    print("MAGEIA REALMS · GATE DE CALIDAD (3 SUB-TESTS + PARIDAD)")
     print("=" * 72)
     for nombre, resultado in resultados:
         marca = "PASS" if resultado.ok else "FAIL"
@@ -92,15 +108,9 @@ def main(argv: list[str]) -> int:
     if "--test" in argv:
         return ejecutar_tests()
     if "--json" in argv:
-        rutas = rutas_luau(RAIZ)
-        datos = {
-            "subtest_1": auditar_estricto_y_contratos(rutas, spells=_cargar_hechizos()).__dict__,
-            "subtest_2": auditar_seguridad(rutas).__dict__,
-            "subtest_3": auditar_legibilidad(rutas).__dict__,
-            "kb": verificar_integridad_documental(RAIZ).__dict__,
-        }
+        datos = {nombre.lower().split(" · ")[0].replace(" ", "_"): resultado.__dict__ for nombre, resultado in _resultados()}
         print(json.dumps(datos, ensure_ascii=False, indent=2))
-        return 0
+        return 0 if all(resultado.ok for _, resultado in _resultados()) else 1
     return ejecutar_check()
 
 

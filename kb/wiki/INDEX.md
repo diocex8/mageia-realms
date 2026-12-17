@@ -1,7 +1,7 @@
 # 🗂️ INDEX — Wikipedia Interna de `Mageia Realms` (Empezar Siempre Aquí)
 
 > Mapa de todo el conocimiento validado del proyecto **MAGEIA REALMS (Arena de Combate Elemental en Roblox)**.
-> **Última entrega:** [[output/2026-12-06-sesion-f0-bases]] (Fundación F0 completa: auditoría de los 7 huecos del plan, reglas, KB, 35 docs oficiales de Roblox, 32 skills, scaffolding Luau `--!strict` y gate `python main.py --check` 100% verde).
+> **Última entrega:** [[output/2026-12-17-sesion-f0-cierre]] (Fundación F0 completa: auditoría de los 7 huecos del plan, reglas, KB, 36 docs oficiales de Roblox, 39 skills, scaffolding Luau `--!strict` y gate `python main.py --check` 100% verde).
 > **Regla obligatoria para IAs (OpenCode, Neon y Subagentes):** Leer este índice, `[[wiki/errores-conocidos]]`, `[[ideas/BACKLOG]]` y el último entregable de `kb/output/` antes de tocar cualquier archivo de código.
 
 ## Entradas de Wiki Validadas
@@ -13,7 +13,7 @@
 - [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
 
 ## Documentación Oficial de Roblox (`kb/docs/roblox/`)
-- Ver [[docs/roblox/INDEX]] y [[docs/roblox/SOURCES]] — 35 guías oficiales curadas desde `Roblox/creator-docs` (CC-BY 4.0) organizadas por: UI/UX, Scripting/Seguridad, Efectos/VFX, Audio, Animación, Input, DataStores, Studio MCP y Optimización.
+- Ver [[docs/roblox/INDEX]] y [[docs/roblox/SOURCES]] — 36 guías oficiales curadas desde `Roblox/creator-docs` (CC-BY 4.0) organizadas por: UI/UX, Scripting/Seguridad, Efectos/VFX, Audio, Animación, Input, DataStores, Studio MCP y Optimización.
 
 ## Ideas y Guía Futura del Juego (`kb/ideas/`)
 - [[ideas/BACKLOG]] — Sistema central de ideas separadas en **Etapa A (Réplica Técnica de Mecánicas de Elemental Battlegrounds)** y **Etapa B (Giro hacia Identidad Visual, Lore y Mecánicas Propias)**.

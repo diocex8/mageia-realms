@@ -8,7 +8,7 @@ creado: 2026-12-06
 # Enlaces y Fuentes Primarias del Proyecto (`Mageia Realms`)
 
 ## 1. Documentación Oficial de Roblox (`CC-BY 4.0`)
-- **Repositorio oficial:** `https://github.com/Roblox/creator-docs` (espejo curado de 35 guías en `kb/docs/roblox/`).
+- **Repositorio oficial:** `https://github.com/Roblox/creator-docs` (espejo curado de 36 guías en `kb/docs/roblox/`).
 - **Roblox Studio MCP nativo:** `kb/docs/roblox/studio-mcp.md` y `kb/docs/roblox/studio-mcp-open-cloud.md`.
 - **Seguridad Cliente-Servidor:** `kb/docs/roblox/security-tactics.md` y `kb/docs/roblox/security-client-server-boundary.md`.
 - **UI/UX y Escalado:** `kb/docs/roblox/ui-position-and-size.md`, `kb/docs/roblox/ui-size-modifiers.md`, `kb/docs/roblox/ui-appearance-modifiers.md`, `kb/docs/roblox/ui-animation.md`.

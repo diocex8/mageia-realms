@@ -20,7 +20,7 @@ validado: 2026-12-06
    - **Rojo (`default.project.json`)** mapea `src/Shared`, `src/Server` y `src/Client` hacia el `DataModel`. Todo código `.luau` se versiona en Git.
    - **Roblox Studio MCP** se usa para ensamblar mapas en `Workspace`, configurar `Lighting` (`Atmosphere`, `BloomEffect`, `BlurEffect`), prefabricar emisores de partículas en `ReplicatedStorage/Assets/VFX` y ejecutar diagnósticos en vivo.
 3. **Combate Híbrido: Validación en Servidor + VFX Predicho en Cliente:**
-   - El cliente reproduce la animación de `Windup` al instante y envía `{ spellId, aimDirection, clientTime }` por `CastSpellRequest` (`RemoteEvent`).
+   - El cliente reproduce la animación de `Windup` al instante y envía `{ spellId, aimDirection, clientTimestamp }` por `CastSpellRequest` (`RemoteEvent`).
    - El servidor valida tipos, anti-`NaN`, rate-limit, maná, cooldown y estado no-aturdido; calcula el impacto con `OverlapParams`/`RaycastParams` y emite `ReplicateSpellVFX` (`UnreliableRemoteEvent`) a todos los clientes para que rendericen las 4 fases del hechizo localmente.
 
 ## Límites y Trampas

@@ -28,3 +28,13 @@
 3. **Persistencia en M4:** ¿Usamos **ProfileStore** (estándar probado con session-lock) o implementación propia ligera con `UpdateAsync`? (Recomendación: **ProfileStore** para M4, salvo que prefieras 0 librerías externas).
 4. **¿Quién escribe los tests `REQ-*`?** ¿Quieres que yo (Arquitecto) escriba los archivos `tests/test_req_*.py` en rojo directamente antes de delegar cada feature al Implementador, o que solo te entregue los prompts/contratos para que el Implementador los cree?
 5. **Pendientes previas:** Idea del mapa / dirección visual del Dueño (para `docs/ART_DIRECTION.md`) e instalación local de Rokit/Rojo/Selene/Lune.
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-17)
+- **Veredicto:** aprobado con cambios — la auditoría fue correcta; F0.5 se ejecutó en la rama `fix/f05-hardening-auditor-contratos` y se mergeó a `main` (`8dd7172`), con salida real en la entrada `007`.
+- **Dudas respondidas:**
+  1. Convención inglés en Luau / español en docs: **aplicada** en F0.5 por instrucción directa del Dueño (`AGENTS.md §10` y ADR-004 §4). **Resuelta por: OpenCode en entrada 007** (pendiente de aprobación formal del Dueño sobre el estado de ADR-004).
+  5. Instalación de Rokit/Rojo/Selene/Lune: **resuelta** — Rokit 1.2.0 instalado, toolchain fijado en `rokit.toml` (Rojo 7.8.0, Selene 0.33.0, StyLua 2.7.0, Lune 0.11.2), `rojo build` / `selene src` / `stylua --check src` en verde. **Resuelta por: OpenCode en entrada 008**.
+- **Nuevas dudas:**
+  1. ¿Aprobás dejar ADR-004 como **Aceptada** ahora que su §5 quedó implementado?
+  2. ¿Confirmás que el Arquitecto escribe los `tests/test_req_*.py` en rojo en cada feature (como propusiste) o los delega?
+- **Siguiente paso:** revisión del Arquitecto de F0.5 y respuesta a las dos dudas nuevas antes de abrir M1.

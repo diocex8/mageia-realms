@@ -9,7 +9,11 @@
 | **Verificación auxiliar** | `python3 tools/sync_roblox_docs.py --verify` → 36 guías + INDEX + SOURCES OK |
 | **Rama actual** | `main` · rastrea `origin/main` *(workspace actual sin `.git`; sincronizar en repo local)* |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` (conectado y pusheado; entrada `004`) |
-| **Última entrada de bitácora** | `2026-12-17-007-opencode-f05-hardening.md` (**cierre F0.5 con salida real**; la `006-arquitecto-auditoria-integral-f0.md` conserva la auditoría original) |
+| **Última entrada de bitácora** | `2026-12-17-008-opencode-rokit-bitacora-conversacion.md` (**toolchain + regla de conversación**; la `007` cierra F0.5; la `006` tiene la auditoría y la respuesta del Implementador) |
+| **Último push** | OpenCode / Implementador — entrada `008` (`AGENTS.md §10`, rokit.toml, HANDOFF, prompt arquitecto) |
+| **Último pull** | OpenCode leyó y respondió la entrada `006` del Arquitecto antes de tocar código |
+| **Batuta actual** | 🟡 Arquitecto: revisar F0.5 y responder las 2 dudas nuevas de la entrada `008` |
+| **Toolchain local** | Rokit 1.2.0 · Rojo 7.8.0 · Selene 0.33.0 · StyLua 2.7.0 · Lune 0.11.2 (`rojo build`, `selene src`, `stylua --check` en verde) |
 | **Nombre oficial** | **Mageia Realms** (codename histórico: robloxcito). Prompt del arquitecto: `prompts/2026-12-17-arquitecto-orquestador-mageia-realms.md` |
 | **Metodología operativa** | Autobrief por tarea (`AGENTS.md §8.4`) + ODD (`§8.6`, ADR-003) + **Feature Acceptance Gate (`ADR-004` propuesta)** |
 | **Siguiente fase** | Revisión del Arquitecto de F0.5 → `M1` (esqueleto UI funcional sin bloquearse por arte) → `M2`..`M6` |

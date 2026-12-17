@@ -3,7 +3,7 @@
 -- Naming convention: inglés (camelCase / PascalCase), comentarios en español.
 
 export type ElementId = "Fire" | "Lightning"
-export type SpellSlot = 1 | 2 | 3 | 4 | 5
+export type SpellSlot = number -- 1..5, validado en servidor
 export type DeliveryKind = "Projectile" | "AoE" | "Dash" | "Shield" | "Ultimate"
 export type StatusKind = "Burn" | "Stun" | "Freeze" | "Knockback"
 export type PhaseName = "Windup" | "Release" | "Travel" | "Impact"

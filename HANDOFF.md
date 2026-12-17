@@ -11,6 +11,10 @@
 | **Ejecutar Gate Completo (3 Sub-tests)** | `python main.py --check` | Sub-test 1 (Contratos Luau `--!strict`), Sub-test 2 (Seguridad Anti-Exploit Server), Sub-test 3 (Legibilidad Humana + Anti-UI Genérica) + integridad de `kb/` y `tickets/`. |
 | **Correr Suite de Tests Unitarios** | `python main.py --test` | Ejecuta toda la batería de pruebas de `tests/` con salida detallada. |
 | **Sincronizar Docs Oficiales de Roblox** | `python tools/sync_roblox_docs.py --verify` | Verifica las 36 guías oficiales curadas en `kb/docs/roblox/` y su registro en `SOURCES.md`. |
+| **Toolchain (Rokit 1.2.0)** | `& "$env:USERPROFILE\.rokit\bin\rojo.exe" build default.project.json -o build.rbxlx` | Compila el place Luau (Rojo 7.8.0). |
+| **Lint Luau** | `& "$env:USERPROFILE\.rokit\bin\selene.exe" src` | Selene 0.33.0: 0 errores / 0 warnings. |
+| **Formato Luau** | `& "$env:USERPROFILE\.rokit\bin\stylua.exe" --check src` | StyLua 2.7.0: sin diffs de formato. |
+| **Lune** | `& "$env:USERPROFILE\.rokit\bin\lune.exe" --version` | Lune 0.11.2 instalado para specs futuras. |
 | **Construir Place de Roblox (cuando Rojo esté activo)** | `rojo build default.project.json -o build.rbxlx` | Empaqueta `src/Shared`, `src/Server` y `src/Client` en un archivo `.rbxlx` listo para abrir en Roblox Studio. |
 
 ---

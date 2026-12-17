@@ -34,12 +34,13 @@
 
 ## 3. Tipografía, Iconografía y Jerarquía Visual (Anti-UI Genérica)
 
-5. **Prohibición de Fuentes por Defecto y Jerarquía Estricta:**
-   - Queda prohibido usar `FredokaOne`, `Cartoon`, `SourceSans` o `GothamBold` sin tratamiento. Definir máximo **2 familias** por proyecto (ej. `BuilderSans` o `Oswald` para títulos/números de daño + `Montserrat` o `Gotham` para cuerpo).
-   - Toda etiqueta numérica (cooldowns, daño, munición, energía) usa `TextXAlignment` consistente y **números tabulares** o fuente monoespaciada si cambia rápido, para evitar que el texto "baile" frame a frame.
+5. **Tipografía Tokenizada y Jerarquía Estricta:**
+   - Prohibido usar fuentes legacy (`Legacy`, `SourceSans`, `Cartoon`, `Arial`) o aplicar `FredokaOne`/`GothamBold` "en crudo" sin tratamiento tipográfico (escala, peso, `UIStroke` o sombra definidos en el tema).
+   - Toda fuente se consume exclusivamente desde `UITheme.Fonts` (`Display`, `Body`, `MonoNumeric`), con un máximo de **2 familias visibles** por tema.
+   - Toda cifra dinámica (cooldowns, daño, maná, combos) usa alineación consistente (`TextXAlignment`) y fuente monoespaciada o espaciado tabular para que el número no "baile" frame a frame.
 6. **Micro-Layout y Respiración (Zero Clutter):**
-   - Prohibido pegar texto a los bordes: todo contenedor con texto o icono lleva `UIPadding` mínimo de `8px–12px` y `UICorner` coherente (si el marco exterior es `12px`, el interior es `8px`; nunca mezclar esquinas rectas con botones cápsula sin justificación).
-   - Los estados vacíos, deshabilitados o en cooldown nunca se dejan "muertos": usan desaturación (`0.35–0.45` de opacidad) + barrido radial/lineal de recarga, nunca un simple `TextLabel` que diga "Cooldown".
+   - Todo contenedor con texto o icono lleva `UIPadding` mínimo de `8px–12px` y geometría controlada por tokens (`UITheme.Geometry.OuterRadius` / `InnerRadius` en Etapa A, sobrescribible por biseles o marcos temáticos en Etapa B).
+   - Los estados vacíos, bloqueados o en cooldown nunca se dejan "muertos": usan desaturación (`0.35–0.45` de opacidad) + barrido radial/lineal de recarga, nunca un `TextLabel` estático que diga "Cooldown".
 
 ## 4. Reglas Anti-Modelos Genéricos (Geometría, Materiales y Silueta)
 
@@ -76,3 +77,53 @@
 15. **Asimetría y Silueta en Poses Clave:**
     - El personaje nunca se queda en simetría espejo durante un `Idle` de combate o un ataque. Un pie ligeramente adelantado, hombros en ángulos opuestos y cabeza compensando hacia el objetivo.
     - **Hitstop y Feedback:** Para golpes pesados o habilidades clave, implementar pausa de impacto breve (*hitstop* de `0.04s–0.07s` solo en atacante/objetivo o VFX) + impulso de cámara proporcional al peso de la habilidad.
+
+## 7. Arquitectura Visual Desacoplada (Cero Hardcode en Código)
+
+16. **Fuente Única de Verdad (`UITheme.luau` y `ElementVFXProfile.luau`):**
+    - Queda estrictamente prohibido escribir `Color3.fromRGB(...)`, `Color3.fromHex(...)`, `Enum.Font.*`, `UDim.new(...)` de radios o secuencias de color de VFX directamente dentro de scripts de pantallas o habilidades.
+    - Todo script de UI lee colores, sombras, bordes y fuentes desde `src/Shared/UITheme.luau`. Todo VFX de habilidad lee paleta, `ColorSequence`, texturas y multiplicadores de escala desde `src/Shared/ElementVFXProfile.luau`.
+    - **Regla de Prueba del Cambio de Tema:** Si cambiar el tema en `UITheme.luau` requiere editar más de un archivo para actualizar la estética de una ventana, la implementación se rechaza.
+
+## 8. Reglas Anti-Mapa e Iluminación Genérica (Escenarios y Atmósfera)
+
+17. **Contraste Figura-Fondo (La Arena Es el Lienzo, No la Protagonista):**
+    - Prohibido usar suelos con saturación alta o texturas ruidosas que compitan con los hechizos. El entorno de combate mantiene saturación baja-media (`S < 35%`) y valor controlado para que los VFX elementales (saturación alta) se lean al instante a 100 studs de distancia.
+    - Prohibido el *Baseplate* plano o terreno vacío sin hitos visuales: toda arena necesita **3 niveles de lectura espacial** (suelo jugable despejado, cobertura/pilares con silueta clara y fondo arquitectónico/horizonte para profundidad).
+18. **Iluminación Calibrada (`Lighting` y Post-Procesado):**
+    - Prohibida la configuración por defecto de Roblox Studio (`ClockTime = 14`, luz blanca plana, `Bloom` exagerado que quema la pantalla).
+    - Usar `Lighting.Technology = Enum.Technology.Future` (o `ShadowMap` optimizado si el objetivo móvil lo exige) con **contraste cálido/frío** entre luz solar (`ColorShift_Top`) y sombras ambientales (`OutdoorAmbient` nunca gris puro ni negro absoluto).
+    - `BloomEffect` estrictamente contenido (`Intensity <= 0.45`, `Threshold >= 1.2`) para que solo brillen los núcleos de VFX (`Core/Flash`) y acentos emisivos, jamás el cielo ni el suelo.
+    - Usar `Atmosphere` (`Density`, `Haze`, `Glare`) para separar planos de distancia y evitar el corte duro del horizonte.
+
+## 9. Reglas Anti-Audio Genérico (Feedback y Kinestesia Sonora)
+
+19. **Diseño Sonoro en Capas y Variación Orgánica:**
+    - Prohibido disparar el mismo sonido idéntico en ráfagas o ataques básicos (suena robótico). Todo SFX repetible aplica variación aleatoria de `PlaybackSpeed` (`0.92`–`1.08`) y ligero ajuste de volumen.
+    - Toda habilidad importante divide su audio en **3 momentos** vinculados a la animación/VFX: `Windup` (carga/silbido ascendente), `Release/Travel` (cuerpo elemental) e `Impact` (golpe grave + cola de resonancia).
+    - Mezcla obligatoria por `SoundGroup` (`SFX_Combat`, `SFX_UI`, `Ambience`, `Music`) y atenuación espacial (`RollOffMinDistance` / `RollOffMaxDistance`) calibrada para que un duelo al otro lado del mapa no sature el audio del jugador.
+
+## 10. Legibilidad de Combate, Responsive y Presupuesto de Rendimiento
+
+20. **Zona Segura Central y Claridad en PvP:**
+    - El **60% central de la pantalla** debe permanecer libre de HUD persistente durante el combate. Prohibido poner alertas gigantes, notificaciones de tienda o flashes blancos de pantalla completa que cieguen al jugador.
+    - **Lectura Aliado vs. Enemigo / Peligro:** Los ataques en área (AoE) con *windup* muestran siempre un indicador limpio en el suelo (anillo de borde nítido con llenado progresivo) cuyo color comunica peligro inmediato antes del impacto.
+    - Toda UI debe incluir `UIAspectRatioConstraint` o `UISizeConstraint` y validar que la barra de habilidades sea tocable en móvil (botones mínimos de `44x44 px` efectivos sin solaparse con el joystick/salto nativos).
+21. **Presupuesto Estricto de Rendimiento en VFX y Modelos:**
+    - Ninguna habilidad puede instanciar más de **1 `PointLight` temporal** por impacto (con fade rápido) ni superar un máximo de **40–60 partículas activas simultáneas** por hechizo estándar.
+    - Prohibido dejar instancias huérfanas: todo VFX, decal o clon visual usa pooling o limpieza garantizada (`Debris` / destructor en `Task`) con `CanCollide = false`, `CanQuery = false`, `CanTouch = false` y `CastShadow = false` en partes decorativas de VFX.
+
+## 11. Lista Negra y Protocolo de Auditoría Automática (Para Agentes IA)
+
+22. **Lista Negra de "Roblox Genérico" (Rechazo Inmediato):**
+    - Botones con degradado arcoíris saturado o glow blanco en todos los bordes.
+    - Modelos compuestos de bloques sin bisel en `SmoothPlastic` bañados en `Neon`.
+    - Proyectiles que son solo una esfera `Neon` viajando en línea recta sin estela ni anticipación.
+    - Habilidades sin *windup* ni recuperación (daño instantáneo sin telegrafía visual/sonora).
+    - Animaciones que solo rotan `RightShoulder` dejando el `LowerTorso` y `UpperTorso` rígidos.
+    - Códigos con colores o fuentes hardcodeados fuera de `UITheme.luau` / `ElementVFXProfile.luau`.
+23. **Compuerta de Auditoría Visual (Obligatoria al Entregar):**
+    - Antes de cerrar cualquier tarea de UI, modelo, VFX, iluminación o animación, el agente debe incluir un bloque breve de verificación indicando:
+      1. Qué **3 reglas** de `ART_DIRECTION.md` aplicó explícitamente.
+      2. Qué **tokens** de `UITheme.luau` o `ElementVFXProfile.luau` consumió (confirmando cero hardcode).
+      3. Qué **valores por defecto genéricos de Roblox** evitó (`SmoothPlastic`, `Linear`, `.Visible` en seco, `SourceSans`, `LightEmission = 1` en humo, etc.).

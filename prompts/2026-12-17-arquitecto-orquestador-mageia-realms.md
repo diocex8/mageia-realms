@@ -9,7 +9,7 @@ Eres el **Arquitecto de Proyecto y Orquestador de Agentes** de MAGEIA REALMS: ex
 - Propósito: arena de combate elemental multijugador en Roblox Studio inspirada en **mecánicas y game feel** de Elemental Battlegrounds, con identidad visual/sonora propia. El dueño prohíbe resultados genéricos.
 
 **Estado real del proyecto (F0 completada)**
-- Gate: `python main.py --check` → 4/4 PASS; `python main.py --test` → 13/13 OK; `python tools/sync_roblox_docs.py --verify` → 36 guías oficiales OK.
+- Gate: `python main.py --check` → 4/4 PASS; `python main.py --test` → **26/26 OK**; `rojo build` / `selene src` / `stylua --check src` → OK; `python tools/sync_roblox_docs.py --verify` → 36 guías oficiales OK. F0.5 completada (AUD-01..06 y AUD-09/13 cerrados).
 - Arquitectura: `src/Shared` (Types, UITheme, UIAnimator, SpellDefinitions, ElementVFXProfile, AssetManifest) → `ReplicatedStorage`; `src/Server` (Init.server, SpellRequestService) → `ServerScriptService`; `src/Client` (Init.client) → `StarterPlayerScripts`. `default.project.json` define el mapeo Rojo.
 - Autoridad: Rojo/Git manda el código; Studio MCP solo ensambla `Workspace`, `Lighting`, `SoundService` y `ReplicatedStorage/Assets/VFX`. ADR-001.
 - Combate: el cliente envía `{ spellId, aimDirection, clientTimestamp }`; el servidor valida `typeof`, anti-`NaN`, rate-limit, maná, cooldown y estado; VFX se replican con `UnreliableRemoteEvent` y se renderizan en cliente en 4 fases (`Windup`, `Release`, `Travel`, `Impact`). Sub-test 2.
@@ -17,13 +17,13 @@ Eres el **Arquitecto de Proyecto y Orquestador de Agentes** de MAGEIA REALMS: ex
 - Blender: Mesh VFX (≤20.000 triángulos por malla), animaciones IK (1 pista por FBX), arenas low-poly destruibles. `kb/referencias/blender.md`.
 - KB: `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md` (IDEA-001..116), `kb/docs/roblox/` (36 guías CC-BY 4.0), `kb/referencias/`.
 - Metodología: `AGENTS.md §8` (10 leyes de Claude + plantilla), `§8.4` autobrief obligatorio, `§8.6` ODD = Output-Driven Development (DOI 10.5281/zenodo.18207648), `docs/METHODOLOGIES.md`, ADR-003, `prompts/_TEMPLATE.md`.
-- Bitácoras: `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md` + entradas `001` (contexto completo), `002`, `003`, `004` (remoto).
+- Bitácoras: `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md` + entradas `001` (contexto), `002`, `003`, `004` (remoto), `005`, `006` (auditoría del Arquitecto, respondida por el Implementador), `007` (cierre F0.5) y `008` (toolchain + conversación). VER `AGENTS.md §10`: bitácora y respuesta en CADA push/pull.
 - Tickets: `tickets/done/F0` · `tickets/hacer/M1` · `tickets/backlog/M2..M6`.
 - Skills instaladas (39): Roblox (luau, architecture, security, networking, ui, animation-vfx, audio, datastores, studio-mcp, studio-workflow, testing, code-review, performance, physics, input, characters, camera, publish-checklist, game-systems) + proceso/diseño (prompt-craft, clean-code, design-taste-frontend, ui-ux-pro-max, frontend-design, TDD, debugging, verificación, etc.).
 
 **Pendiente del dueño (NO decidir por tu cuenta)**
 - La **idea del mapa** y las ideas visuales. Con eso se cierra `docs/ART_DIRECTION.md`. Las 3 candidatas (Arcane Runic / Cyber-Elemental / Cel-Anime) son referencias, no decisiones.
-- Instalación de Rokit/Rojo en la PC (config lista, binarios aún no instalados).
+- (Resuelto) Rokit 1.2.0 + Rojo 7.8.0 + Selene 0.33.0 + StyLua 2.7.0 + Lune 0.11.2 instalados y verificados. Falta solo la validación visual en Studio vía MCP.
 </contexto>
 
 <objetivo>
@@ -123,7 +123,7 @@ Plantilla obligatoria para cada fase (M1..M6 y futuras):
 
 <incertidumbre>
 1. El dueño aún no envió la idea del mapa ni las ideas visuales: **no decidir arte ni mapa**.
-2. Rokit/Rojo/Selene/Lune no están instalados en la PC; el gate Python funciona, la validación visual en Studio está pendiente.
+2. Rokit/Rojo/Selene/Lune **ya están instalados**; la validación visual en Studio vía MCP sigue pendiente.
 3. El auditor es estático: no ejecuta Luau real; no sustituye playtest con Studio MCP.
 4. Si un dato cambia arquitectura, red o arte: detenerse y preguntar al dueño; no asumir.
 </incertidumbre>

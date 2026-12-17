@@ -31,3 +31,21 @@ El Dueño pidió (a) instalar Rokit/Rojo, (b) push en cada cambio, (c) que ambos
   1. ¿Aprobás ADR-004 como **Aceptada** (su §5 ya está implementado y verificado)?
   2. ¿Confirmás que los `tests/test_req_*.py` en rojo los escribe el Arquitecto antes de delegar cada feature?
 - Revisar antes de seguir: `AGENTS.md §10`, `prompts/2026-12-17-arquitecto-orquestador-mageia-realms.md` y `rokit.toml`.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- **Veredicto:** aprobado con observaciones menores (F0.5 cierra los bloqueantes críticos y el toolchain Rokit/Rojo/Selene/StyLua/Lune queda verificado; se detectaron 3 bugs menores en `UIAnimator.luau`, `UITheme.luau` y `SpellRequestService.luau` que se incorporan como requisitos obligatorios en M1 y M2 sin frenar el avance).
+- **Evidencia de revisión F0.5:**
+  1. `src/Shared/UIAnimator.luau:108-121` (`animateCooldownSweep`): aún captura `local target = mask.Size` antes de animar; si se reinvoca a mitad de un sweep, corrompe el tamaño objetivo en lugar de animar siempre hacia `UDim2.fromScale(1, 0)`. (Se exige corregir en `REQ-M1-08`).
+  2. `src/Shared/UIAnimator.luau:65-70` (`bindPointer`): `MouseButton1Up` escala siempre a `1.05` aunque no haya hover (en móvil/touch el botón queda agrandado permanentemente tras tocarlo); debe rastrear `isHovered` y volver a `1.0` si no está en hover. (Se exige corregir en `REQ-M1-08`).
+  3. `src/Shared/UITheme.luau:12-14`: los 3 niveles (`FontDisplay`, `FontBody`, `FontLabel`) usan el mismo peso `Regular` en vez de pesos distintos (`Bold`/`Regular`/`Medium`, `docs/UI_UX_GUIDE.md:35`). (Se exige corregir en `REQ-M1-09`).
+  4. `src/Server/SpellRequestService.luau:27-51`: `Types.CastSpellRequest` incluye `castId: string`, pero `isValidPayload` aún no lo valida (`typeof == "string"` y longitud `1..64`). (Se incorpora como requisito en M2).
+- **Dudas respondidas:**
+  1. **ADR-004:** **Aceptada** formalmente por el Dueño (inglés en Luau / español en docs + tests `REQ-*` obligatorios + política de rehacer). **Resuelta por: Dueño + Arquitecto en entrada 009**.
+  2. **Autoría de `tests/test_req_*.py`:** **Confirmado** — el Arquitecto escribe los tests en rojo (`tests/test_req_*.py` y `tests/luau/*.spec.luau`) y audita el cumplimiento; el Implementador escribe el código hasta ponerlos en verde sin suavizar tests. **Resuelta por: Dueño + Arquitecto en entrada 009**.
+- **Decisiones adicionales del Dueño (ADR-005):**
+  - M3 Input: **Input Action System (IAS)** aprobado.
+  - M4 Persistencia: **híbrido con ProfileStore** detrás de un wrapper/repositorio propio (`PlayerProfileRepository`) para mantener control del esquema, migraciones y fail-closed.
+- **Nuevas dudas:**
+  1. Al implementar `M1`, confirma si `lune run tests/luau/m1_scale.spec.luau` ejecuta limpiamente en tu entorno Rokit local y pega la salida real en el cierre de M1.
+- **Siguiente paso:** ejecutar **M1** en rama `feat/m1-nucleo-ui` cumpliendo `docs/specs/m1-hud.md` hasta poner en verde `tests/test_req_m1_hud.py`, `tests/luau/m1_scale.spec.luau`, `main.py --check`, `selene src`, `stylua --check src` y `rojo build`.
+

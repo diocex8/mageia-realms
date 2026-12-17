@@ -1,16 +1,32 @@
 ---
 id: M1
-titulo: "Núcleo UI/UX Reactivo: ScreenScaler, HUDView (Barras Líquidas + Hotbar 5 Slots) y Cooldown Radial"
+titulo: "Núcleo UI/UX Estructural: ScreenScaleMath, ScreenScaler, ResourceBar, HotbarSlot y HUDView"
 estado: hacer
-depende_de: ["F0"]
+depende_de: ["F0", "F0.5"]
+spec: "docs/specs/m1-hud.md"
+tests_aceptacion:
+  - "tests/test_req_m1_hud.py"
+  - "tests/luau/m1_scale.spec.luau"
 ---
 
-# M1 — Núcleo UI/UX Anti-Genérico (`ScreenScaler` + `HUDView` + `UIAnimator`)
+# M1 — Núcleo UI/UX Anti-Genérico (`ScreenScaler` + `ResourceBar` + `HotbarSlot` + `HUDView`)
+
+> **Contrato completo:** `docs/specs/m1-hud.md` (`REQ-M1-01` .. `REQ-M1-10`).
+> **Política ADR-004:** Prohibido suavizar `tests/test_req_m1_hud.py` o `tests/luau/m1_scale.spec.luau`. Si falla 1 requerimiento, la entrega se rechaza y se corrige/rehace.
 
 ## Entregables
-- [ ] `src/Client/UI/ScreenScaler.luau` (`DeviceSafeInsets`, `UIScale` base `1920x1080` con boost táctil móvil ≥ 48px).
-- [ ] `src/Client/UI/HUDView.luau` (Barras de Vida y Maná con `UIGradient` animado y barra fantasma de daño; Hotbar de 5 ranuras con `CanvasGroup`, teclas `[1]-[5]` y barrido de cooldown).
-- [ ] Pruebas del Sub-test 1 y Sub-test 3 verificando 0 colores/fuentes hardcodeados y conexión completa a `UITheme` + `UIAnimator`.
+- [ ] `src/Shared/Logic/ScreenScaleMath.luau` (lógica pura sin `game:GetService`, base `1920×1080`, clamp `[0.55, 1.35]`, targets táctiles ≥ `48 px`).
+- [ ] `src/Client/UI/ScreenScaler.luau` (`DeviceSafeInsets`, `UIScale` reactivo a `ViewportSize`, limpieza `.Destroying`).
+- [ ] `src/Client/UI/ResourceBar.luau` (barra líquida en `CanvasGroup` con `UIGradient`, `GhostFill`, `TextScaled`, `UIPadding`).
+- [ ] `src/Client/UI/HotbarSlot.luau` (ranura 1:1 en 3 capas, icono desde `AssetManifest.iconFor`, contador numérico en décimas `%.1f` para daltonismo, `ClipsDescendants = false` para tecla).
+- [ ] `src/Client/UI/HUDView.luau` (2 barras + 5 ranuras en `UIListLayout` con API reactiva completa).
+- [ ] Ajustes de `src/Shared/UIAnimator.luau` (`isHovered` touch-safe, `animateCooldownSweep` → `UDim2.fromScale(1, 0)`, `pulseReady`, `shakeRejected`, `tweenBarFill`) y `src/Shared/UITheme.luau` (3 pesos tipográficos + `HealthFill`/`ManaFill`/`GhostFill`).
+- [ ] `src/Client/Init.client.luau` montando `ScreenScaler` + `HUDView` en `"MageiaRealmsHUD"`.
 
-## Criterio de Listo
-- `python main.py --check` 100% en verde + HUD montado por código en `PlayerGui` sin `Offset` rígido.
+## Criterio de Listo (Gate Completo)
+1. `python main.py --check` → 4/4 PASS.
+2. `python main.py --test` → 100% OK (incluidos los 10 tests `REQ-M1-*`).
+3. `lune run tests/luau/m1_scale.spec.luau` → `[PASS]`.
+4. `selene src` → 0 errors / 0 warnings.
+5. `stylua --check src` → sin diffs.
+6. `rojo build default.project.json -o build.rbxlx` → exit 0.

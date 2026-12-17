@@ -1,6 +1,6 @@
 # ADR-004 — Feature Acceptance Gate (Tests por Requerimientos) y Política de Rehacer
 
-- **Estado:** Propuesta (pendiente de confirmación final del Dueño) · **Fecha:** 2026-12-17 · **Autor:** Arquitecto / Orquestador · **Solicita:** Dueño
+- **Estado:** Aceptada · **Fecha:** 2026-12-17 · **Autor:** Arquitecto / Orquestador · **Aprueba:** Dueño
 
 ## Contexto
 Durante la auditoría post-F0 (`kb/raw/2026-12-17-auditoria-arquitectura-f0.md`) se detectó que `python main.py --check` devolvía `4/4 PASS` pese a contener fallas críticas (un crash en `Init.client.luau`, bypass con `math.huge`/`Vector3.zero` en `SpellRequestService.luau`, `UIAnimator.luau` violando `UI_UX_GUIDE.md §4` y un conteo de líneas de función roto ante `if/end`). Además, el Dueño requiere que **cada feature nueva tenga tests explícitos basados en requerimientos acordados**, y que si no cumple algún requerimiento, **el feature se rechaza y se rehace**.

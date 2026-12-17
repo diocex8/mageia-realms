@@ -19,3 +19,4 @@
 ## Referencias Cruzadas (`kb/referencias/`)
 - [[referencias/proyectos]] — Mapa exacto de reglas e infraestructura heredadas de `auto-cotization` y `std agent`.
 - [[referencias/enlaces]] — Fuentes primarias, repositorios de skills, documentación de Roblox y recursos de diseño.
+- [[referencias/blender]] — Restricciones verificadas de Blender → Roblox Studio (20.000 triángulos, FBX, huesos, 1 pista por export).

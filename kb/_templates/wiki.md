@@ -9,7 +9,7 @@ validado: {{DATE}}
 
 # {{Tema}}
 
-> **1 línea — resumen definitivo** (qué es esto y por qué existe en `robloxcito`).
+> **1 línea — resumen definitivo** (qué es esto y por qué existe en `Mageia Realms`).
 
 ## Lo esencial
 <!-- Numerado; cada punto es una afirmación verificada, no opinión -->

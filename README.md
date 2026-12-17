@@ -1,4 +1,4 @@
-# ROBLOXCITO — Arena de Combate Elemental en Roblox (Luau `--!strict` · Rojo · Studio MCP)
+# MAGEIA REALMS — Arena de Combate Elemental en Roblox (Luau `--!strict` · Rojo · Studio MCP)
 
 > **Propósito:** Desarrollar un juego de combate mágico y arenas elementales inspirado en las mecánicas y el *game feel* de *Elemental Battlegrounds*, construido con arquitectura **Server-Authoritative**, **UI 100% programática y animada en Luau** (`UITheme` + `UIAnimator`), **VFX/SFX desacoplados por perfil** y una dirección de arte modular para evolucionar de una réplica técnica de estudio a una obra con identidad visual propia.
 

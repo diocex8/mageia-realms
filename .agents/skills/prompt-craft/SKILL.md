@@ -4,7 +4,7 @@ description: "Reglas y plantillas para escribir prompts de élite basadas en la 
 version: 2.0.0
 ---
 
-# Prompt Craft — ROBLOXCITO (Claude Prompt Engineering + Orquestador Roblox)
+# Prompt Craft — MAGEIA REALMS (Claude Prompt Engineering + Orquestador Roblox)
 
 > Basado en la documentación oficial de Anthropic:
 > - Prompting best practices: `https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices`
@@ -38,7 +38,7 @@ Arquitecto de Sistemas Roblox / Desarrollador Luau (--!strict) / Diseñador UI-U
 </rol>
 
 <contexto>
-- Proyecto: robloxcito (Arena Elemental Server-Authoritative)
+- Proyecto: Mageia Realms (Arena Elemental Server-Authoritative)
 - Rama activa: feat/m<N>-<tema>
 - Contratos fuente de verdad: src/Shared/Types.luau, src/Shared/UITheme.luau, src/Shared/SpellDefinitions.luau
 - Servicios DataModel: <ReplicatedStorage | ServerScriptService | StarterPlayerScripts | PlayerGui | Workspace>

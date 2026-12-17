@@ -1,4 +1,4 @@
-"""Pruebas de los 3 Sub-tests obligatorios de `robloxcito`.
+"""Pruebas de los 3 Sub-tests obligatorios de `Mageia Realms`.
 
 TDD: Se escriben PRIMERO contra un módulo `auditor` que aún no existe.
 Cada prueba verifica un comportamiento observable con rutas y datos reales.

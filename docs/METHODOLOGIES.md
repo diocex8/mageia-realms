@@ -1,4 +1,4 @@
-# Metodologías Adoptadas en `robloxcito`
+# Metodologías Adoptadas en `Mageia Realms`
 
 > Todas son obligatorias para cualquier IA que trabaje aquí. Orden de prioridad: **proceso → artefacto → código**.
 

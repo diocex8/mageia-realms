@@ -1,4 +1,4 @@
-# 📡 Estado de Sincronización Inter-Agentes (`robloxcito`)
+# 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
 > **Última actualización:** 2026-12-17 · **Batuta:** Dueño · **Fase:** F0 completada, M1 en cola.
 
@@ -9,7 +9,8 @@
 | **Verificación auxiliar** | `python tools/sync_roblox_docs.py --verify` → 36 guías + INDEX + SOURCES OK |
 | **Rama actual** | `main` · rastrea `origin/main` · working tree limpio · último commit `d9cd4b5` |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` (conectado y pusheado; entrada `004`) |
-| **Última entrada de bitácora** | `2026-12-17-003-opencode-metodologias-odd-autobrief.md` (**lectura obligatoria**; la `002` tiene el contexto completo del proyecto) |
+| **Última entrada de bitácora** | `2026-12-17-005-opencode-nombre-oficial-y-prompt-arquitecto.md` (**lectura obligatoria**; la `002` tiene el contexto completo del proyecto) |
+| **Nombre oficial** | **Mageia Realms** (codename histórico: robloxcito). Prompt del arquitecto: `prompts/2026-12-17-arquitecto-orquestador-mageia-realms.md` |
 | **Metodología operativa** | Autobrief por tarea en `prompts/` (`AGENTS.md §8.4`) + ODD Output-Driven Development (`§8.6`, `docs/METHODOLOGIES.md`, ADR-003) |
 | **Siguiente fase** | Cerrar dirección de arte con la idea del mapa del Dueño → luego `M1` (esqueleto lógico + escalado) → Rokit/Rojo + Studio MCP |
 | **Decisión pendiente del Dueño** | Enviar la **idea del mapa y las ideas visuales**; con eso se cierra `docs/ART_DIRECTION.md` (no elegir de antemano entre Arcane Runic / Cyber-Elemental / Cel-Anime) |

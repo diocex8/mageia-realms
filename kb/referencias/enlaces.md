@@ -5,7 +5,7 @@ origen: "Fuentes oficiales de Roblox, Anthropic y repositorios de Agent Skills"
 creado: 2026-12-06
 ---
 
-# Enlaces y Fuentes Primarias del Proyecto (`robloxcito`)
+# Enlaces y Fuentes Primarias del Proyecto (`Mageia Realms`)
 
 ## 1. Documentación Oficial de Roblox (`CC-BY 4.0`)
 - **Repositorio oficial:** `https://github.com/Roblox/creator-docs` (espejo curado de 35 guías en `kb/docs/roblox/`).

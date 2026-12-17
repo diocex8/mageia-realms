@@ -1,14 +1,14 @@
-# ROBLOXCITO Foundation (F0) Implementation Plan
+# MAGEIA REALMS Foundation (F0) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Construir la infraestructura fundacional completa de `robloxcito` (contrato `AGENTS.md` con reglas de prompting de Claude, `PLANNING.md`, `kb/` con 36 guías oficiales de Roblox e ideas organizadas, 39 skills en `.agents/skills/`, contratos base en Luau `--!strict` y validador automatizado de los 3 Sub-tests en `main.py`).
+**Goal:** Construir la infraestructura fundacional completa de `Mageia Realms` (contrato `AGENTS.md` con reglas de prompting de Claude, `PLANNING.md`, `kb/` con 36 guías oficiales de Roblox e ideas organizadas, 39 skills en `.agents/skills/`, contratos base en Luau `--!strict` y validador automatizado de los 3 Sub-tests en `main.py`).
 
 **Architecture:** Repositorio híbrido Rojo (`src/Shared`, `src/Server`, `src/Client`) + Roblox Studio MCP con separación estricta entre mecánicas (`SpellDefinitions`) y presentación (`UITheme`, `UIAnimator`, `ElementVFXProfile`), auditado por un corredor en Python 3.14 (`main.py --check` / `--test`) que verifica los 3 Sub-tests en `< 1s`.
 
 **Tech Stack:** Luau (`--!strict`), Rojo (`default.project.json`), Rokit/Selene/StyLua configs, Python 3.14 stdlib (validador AST y runner de los 3 Sub-tests), Obsidian KB (`kb/`).
 
-**Spec:** `docs/superpowers/specs/2026-12-06-robloxcito-foundation-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-06-Mageia Realms-foundation-design.md`
 
 ## Global Constraints
 - Todo archivo `.luau` debe iniciar con `--!strict`, tener `<= 220` líneas, funciones `<= 30` líneas y `<= 4` parámetros.

@@ -74,7 +74,7 @@
       "computedHash": "2b04c4a612bb5b8b67b3f6885a1f5985815e474336cc8b62f8a54c2044ae735e"
     },
     "prompt-craft": {
-      "source": "local/robloxcito-claude-prompting",
+      "source": "local/mageia-realms-claude-prompting",
       "sourceType": "local",
       "skillPath": ".agents/skills/prompt-craft/SKILL.md",
       "computedHash": "c8648d67e4bd44aa494cb403f072d46bfb4b0dfd75dc7a6b246be13dce863f95"

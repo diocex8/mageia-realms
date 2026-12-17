@@ -1,4 +1,4 @@
-"""Auditoría estática de los 3 Sub-tests obligatorios de `robloxcito`.
+"""Auditoría estática de los 3 Sub-tests obligatorios de `Mageia Realms`.
 
 Módulo puro, sin dependencias externas: recibe rutas de archivos `.luau` y
 devuelve resultados verificables. Toda regla aquí está documentada en

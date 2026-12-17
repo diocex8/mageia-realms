@@ -1,4 +1,4 @@
-# 🔄 Flujo Paso a Paso para Crear y Evolucionar el Juego (`robloxcito`)
+# 🔄 Flujo Paso a Paso para Crear y Evolucionar el Juego (`Mageia Realms`)
 
 > Metodología disciplinada de 7 pasos por cada sistema o fase (`M1`–`M6`) para garantizar velocidad, 0 bugs de replicación y 0 estética genérica.
 

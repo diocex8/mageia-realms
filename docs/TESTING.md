@@ -1,4 +1,4 @@
-# 🧪 Sistema de Testing y Auditoría de los 3 Sub-tests (`robloxcito`)
+# 🧪 Sistema de Testing y Auditoría de los 3 Sub-tests (`Mageia Realms`)
 
 > Basado en la Regla de Oro de `std agent` y `auto-cotization`, adaptada a Luau `--!strict`, seguridad anti-exploit de Roblox y diseño UI/UX anti-genérico.
 

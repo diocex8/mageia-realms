@@ -1,6 +1,6 @@
 # 📚 Índice de Documentación Oficial de Roblox (`kb/docs/roblox/`)
 
-> Espejo curado de **36 guías oficiales** de `Roblox/creator-docs` (CC-BY 4.0) seleccionadas específicamente para construir `robloxcito`.
+> Espejo curado de **36 guías oficiales** de `Roblox/creator-docs` (CC-BY 4.0) seleccionadas específicamente para construir `Mageia Realms`.
 > Ver trazabilidad y hashes en [[docs/roblox/SOURCES]].
 
 ## Arquitectura & DataModel

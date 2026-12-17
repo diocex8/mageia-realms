@@ -9,7 +9,7 @@ creado: 2026-12-17
 
 > Fuente primaria: documentación oficial de Roblox Creator Docs (CC-BY 4.0). Ver `kb/docs/roblox/SOURCES.md`.
 
-| Tema | Regla oficial verificada | Implicación para `robloxcito` |
+| Tema | Regla oficial verificada | Implicación para `Mageia Realms` |
 |---|---|---|
 | **Presupuesto de malla** | Un `MeshPart` individual **no puede superar 20.000 triángulos**. | Un tornado o un pilar se exporta como malla separada; nunca fusionar todo el VFX en una sola malla. |
 | **Formato de exportación** | Exportar `.fbx` (también acepta `.gltf`/`.obj`). **Path Mode = Copy** + **Embed Textures** activado. | Las texturas viajan dentro del FBX; se evitan texturas rotas al importar. |

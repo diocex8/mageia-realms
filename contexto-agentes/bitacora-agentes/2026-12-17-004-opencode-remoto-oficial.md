@@ -21,4 +21,4 @@
 | `git status -sb` | `## main...origin/main` (sin cambios pendientes) |
 
 ## 4. Nota para el siguiente agente
-Todo el trabajo futuro se hace en ramas y se sube a `origin`. Antes de empezar: `git fetch origin && git status -sb`. El nombre del repositorio es **`mageia-realms`**; los documentos internos siguen usando `robloxcito` como codename hasta que el dueño confirme el nombre definitivo del juego.
+Todo el trabajo futuro se hace en ramas y se sube a `origin`. Antes de empezar: `git fetch origin && git status -sb`. El nombre del repositorio es **`mageia-realms`**; los documentos internos siguen usando `Mageia Realms` como codename hasta que el dueño confirme el nombre definitivo del juego.

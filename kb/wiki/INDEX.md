@@ -1,6 +1,6 @@
-# 🗂️ INDEX — Wikipedia Interna de `robloxcito` (Empezar Siempre Aquí)
+# 🗂️ INDEX — Wikipedia Interna de `Mageia Realms` (Empezar Siempre Aquí)
 
-> Mapa de todo el conocimiento validado del proyecto **ROBLOXCITO (Arena de Combate Elemental en Roblox)**.
+> Mapa de todo el conocimiento validado del proyecto **MAGEIA REALMS (Arena de Combate Elemental en Roblox)**.
 > **Última entrega:** [[output/2026-12-06-sesion-f0-bases]] (Fundación F0 completa: auditoría de los 7 huecos del plan, reglas, KB, 35 docs oficiales de Roblox, 32 skills, scaffolding Luau `--!strict` y gate `python main.py --check` 100% verde).
 > **Regla obligatoria para IAs (OpenCode, Neon y Subagentes):** Leer este índice, `[[wiki/errores-conocidos]]`, `[[ideas/BACKLOG]]` y el último entregable de `kb/output/` antes de tocar cualquier archivo de código.
 

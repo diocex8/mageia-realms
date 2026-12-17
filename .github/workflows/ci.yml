@@ -1,4 +1,4 @@
-name: robloxcito gate
+name: Mageia Realms gate
 on:
   push:
     branches: [main]

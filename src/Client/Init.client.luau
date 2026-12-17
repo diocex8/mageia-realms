@@ -7,7 +7,6 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "RobloxcitoHUD"
 gui.ResetOnSpawn = false
 gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
-gui.IgnoreGuiInset = true
 gui.Parent = jugador:WaitForChild("PlayerGui")
 
 local escala = Instance.new("UIScale")

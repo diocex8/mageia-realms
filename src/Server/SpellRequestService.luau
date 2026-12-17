@@ -25,14 +25,28 @@ local function isRateLimited(userId: number): boolean
 end
 
 local function isValidPayload(payload: any): boolean
-	if typeof(payload) ~= "table" then return false end
-	if typeof(payload.spellId) ~= "string" then return false end
-	if typeof(payload.aimDirection) ~= "Vector3" then return false end
-	if typeof(payload.clientTimestamp) ~= "number" then return false end
-	if not isFinite(payload.clientTimestamp) then return false end
+	if typeof(payload) ~= "table" then
+		return false
+	end
+	if typeof(payload.spellId) ~= "string" then
+		return false
+	end
+	if typeof(payload.aimDirection) ~= "Vector3" then
+		return false
+	end
+	if typeof(payload.clientTimestamp) ~= "number" then
+		return false
+	end
+	if not isFinite(payload.clientTimestamp) then
+		return false
+	end
 	local magnitude = payload.aimDirection.Magnitude
-	if magnitude ~= magnitude or magnitude < 1e-4 or magnitude >= 1e6 then return false end
-	if not SpellDefinitions[payload.spellId] then return false end
+	if magnitude ~= magnitude or magnitude < 1e-4 or magnitude >= 1e6 then
+		return false
+	end
+	if not SpellDefinitions[payload.spellId] then
+		return false
+	end
 	return true
 end
 
@@ -42,8 +56,12 @@ function SpellRequestService.connect(onRequest: (player: Player, payload: any) -
 	local connections = {}
 
 	connections[#connections + 1] = channel.OnServerEvent:Connect(function(player, payload)
-		if not isValidPayload(payload) then return end
-		if isRateLimited(player.UserId) then return end
+		if not isValidPayload(payload) then
+			return
+		end
+		if isRateLimited(player.UserId) then
+			return
+		end
 		onRequest(player, payload)
 	end)
 

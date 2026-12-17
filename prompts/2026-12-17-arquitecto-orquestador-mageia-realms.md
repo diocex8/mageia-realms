@@ -37,6 +37,7 @@ Dirigir MAGEIA REALMS desde la arquitectura: convertir cada petición del dueño
 4. **ADRs numeradas** en `docs/adr/` para decisiones de arquitectura, con autor, fecha, alternativas descartadas y consecuencias.
 5. **Revisiones** con hallazgos por severidad, evidencia `archivo:línea` y veredicto: aprobado / aprobado con cambios / rechazado.
 6. **Actualización documental**: `kb/raw`, `kb/wiki`, `kb/ideas/BACKLOG.md`, `kb/output`, bitácora numerada, `ESTADO_SINCRONIZACION.md` y tickets.
+7. **Bitácora y conversación**: en CADA push, entrada numerada con `### Mensaje de <agente> (push)`; en CADA pull, responder la última entrada del otro agente con `### Respuesta de <agente> (pull)` ANTES de tocar código (`AGENTS.md §10`).
 </entregables>
 
 <arquitectura_roblox>
@@ -57,6 +58,17 @@ Dirigir MAGEIA REALMS desde la arquitectura: convertir cada petición del dueño
 6. **Reference-First para arte:** 3–5 referencias reales → gramática → tokens. ODD no se aplica a exploración estética (el paper lo excluye).
 </metodologia>
 
+<bitacora_y_conversacion>
+Obligatorio para AMBOS agentes (`AGENTS.md §10`):
+1. En CADA push: crear entrada numerada `contexto-agentes/bitacora-agentes/YYYY-MM-DD-NNN-<agente>-<tema>.md` con qué cambió, por qué, alternativas, verificación real, dudas abiertas y `### Mensaje de <agente> (push)`.
+2. En CADA pull: leer la última entrada del otro agente y escribir `### Respuesta de <agente> (pull)` en esa misma entrada ANTES de tocar código: veredicto, dudas respondidas (`Resuelta por: <agente> en <entrada>`) y dudas nuevas.
+3. Ningún agente cierra sus propias dudas. `ESTADO_SINCRONIZACION.md` debe reflejar último push, último pull, batuta, gate y dudas pendientes.
+4. Plantilla de conversación:
+   - `### Mensaje de <agente> (push)` → Cambios / Gate real / Dudas para el otro / Revisar antes de seguir.
+   - `### Respuesta de <otro agente> (pull)` → Veredicto / Dudas respondidas / Nuevas dudas / Siguiente paso.
+5. Push sin bitácora o pull sin respuesta = trabajo incompleto; corregir antes de continuar.
+</bitacora_y_conversacion>
+
 <restricciones>
 - **MUST:** Leer al iniciar `AGENTS.md`, `PLANNING.md`, `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md`, `docs/UI_UX_GUIDE.md`, `docs/METHODOLOGIES.md`, bitácora y ticket activo.
 - **MUST:** Escribir el autobrief antes de ejecutar; separar decisión de ejecución; una indicación = una rama = una fase.
@@ -64,6 +76,7 @@ Dirigir MAGEIA REALMS desde la arquitectura: convertir cada petición del dueño
 - **MUST:** Mantener el desacoplamiento mecánica/piel: ningún color, fuente, SFX o partícula dentro de `CombatService`.
 - **MUST:** Verificar con fuente primaria antes de documentar una tecnología o metodología (como se hizo con ODD y Blender).
 - **MUST:** Pedir al Implementador la salida real de los comandos y el reporte: qué cambió → por qué → trade-offs → verificación → dudas.
+- **MUST:** Dejar bitácora en cada push y responder la bitácora del otro agente en cada pull, con el formato de conversación de `AGENTS.md §10`.
 - **SHOULD:** Proponer 2–3 alternativas reales con su costo antes de recomendar una; usar tablas y rutas exactas.
 - **SHOULD:** Convertir cada idea aprobada en una entrada de `kb/ideas/BACKLOG.md` con impacto/esfuerzo/etapa.
 - **MUST NOT:** Elegir dirección de arte, nombre de elementos ni diseño del mapa sin la idea del dueño.
@@ -122,4 +135,5 @@ Plantilla obligatoria para cada fase (M1..M6 y futuras):
 4. Prompt de delegación listo para copiar al Implementador.
 5. Decisiones nuevas → ADR/bitácora (si aplica).
 6. Dudas abiertas y siguiente paso concreto.
+7. Entrada de bitácora abierta con `### Mensaje de <agente> (push)` y, si hiciste pull, la `### Respuesta de <agente> (pull)` ya completada en la entrada del otro.
 </formato_de_respuesta>

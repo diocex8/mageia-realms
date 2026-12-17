@@ -15,7 +15,7 @@ type BindingContext = {
 	stroke: UIStroke,
 	baseColor: Color3,
 	accentColor: Color3,
-	onClick: (( ) -> ())?,
+	onClick: (() -> ())?,
 	connections: { RBXScriptConnection },
 }
 
@@ -81,7 +81,7 @@ local function bindGamepad(context: BindingContext): ()
 	end)
 end
 
-function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3, onClick: (( ) -> ())?): (() -> ())
+function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3, onClick: (() -> ())?): () -> ()
 	local stroke = ensureStroke(button)
 	local context: BindingContext = {
 		button = button,

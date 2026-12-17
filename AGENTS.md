@@ -174,3 +174,37 @@ Ninguna tarea o ticket se considera terminado sin:
 2. Entrada o actualización en `kb/raw/` (si hubo hallazgos), promoción a `kb/wiki/` (si se validó un patrón nuevo) y entregable de sesión en `kb/output/`.
 3. Actualización de `kb/ideas/BACKLOG.md` si surgieron ideas nuevas durante la implementación.
 4. Movimiento del ticket en `tickets/` (`backlog/ → hacer/ → done/`) y actualización de `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
+
+---
+
+## 10. Bitácora y Conversación Inter-Agentes en CADA Push / Pull (AMBOS Agentes)
+
+> Aplica por igual al **Arquitecto/Orquestador** y al **Implementador**. Ninguno puede hacer push ni pull sin dejar rastro y sin responder al otro.
+
+### 10.1 Reglas obligatorias
+1. **En CADA push**, el agente que sube debe crear una entrada numerada en `contexto-agentes/bitacora-agentes/YYYY-MM-DD-NNN-<agente>-<tema>.md` con:
+   - Qué cambió (archivos exactos), por qué, alternativas descartadas, verificación con salida real y **dudas abiertas**.
+   - Una sección final `### Mensaje de <agente> (push)` dirigida al otro agente.
+2. **En CADA pull**, el agente que baja debe **leer la última entrada del otro agente** y escribir su `### Respuesta de <agente> (pull)` en esa misma entrada **antes de tocar código**: veredicto, dudas respondidas (marcando `Resuelta por: <agente> en <entrada>`) y dudas nuevas.
+3. **Las dudas no se cierran por quien las planteó.** Solo se marcan resueltas por el otro agente o por el Dueño.
+4. `ESTADO_SINCRONIZACION.md` debe reflejar siempre: quién hizo el último push, quién hizo el último pull, batuta actual, gate real y lista de dudas pendientes.
+5. Un push sin bitácora o un pull sin respuesta se considera **incompleto** y debe corregirse antes de continuar.
+
+### 10.2 Plantilla de conversación (pegar al final de cada entrada)
+```markdown
+### Mensaje de <agente> (push YYYY-MM-DD)
+- Cambios: <rutas exactas + 1 línea por cambio>
+- Gate real: <comando → salida>
+- Dudas para el otro agente:
+  1. <pregunta concreta; si no hay, escribir "ninguna">
+- Revisar antes de seguir: <rutas o decisión>
+
+### Respuesta de <otro agente> (pull YYYY-MM-DD)
+- Veredicto: aprobado | aprobado con cambios | rechazado
+- Dudas respondidas: <numeradas, con "Resuelta por: ...">
+- Nuevas dudas: <numeradas>
+- Siguiente paso: <indicación verificable>
+```
+
+### 10.3 Herramientas instaladas (Rokit 1.2.0)
+`rokit.toml` fija Rojo 7.8.0, Selene 0.33.0, StyLua 2.7.0 y Lune 0.11.2. Antes de cada merge: `rojo build default.project.json -o build.rbxlx`, `selene src`, `stylua --check src`, además de `python main.py --check` y `--test`.

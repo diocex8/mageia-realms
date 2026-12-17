@@ -1,0 +1,4 @@
+std = "roblox"
+
+[lints]
+cyclomatic_complexity = { level = "warn", threshold = 8 }

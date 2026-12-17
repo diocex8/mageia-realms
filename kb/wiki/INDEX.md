@@ -1,0 +1,21 @@
+# 🗂️ INDEX — Wikipedia Interna de `robloxcito` (Empezar Siempre Aquí)
+
+> Mapa de todo el conocimiento validado del proyecto **ROBLOXCITO (Arena de Combate Elemental en Roblox)**.
+> **Última entrega:** [[output/2026-12-06-sesion-f0-bases]] (Fundación F0 completa: auditoría de los 7 huecos del plan, reglas, KB, 35 docs oficiales de Roblox, 32 skills, scaffolding Luau `--!strict` y gate `python main.py --check` 100% verde).
+> **Regla obligatoria para IAs (OpenCode, Neon y Subagentes):** Leer este índice, `[[wiki/errores-conocidos]]`, `[[ideas/BACKLOG]]` y el último entregable de `kb/output/` antes de tocar cualquier archivo de código.
+
+## Entradas de Wiki Validadas
+- [[wiki/arquitectura-roblox-datamodel]] — Mapa del `DataModel`, autoridad híbrida Rojo vs. Studio MCP, patrón Server-Authoritative con VFX Client-Predicted (`UnreliableRemoteEvent`) y desacoplamiento Mecánica vs. Skin.
+- [[wiki/sistema-ui-ux-antigenerico]] — Arquitectura UI/UX de 4 capas en Luau (`UITheme`, `UIAnimator`, `ScreenScaler`, Vistas), uso de `UIScale`, `DeviceSafeInsets`, `CanvasGroup`, Springs y reglas contra el "look genérico de IA".
+- [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
+- [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
+
+## Documentación Oficial de Roblox (`kb/docs/roblox/`)
+- Ver [[docs/roblox/INDEX]] y [[docs/roblox/SOURCES]] — 35 guías oficiales curadas desde `Roblox/creator-docs` (CC-BY 4.0) organizadas por: UI/UX, Scripting/Seguridad, Efectos/VFX, Audio, Animación, Input, DataStores, Studio MCP y Optimización.
+
+## Ideas y Guía Futura del Juego (`kb/ideas/`)
+- [[ideas/BACKLOG]] — Sistema central de ideas separadas en **Etapa A (Réplica Técnica de Mecánicas de Elemental Battlegrounds)** y **Etapa B (Giro hacia Identidad Visual, Lore y Mecánicas Propias)**.
+
+## Referencias Cruzadas (`kb/referencias/`)
+- [[referencias/proyectos]] — Mapa exacto de reglas e infraestructura heredadas de `auto-cotization` y `std agent`.
+- [[referencias/enlaces]] — Fuentes primarias, repositorios de skills, documentación de Roblox y recursos de diseño.

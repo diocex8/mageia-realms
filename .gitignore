@@ -1,0 +1,30 @@
+# Roblox Studio builds & locales (regenerables con Rojo)
+*.rbxl
+*.rbxlx
+*.rbxm
+*.rbxmx
+!assets/referencias/*.rbxm
+
+# Python / Validador de Gates
+.venv/
+.venv_runtime/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Node / Toolchain
+node_modules/
+bun.lock
+bun.lockb
+
+# Entorno, secretos, logs y temporales
+.env
+*.log
+temp/
+dist/
+sourcemap.json
+
+# Obsidian local workspace state (kb/ y .agents/ SÍ se versionan en git)
+.obsidian/

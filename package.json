@@ -1,0 +1,12 @@
+{
+  "name": "robloxcito",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Arena de combate elemental en Roblox · Gate de los 3 Sub-tests",
+  "scripts": {
+    "check": "python main.py --check",
+    "test": "python main.py --test",
+    "verify:docs": "python tools/sync_roblox_docs.py --verify",
+    "verify:skills": "python -c \"import json,pathlib; d=json.loads(pathlib.Path('skills-lock.json').read_text(encoding='utf-8')); print(f'OK: {len(d[\"skills\"])} skills bloqueadas')\""
+  }
+}

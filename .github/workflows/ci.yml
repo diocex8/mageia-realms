@@ -1,0 +1,20 @@
+name: robloxcito gate
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  quality-gate:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Verificar documentación oficial de Roblox
+        run: python tools/sync_roblox_docs.py --verify
+      - name: Ejecutar suite de los 3 Sub-tests
+        run: python main.py --test
+      - name: Ejecutar gate de calidad
+        run: python main.py --check

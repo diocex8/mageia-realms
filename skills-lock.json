@@ -1,0 +1,239 @@
+{
+  "version": 2,
+  "skills": {
+    "clean-code": {
+      "source": "local/std-agent",
+      "sourceType": "local",
+      "skillPath": "skills/clean-code/SKILL.md",
+      "computedHash": "d614844a6981715a1513ed83579a09ab8c0388cca6ece3d00c4207d3c5184fb7"
+    },
+    "design-taste-frontend": {
+      "source": "leonxlnx/taste-skill",
+      "sourceType": "github",
+      "skillPath": "skills/taste-skill/SKILL.md",
+      "computedHash": "a2adda18568ae014f602e42b0727fb2e4b852f109d722b9f1e3067069d5c46ea"
+    },
+    "error-memory-guard": {
+      "source": "local/std-agent",
+      "sourceType": "local",
+      "skillPath": "skills/error-memory-guard/SKILL.md",
+      "computedHash": "14b944c48a7e6e6ca6f59814f43f966ba5ab48fb6da063892ebd2d7e02fd06c0"
+    },
+    "find-skills": {
+      "source": "vercel-labs/skills",
+      "sourceType": "github",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "computedHash": "c00eeea0e13e74fe4a9d84ba0a8542205a1b736d65f13134fe1a6647eb14976f"
+    },
+    "frontend-design": {
+      "source": "anthropics/skills",
+      "sourceType": "github",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "computedHash": "b8009ae690dfa69edc7f08bb8715f32db8817112cfa4388741dbaf876c237df8"
+    },
+    "grill-me": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grill-me/SKILL.md",
+      "computedHash": "19e660207b447acf6ee0d600471c02e549c7aca8fb3ab38fdc2c7056aa442fc8"
+    },
+    "grill-with-docs": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/grill-with-docs/SKILL.md",
+      "computedHash": "abc0fa7948db18b5fb0e1cc1c522ac5ff47d874e2da1e5df60619d79be11f38b"
+    },
+    "grilling": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/grilling/SKILL.md",
+      "computedHash": "ec91c3f684a0a6323eaf30faa26d3aac5b95f28811eca6d4f108138934063c5c"
+    },
+    "handoff": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/handoff/SKILL.md",
+      "computedHash": "739d8fbe3e6ed688581eb62b35f04834822eae47e57bc35a79c8d8dc9ac703d3"
+    },
+    "implement": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement/SKILL.md",
+      "computedHash": "83042ad79e3d7ce616124bf59a38a5ebe79417adb36bedfc4e6223aab783be8c"
+    },
+    "implement-spec": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/implement-spec/SKILL.md",
+      "computedHash": "cdf23fc6e55aff30d5dd1e032da421eb4f2275739f0c9acd35b46b76eb514507"
+    },
+    "owasp-audit": {
+      "source": "briiirussell/cybersecurity-skills",
+      "sourceType": "github",
+      "skillPath": "skills/owasp-audit/SKILL.md",
+      "computedHash": "2b04c4a612bb5b8b67b3f6885a1f5985815e474336cc8b62f8a54c2044ae735e"
+    },
+    "prompt-craft": {
+      "source": "local/robloxcito-claude-prompting",
+      "sourceType": "local",
+      "skillPath": ".agents/skills/prompt-craft/SKILL.md",
+      "computedHash": "c8648d67e4bd44aa494cb403f072d46bfb4b0dfd75dc7a6b246be13dce863f95"
+    },
+    "replay-learnings": {
+      "source": "rohitg00/pro-workflow",
+      "sourceType": "github",
+      "skillPath": "skills/replay-learnings/SKILL.md",
+      "computedHash": "71459b05152292406e6decf7fa69fbf67b43ba599860b4e7d71b00830a8bd2d2"
+    },
+    "roblox-animation-vfx": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/gameplay/roblox-animation-vfx/SKILL.md",
+      "computedHash": "b930578647bc8c55f654eda2195a7556a49a5a9dc1dbd7de13c9d70c8ea01c1f"
+    },
+    "roblox-architecture": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/core/roblox-architecture/SKILL.md",
+      "computedHash": "8e27e6cc13fa6d68f27a3fc0ee13503f3ab414f6ff7780b3f5a632c72db28413"
+    },
+    "roblox-audio": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/gameplay/roblox-audio/SKILL.md",
+      "computedHash": "f99de8fd4ab6c6d52d79fa6ef5d470468c49f588b2236b4a052814b18f33ba02"
+    },
+    "roblox-camera": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/gameplay/roblox-camera/SKILL.md",
+      "computedHash": "31e4afe1064aa373ad84aba15cf22fc840cf7206b81fe132188f560ede641e38"
+    },
+    "roblox-characters": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-characters/SKILL.md",
+      "computedHash": "0d36f7720af74577003b7fc28b4c67505cb94c50286194e49e8d0ab91b50ef60"
+    },
+    "roblox-code-review": {
+      "source": "el4cteo/roblox-skills",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-code-review/SKILL.md",
+      "computedHash": "2c2375ed923615ffcb27c68b05f2b3e4105199e76045a998448c7ac6851ad7d8"
+    },
+    "roblox-datastores": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-datastores/SKILL.md",
+      "computedHash": "07a1647d6d69acc65357224084a93794ca1ea4f0ba76545ff12ccac653f70f68"
+    },
+    "roblox-game-systems": {
+      "source": "el4cteo/roblox-skills",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-game-systems/SKILL.md",
+      "computedHash": "09e7288189ea139c7379ed1dfea584cec2cf85c2d7db0c42e8aa5e63bcb9721a"
+    },
+    "roblox-input": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/gameplay/roblox-input/SKILL.md",
+      "computedHash": "163399bacca446f89e875d96c82b4df491566af07f7f796f14ead6f32084634a"
+    },
+    "roblox-luau": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-luau/SKILL.md",
+      "computedHash": "870f8e32bfabb358e4bffa810262ffcadf3863f9befe1b59cb269de77a713a1e"
+    },
+    "roblox-networking": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-networking/SKILL.md",
+      "computedHash": "17da85624209776469c8db5a752603eebae9e24e5e0f3dfb297d245d3c748f6b"
+    },
+    "roblox-performance": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/core/roblox-performance/SKILL.md",
+      "computedHash": "fd471e564252085d49caab64f1c2d6e25607b5e8d51d642fefb50004c154201e"
+    },
+    "roblox-physics": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-physics/SKILL.md",
+      "computedHash": "9f440f059f568a5ba98e7b03dcc467e9943426fd1e60e54c634a59f285feacaa"
+    },
+    "roblox-publish-checklist": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/tools/roblox-publish-checklist/SKILL.md",
+      "computedHash": "528f625739526cf2746b92f8dda915b6400ec2d661f2dab5f4d85a86bc894a4d"
+    },
+    "roblox-security": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/core/roblox-security/SKILL.md",
+      "computedHash": "d24c3ddecca1fb2a56975c552df800d3e06c8843955a3ba375bf57c0dbbb2194"
+    },
+    "roblox-studio-mcp": {
+      "source": "tabooharmony/roblox-brain",
+      "sourceType": "github",
+      "skillPath": "skills/tools/roblox-studio-mcp/SKILL.md",
+      "computedHash": "cb52cd2ea13cfc86c1af9eb0ce11b80d99d1c2c36644e70738c4a6ae9d8fdc1f"
+    },
+    "roblox-studio-workflow": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-studio-workflow/SKILL.md",
+      "computedHash": "96c6976e66ad1e134ca372a029b62b6bc9d85851cb7bac04b4e379a341b7f051"
+    },
+    "roblox-testing": {
+      "source": "el4cteo/roblox-skills",
+      "sourceType": "github",
+      "skillPath": "skills/roblox-testing/SKILL.md",
+      "computedHash": "3b8176f740543bfc4fb658bebd0c6254f287a438c8fe4109042f8376648a4938"
+    },
+    "roblox-ui": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/other-engines/roblox-ui/SKILL.md",
+      "computedHash": "f1876f484c5b0d2c79369e07791c667eb0ec2322574f122062fb5b93ae2c35b0"
+    },
+    "secrets-audit": {
+      "source": "briiirussell/cybersecurity-skills",
+      "sourceType": "github",
+      "skillPath": "skills/secrets-audit/SKILL.md",
+      "computedHash": "e67b58ad6eabb59e33b1ea3c8dfb6ca25f5dcc816d20898bc9ff08fd940e3b00"
+    },
+    "to-questionnaire": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/productivity/to-questionnaire/SKILL.md",
+      "computedHash": "77825120815c21400f82e2794faf342d1d1a4ab1493be3fe061857885d26b768"
+    },
+    "to-spec": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-spec/SKILL.md",
+      "computedHash": "c73a2250beac0479e384f5466e834bb54ce6e30b7f8705e9999ba840d9d59b36"
+    },
+    "to-tickets": {
+      "source": "mattpocock/skills",
+      "sourceType": "github",
+      "skillPath": "skills/engineering/to-tickets/SKILL.md",
+      "computedHash": "b8eb6dca1085e85220b0f5990ed787ebf8a924844d090689f1073b06367e2f7a"
+    },
+    "token-efficiency": {
+      "source": "local/std-agent",
+      "sourceType": "local",
+      "skillPath": "skills/token-efficiency/SKILL.md",
+      "computedHash": "1b9bd27c498d0f3deac216e9b67c31ec1b934f645b55b33953b0762ccb842e30"
+    },
+    "ui-ux-pro-max": {
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github",
+      "skillPath": "skills/ui-ux-pro-max/SKILL.md",
+      "computedHash": "88aadd21220542083a455e373bd162ffe7843266a71f06f4d837bb3b34f9c9c7"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+# 💡 BACKLOG DE IDEAS Y GUÍA DE EVOLUCIÓN (`robloxcito`)
+
+> **Propósito:** Almacenar y organizar todas las ideas del proyecto separadas en **dos etapas estratégicas** decididas por el dueño:
+> - **Etapa A (Réplica Técnica de Estudio — Fases M1 a M4):** Dominar y replicar con precisión la fluidez, mecánicas, combos, tiempos de respuesta y sistemas de *Elemental Battlegrounds* sobre una arquitectura limpia y desacoplada.
+> - **Etapa B (Cómo Guiaremos el Juego hacia una Identidad Propia — Fase M5+):** Una vez que la base jugable sea sólida, transformar la dirección de arte, la interfaz, los perfiles de VFX/Audio y las mecánicas diferenciadoras para que el juego se sienta como **una obra original con arte hecho a medida**, nunca un clon genérico.
+
+---
+
+## 1. Ideas de Etapa A — Base Técnica y Réplica de Mecánicas (`M1`–`M4`)
+
+| ID | Idea / Sistema | Categoría | Impacto | Esfuerzo | Cómo se implementa (Desacoplada) | Estado |
+|---|---|---|---|---|---|---|
+| **IDEA-001** | **Motor UI 100% Luau + `UIAnimator` obligatorio** | `ui-ux` | Alto | Medio | `UITheme.luau` + `UIAnimator.luau` (hover `1.06` + `2°`, click `0.94`, modal `Back` + `BlurEffect`). Prohibido pedir pantallas completas a ForgeGUI. | ✅ Base en F0 / Full en M1 |
+| **IDEA-002** | **Hotbar de 5 Ranuras con Cooldown Radial y Estados de Maná** | `ui-ux` | Alto | Medio | Cada ranura muestra icono PNG, tecla `[1]-[5]`, máscara de barrido de cooldown con contador en décimas (`1.4s`), flash al estar listo y shake si falta maná. | 🟡 Planificada M1 |
+| **IDEA-003** | **Barras de Vida y Maná Vivas ("Liquid Gradient Bars")** | `ui-ux` | Alto | Bajo | `UIGradient` con desplazamiento de `Offset` suave, barra fantasma blanca de daño recibido (se encoge `0.35s` después del golpe) y brillo al regenerar maná. | 🟡 Planificada M1 |
+| **IDEA-004** | **Combate Server-Authoritative con VFX Predicho en Cliente** | `mecanica` | Alto | Alto | El cliente ejecuta el `Windup` en 0 ms; el servidor valida `mana`, `cooldown`, `Stun` y `Hitbox` (`OverlapParams`/`RaycastParams`) y replica VFX por `UnreliableRemoteEvent`. | ⏳ Planificada M2 |
+| **IDEA-005** | **Arquetipo de 5 Hechizos por Elemento (Estructura Clásica EB)** | `mecanica` | Alto | Alto | Cada elemento define 5 slots: (1) Proyectil rápido/básico, (2) Ataque AoE/Control de zona, (3) Movilidad/Dash elemental, (4) Escudo/Contraataque/Curación, (5) Ultimate cinemática. | ✅ Contrato en F0 / Full en M3 |
+| **IDEA-006** | **Vertical Slice con 2 Elementos Contrastantes (Fuego + Rayo)** | `mecanica` | Alto | Medio | Fuego (`Burn` DoT + explosión de área + vuelo de propulsión) vs. Rayo (`Stun` paralizante + cadenas eléctricas rápidas + teletransporte relámpago). | ⏳ Planificada M3 |
+| **IDEA-007** | **Física de Impacto: Knockback Vectorial, Ragdoll Corto y Hitstun** | `mecanica` | Alto | Medio | Usar `LinearVelocity` temporal / impulso controlado + estado `Stun` con contador en servidor para permitir combos verdaderos sin depender de física caótica del cliente. | ⏳ Planificada M2/M3 |
+| **IDEA-008** | **Drops Físicos en Arena (Shards/Gemas y Cristales de Maná)** | `progresion` | Medio | Bajo | Al derrotar rivales o cada X minutos en zonas de disputa caen Shards coleccionables validados en servidor (`PlayerDataService`). | ⏳ Planificada M4 |
+
+---
+
+## 2. Ideas de Etapa B — Cómo Guiaremos el Juego después de la Réplica para que sea Único (`M5+`)
+
+> Estas ideas responden a: *"¿Cómo guiamos el juego luego de copiar las mecánicas del original para que no parezca hecho de otro juego y parezca arte hecho para el mismo juego?"*
+
+| ID | Idea para Guiar la Identidad Propia | Categoría | Por qué diferencia al juego del referente | Qué archivo toca (Gracias al Desacoplamiento) |
+|---|---|---|---|---|
+| **IDEA-101** | **Giro de Dirección de Arte (3 Candidatas en `docs/ART_DIRECTION.md`)** | `arte-visual` | En vez de la UI plana clásica de Roblox 2017, elegir una identidad cohesiva:<br>• **Opción A (Arcane Runic):** Piedra obsidiana, filigranas doradas asimétricas y runas vivas.<br>• **Opción B (Cyber-Elemental):** Cristal oscuro, bordes cromáticos neón y hologramas tácticos.<br>• **Opción C (Stylized Cel-Anime):** Contornos gruesos tipo tinta, ángulos diagonales agresivos (estilo *Persona 5* / *Hades*) y destellos de impacto 2D. | Solo actualiza `src/Shared/UITheme.luau` y `src/Shared/ElementVFXProfile.luau` sin tocar `CombatService`. |
+| **IDEA-102** | **Fábrica de Sprites con "Style Lock" en ForgeGUI** | `arte-visual` | Diseñar o elegir **1 icono maestro perfecto** como imagen de referencia (*Reference-Guided Style*) en ForgeGUI para generar todos los iconos de hechizos (PNG 512x512 transparente) con exactamente el mismo trazo, iluminación y paleta. | Se registran los IDs en `src/Shared/AssetManifest.luau`. |
+| **IDEA-103** | **Sistema de "Reacciones / Sinergias Elementales" en la Arena** | `mecanica` | Ir un paso más allá de *Elemental Battlegrounds*: si un jugador está mojado (`Wet`) y recibe Rayo → **Electrocución en cadena**; si hay un charco/hielo y cae Fuego → **Explosión de Vapor** que bloquea visión; si Fuego + Viento se cruzan → **Torbellino Ígneo**. | Módulo enchufable en `StatusEffectService.luau` usando etiquetas de estado. |
+| **IDEA-104** | **VFX en 4 Fases con "Impact Frames" y Siluetas (`Highlight`)** | `vfx-audio` | Al conectar una Ultimate o un combo crítico, aplicar un micro-flash de contraste (`ColorCorrectionEffect` por `0.05s`) + `Highlight` elemental en el objetivo + cráter/marca temporal en el suelo alineada a la normal del raycast. | `src/Client/VFXController.luau` + `ElementVFXProfile.luau`. |
+| **IDEA-105** | **Identidad Sonora por Capas (Sound Layering + Pitch Randomization)** | `vfx-audio` | Ningún hechizo usa un solo MP3 genérico de la librería pública. Cada disparo combina 3 capas en `AudioController`: (1) Transiente físico (chasquido/golpe), (2) Cuerpo elemental (fuego/trueno), (3) Cola mágica/sub-bajo con pitch aleatorio `0.92–1.08`. | `src/Client/AudioController.luau` + `SoundService`. |
+| **IDEA-106** | **HUD con Personalidad Elemental Dinámica** | `ui-ux` | Cuando el jugador equipa Fuego, los acentos del HUD, el brillo del borde de la barra de maná y las partículas 2D del menú adoptan el perfil `UITheme.Elements.Fire`; si cambia a Rayo, toda la interfaz respira el acento `UITheme.Elements.Lightning`. | Ya soportado desde hoy en `src/Shared/UITheme.luau` (`getElementPalette`). |
+| **IDEA-107** | **Arenas Vivas con Eventos Elementales que Alteran Hechizos** | `mecanica` | Cada 5 minutos la arena cambia de clima elemental (Tormenta Eléctrica, Eclipse Solar, Lluvia Arcana), potenciando ciertos elementos y cambiando la atmósfera en `Lighting` gradualmente con `TweenService`. | Futuro servicio `WorldEventService.luau`. |
+| **IDEA-108** | **Modo Práctica / Dojo con Medidor de DPS y Visualizador de Hitboxes** | `tooling` | Una zona o toggle donde el jugador (y nosotros en QA) pueda activar la visualización semitransparente de hitboxes, ver el daño exacto por combo y practicar timings contra un Dummy que muestra ventana de `Stun`. | `HitboxService` + `HUDView`. |
+| **IDEA-109** | **Pipeline de Assets por Código + Blender (Nota del Dueño en `idea.txt`)** | `arte-visual` | El dueño apunta que ForgeGUI puede ser sponsor y que un modelo tipo GPT 6.3 Astra genera assets muy buenos directamente desde código, combinables con Blender (él lo usa en un juego de fútbol físico). Para `robloxcito`: usar esta ruta para geometría de arenas/cráteres y sprites únicos, manteniendo el Style Lock y el registro en `AssetManifest.luau`. | `src/Shared/AssetManifest.luau` + `docs/ART_DIRECTION.md`. |

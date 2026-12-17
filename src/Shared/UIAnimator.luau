@@ -1,54 +1,123 @@
 --!strict
--- Motor central de microinteracciones. Toda vista lo usa; ninguna vista anima por su cuenta.
-
+-- Motor central de microinteracciones. Un botón = un tween + un sonido opcional.
 local TweenService = game:GetService("TweenService")
 
 local UIAnimator = {}
 
-local HOVER_INFO = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PRESS_INFO = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RELEASE_INFO = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+local HOVER_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local activeSweeps = setmetatable({}, { __mode = "k" })
 
-local function crearEscala(instancia: GuiObject): UIScale
-	local existente = instancia:FindFirstChildOfClass("UIScale")
-	if existente then
-		return existente
+type BindingContext = {
+	button: GuiButton,
+	scale: UIScale,
+	stroke: UIStroke,
+	baseColor: Color3,
+	accentColor: Color3,
+	onClick: (( ) -> ())?,
+	connections: { RBXScriptConnection },
+}
+
+local function ensureScale(button: GuiObject): UIScale
+	local found = button:FindFirstChildOfClass("UIScale")
+	if found then
+		return found
 	end
-	local escala = Instance.new("UIScale")
-	escala.Name = "AnimScale"
-	escala.Parent = instancia
-	return escala
+	local scale = Instance.new("UIScale")
+	scale.Name = "AnimScale"
+	scale.Parent = button
+	return scale
 end
 
-function UIAnimator.bindInteractiveButton(boton: GuiButton, colorAcento: Color3): ()
-	local escala = crearEscala(boton)
-	local borde = boton:FindFirstChildOfClass("UIStroke")
-	if not borde then
-		borde = Instance.new("UIStroke")
-		borde.Name = "AnimStroke"
-		borde.Thickness = 2
-		borde.Parent = boton
+local function ensureStroke(button: GuiObject): UIStroke
+	local found = button:FindFirstChildOfClass("UIStroke")
+	if found then
+		return found
 	end
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "AnimStroke"
+	stroke.Thickness = 2
+	stroke.Parent = button
+	return stroke
+end
 
-	boton.MouseEnter:Connect(function()
-		TweenService:Create(escala, HOVER_INFO, { Scale = 1.06 }):Play()
-		borde.Color = colorAcento
+local function tweenScale(scale: UIScale, target: number, info: TweenInfo): ()
+	TweenService:Create(scale, info, { Scale = target }):Play()
+end
+
+local function track(context: BindingContext, signal: RBXScriptSignal, callback: () -> ()): ()
+	context.connections[#context.connections + 1] = signal:Connect(callback)
+end
+
+local function bindPointer(context: BindingContext): ()
+	track(context, context.button.MouseEnter, function()
+		tweenScale(context.scale, 1.05, HOVER_INFO)
+		context.stroke.Color = context.accentColor
 	end)
-	boton.MouseLeave:Connect(function()
-		TweenService:Create(escala, RELEASE_INFO, { Scale = 1 }):Play()
+	track(context, context.button.MouseLeave, function()
+		tweenScale(context.scale, 1, RELEASE_INFO)
+		context.stroke.Color = context.baseColor
 	end)
-	boton.MouseButton1Down:Connect(function()
-		TweenService:Create(escala, PRESS_INFO, { Scale = 0.94 }):Play()
+	track(context, context.button.MouseButton1Down, function()
+		tweenScale(context.scale, 0.95, PRESS_INFO)
 	end)
-	boton.MouseButton1Up:Connect(function()
-		TweenService:Create(escala, RELEASE_INFO, { Scale = 1.06 }):Play()
+	track(context, context.button.MouseButton1Up, function()
+		tweenScale(context.scale, 1.05, RELEASE_INFO)
+		if context.onClick then
+			context.onClick()
+		end
 	end)
 end
 
-function UIAnimator.animarBarrido(mascara: GuiObject, segundos: number): ()
-	local destino = mascara.Size
-	mascara.Size = UDim2.fromScale(1, 1)
-	TweenService:Create(mascara, TweenInfo.new(segundos, Enum.EasingStyle.Linear), { Size = destino }):Play()
+local function bindGamepad(context: BindingContext): ()
+	track(context, context.button.SelectionGained, function()
+		tweenScale(context.scale, 1.05, HOVER_INFO)
+		context.stroke.Color = context.accentColor
+	end)
+	track(context, context.button.SelectionLost, function()
+		tweenScale(context.scale, 1, RELEASE_INFO)
+		context.stroke.Color = context.baseColor
+	end)
+end
+
+function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3, onClick: (( ) -> ())?): (() -> ())
+	local stroke = ensureStroke(button)
+	local context: BindingContext = {
+		button = button,
+		scale = ensureScale(button),
+		stroke = stroke,
+		baseColor = stroke.Color,
+		accentColor = accentColor,
+		onClick = onClick,
+		connections = {},
+	}
+	bindPointer(context)
+	bindGamepad(context)
+
+	local function cleanup()
+		for _, connection in context.connections do
+			connection:Disconnect()
+		end
+	end
+
+	button.Destroying:Once(cleanup)
+	return cleanup
+end
+
+function UIAnimator.animateCooldownSweep(mask: GuiObject, seconds: number): ()
+	local previous = activeSweeps[mask]
+	if previous then
+		previous:Cancel()
+	end
+	local target = mask.Size
+	mask.Size = UDim2.fromScale(1, 1)
+	local sweep = TweenService:Create(mask, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = target })
+	activeSweeps[mask] = sweep
+	sweep.Completed:Once(function()
+		activeSweeps[mask] = nil
+	end)
+	sweep:Play()
 end
 
 return UIAnimator

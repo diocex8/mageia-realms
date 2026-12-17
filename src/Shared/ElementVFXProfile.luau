@@ -1,6 +1,5 @@
 --!strict
 -- Perfiles visuales y sonoros desacoplados del motor: cambiar arte NO toca el combate.
-
 local ElementVFX = {}
 
 ElementVFX.Fire = {
@@ -25,19 +24,8 @@ ElementVFX.Lightning = {
 	CameraShake = 0.7,
 }
 
-ElementVFX.Water = {
-	Windup = { Color3.fromRGB(120, 210, 245), Color3.fromRGB(15, 60, 100) },
-	Release = Color3.fromRGB(210, 245, 255),
-	Travel = Color3.fromRGB(60, 170, 225),
-	Impact = Color3.fromRGB(160, 230, 255),
-	SoundId = "rbxassetid://0",
-	PitchMin = 0.90,
-	PitchMax = 1.10,
-	CameraShake = 0.6,
-}
-
 function ElementVFX.getProfile(element: string)
 	return ElementVFX[element] or ElementVFX.Fire
 end
 
-return ElementVFX
+return table.freeze(ElementVFX)

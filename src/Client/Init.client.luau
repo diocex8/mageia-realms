@@ -1,27 +1,16 @@
 --!strict
--- Punto de entrada del cliente: monta la UI desde código, nunca desde plantillas estáticas.
-
+-- Punto de entrada del cliente: monta un ScreenGui limpio, listo para M1.
 local Players = game:GetService("Players")
-local jugador = Players.LocalPlayer
-local gui = Instance.new("ScreenGui")
-gui.Name = "RobloxcitoHUD"
-gui.ResetOnSpawn = false
-gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
-gui.Parent = jugador:WaitForChild("PlayerGui")
+local player = Players.LocalPlayer
 
-local escala = Instance.new("UIScale")
-escala.Scale = 1
-escala.Parent = gui
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "MageiaRealmsHUD"
+screenGui.ResetOnSpawn = false
+screenGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+screenGui.Parent = player:WaitForChild("PlayerGui")
 
-local tema = require(game.ReplicatedStorage.Shared.UITheme)
-local animador = require(game.ReplicatedStorage.Shared.UIAnimator)
+local scale = Instance.new("UIScale")
+scale.Scale = 1
+scale.Parent = screenGui
 
-local panel = Instance.new("Frame")
-panel.Name = "HUDPanel"
-panel.Size = UDim2.fromScale(0.32, 0.12)
-panel.Position = UDim2.fromScale(0.5, 0.94)
-panel.AnchorPoint = Vector2.new(0.5, 1)
-panel.BackgroundColor3 = tema.SurfacePanel
-panel.Parent = gui
-
-animador.bindInteractiveButton(panel :: GuiButton, tema.getElementPalette("Fire").Primary)
+return screenGui

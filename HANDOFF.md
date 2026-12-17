@@ -10,7 +10,7 @@
 |---|---|---|
 | **Ejecutar Gate Completo (3 Sub-tests)** | `python main.py --check` | Sub-test 1 (Contratos Luau `--!strict`), Sub-test 2 (Seguridad Anti-Exploit Server), Sub-test 3 (Legibilidad Humana + Anti-UI Genérica) + integridad de `kb/` y `tickets/`. |
 | **Correr Suite de Tests Unitarios** | `python main.py --test` | Ejecuta toda la batería de pruebas de `tests/` con salida detallada. |
-| **Sincronizar Docs Oficiales de Roblox** | `python tools/sync_roblox_docs.py --verify` | Verifica las 35 guías oficiales curadas en `kb/docs/roblox/` y su registro en `SOURCES.md`. |
+| **Sincronizar Docs Oficiales de Roblox** | `python tools/sync_roblox_docs.py --verify` | Verifica las 36 guías oficiales curadas en `kb/docs/roblox/` y su registro en `SOURCES.md`. |
 | **Construir Place de Roblox (cuando Rojo esté activo)** | `rojo build default.project.json -o build.rbxlx` | Empaqueta `src/Shared`, `src/Server` y `src/Client` en un archivo `.rbxlx` listo para abrir en Roblox Studio. |
 
 ---
@@ -40,7 +40,7 @@
 
 ## 4. Orden de Ejecución de Fases (`tickets/`)
 
-1. ✅ **F0 (`tickets/done/F0-bases-arquitectura-kb-prompting.md`):** Reglas `AGENTS.md`, `PLANNING.md`, `kb/` completa con 35 guías oficiales de Roblox, `ideas/BACKLOG.md`, 32 skills en `.agents/skills/`, scaffolding Luau `--!strict` y validador `main.py --check`.
+1. ✅ **F0 (`tickets/done/F0-bases-arquitectura-kb-prompting.md`):** Reglas `AGENTS.md`, `PLANNING.md`, `kb/` completa con 36 guías oficiales de Roblox, `ideas/BACKLOG.md`, 39 skills en `.agents/skills/`, scaffolding Luau `--!strict` y validador `main.py --check`.
 2. 🟡 **M1 (`tickets/hacer/M1-nucleo-ui-theme-animator.md`):** Expandir el núcleo de UI (`ScreenScaler`, `HUDView`, barras con `UIGradient` animado, hotbar de 5 ranuras con cooldown radial y tests de estados interactivos).
 3. ⏳ **M2 (`tickets/backlog/M2-motor-combate-server-authoritative.md`):** `CombatService`, `HitboxService`, `StatusEffectService` y blindaje de `RemoteEvents`.
 4. ⏳ **M3 (`tickets/backlog/M3-vertical-slice-dos-elementos.md`):** Vertical slice jugable con 2 elementos completos (5 hechizos cada uno + 4 fases de VFX/SFX).

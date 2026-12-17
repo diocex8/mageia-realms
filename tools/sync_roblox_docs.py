@@ -1,6 +1,6 @@
 """Sincronizador y verificador del espejo curado de Roblox Creator Docs (CC-BY 4.0).
 
-Descarga las 35 guías oficiales más críticas de `Roblox/creator-docs` (rama `main`)
+Descarga las 36 guías oficiales más críticas de `Roblox/creator-docs` (rama `main`)
 para arquitectura del DataModel, UI/UX, animación, VFX, audio, input, seguridad
 anti-exploit, DataStores, Studio MCP y optimización de rendimiento.
 """

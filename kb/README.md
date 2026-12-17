@@ -9,7 +9,7 @@
 raw/  ──(validación: checklist de 6 pruebas)──▶  wiki/  ──▶  output/
  │                                                ▲
  └──▶ ideas/BACKLOG.md                            ├── referencias/ (proyectos + enlaces)
-      (ideas de mecánicas, arte, UI y guía)       └── docs/roblox/ (35 guías oficiales curadas CC-BY 4.0)
+      (ideas de mecánicas, arte, UI y guía)       └── docs/roblox/ (36 guías oficiales curadas CC-BY 4.0)
 ```
 
 | Carpeta | Qué entra | Estado | Plantilla |
@@ -19,7 +19,7 @@ raw/  ──(validación: checklist de 6 pruebas)──▶  wiki/  ──▶  ou
 | `output/` | Entregables por sesión/fase con evidencia verificable (`python main.py --check` + commits). | `final` | `_templates/output.md` |
 | `ideas/` | `BACKLOG.md` y fichas de ideas: mecánicas, dirección de arte futura, hechizos, sinergias, UI/UX y monetización. | `semilla \| evaluada \| aprobada \| implementada` | `_templates/idea.md` |
 | `referencias/` | `proyectos.md` (qué heredamos de `auto-cotization` y `std agent`) y `enlaces.md` (fuentes externas, foros, vídeos). | `referencia` | `_templates/referencia.md` |
-| `docs/roblox/` | Espejo curado de 35 guías oficiales de `Roblox/creator-docs` (CC-BY 4.0) + `SOURCES.md` + `INDEX.md`. | `oficial` | `tools/sync_roblox_docs.py` |
+| `docs/roblox/` | Espejo curado de 36 guías oficiales de `Roblox/creator-docs` (CC-BY 4.0) + `SOURCES.md` + `INDEX.md`. | `oficial` | `tools/sync_roblox_docs.py` |
 
 ## ✅ Checklist de Validación (Las 6 Pruebas para promover a `wiki/`)
 

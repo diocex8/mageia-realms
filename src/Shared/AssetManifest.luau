@@ -1,6 +1,5 @@
 --!strict
 -- Registro único de assets externos. ForgeGUI solo aporta iconos PNG transparentes.
-
 local Assets = {
 	Icons = {
 		Fire_1 = "rbxassetid://0",
@@ -28,4 +27,7 @@ function Assets.iconFor(spellId: string): string
 	return Assets.Icons[spellId] or "rbxassetid://0"
 end
 
-return Assets
+table.freeze(Assets.Icons)
+table.freeze(Assets.VFX)
+table.freeze(Assets.Audio)
+return table.freeze(Assets)

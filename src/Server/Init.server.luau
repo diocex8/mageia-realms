@@ -1,23 +1,22 @@
 --!strict
 -- Punto de entrada del servidor. Orden determinista, sin lógica de combate aquí.
-
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellRequestService = require(script.Parent.SpellRequestService)
 
-local function inicializarRemotes(): ()
-	local contenedor = ReplicatedStorage:WaitForChild("Remotes")
-	local nombres = { "CastSpellRequest", "SelectElementRequest", "CombatStateSync" }
-	for _, nombre in nombres do
-		if not contenedor:FindFirstChild(nombre) then
-			Instance.new("RemoteEvent", contenedor).Name = nombre
+local function initializeRemotes(): ()
+	local container = ReplicatedStorage:WaitForChild("Remotes")
+	local names = { "CastSpellRequest", "SelectElementRequest", "CombatStateSync" }
+	for _, name in names do
+		if not container:FindFirstChild(name) then
+			Instance.new("RemoteEvent", container).Name = name
 		end
 	end
-	if not contenedor:FindFirstChild("ReplicateSpellVFX") then
-		Instance.new("UnreliableRemoteEvent", contenedor).Name = "ReplicateSpellVFX"
+	if not container:FindFirstChild("ReplicateSpellVFX") then
+		Instance.new("UnreliableRemoteEvent", container).Name = "ReplicateSpellVFX"
 	end
 end
 
-inicializarRemotes()
-SpellRequestService.conectar(function(_jugador, _solicitud)
+initializeRemotes()
+SpellRequestService.connect(function(_player, _payload)
 	return
 end)

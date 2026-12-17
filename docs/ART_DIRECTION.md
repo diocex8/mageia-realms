@@ -44,7 +44,7 @@
 ## 4. Reglas Anti-Modelos Genéricos (Geometría, Materiales y Silueta)
 
 7. **Silueta Primero (Test del Negro Puro):**
-   - Todo modelo (arma, armadura, prop, enemigo o altar) debe ser reconocible al 100% pintado de negro sólido contra fondo blanco. Si parece una caja con cilindros pegados, se descarta.
+   - Todo modelo (arma, armadura, prop, enemigo o altar, o algun otro que no necesariamente tiene que ser esto.) debe ser reconocible al 100% pintado de negro sólido contra fondo blanco. Si parece una caja con cilindros pegados, se descarta.
    - **Regla de Proporciones 70/20/10:** 70% de masa primaria (forma base limpia), 20% de detalle secundario (bordes, biseles, correas, placas), 10% de detalle terciario (runas, tornillos, cristales, acentos emisivos).
 8. **Prohibición de Materiales Plásticos Planos:**
    - Prohibido dejar `SmoothPlastic` o `Plastic` puro en superficies protagonistas. Toda pieza clave combina al menos **2 materiales con contraste de rugosidad** (ej. `Metal` + `Slate`, `Basalt` + `Neon` atenuado, `Marble` + `ForceField` sutil) o mapas PBR en `SurfaceAppearance`.

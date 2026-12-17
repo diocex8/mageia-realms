@@ -9,6 +9,7 @@
 - [[wiki/sistema-ui-ux-antigenerico]] — Arquitectura UI/UX de 4 capas en Luau (`UITheme`, `UIAnimator`, `ScreenScaler`, Vistas), uso de `UIScale`, `DeviceSafeInsets`, `CanvasGroup`, movimiento simple y reglas contra el "look genérico de IA".
 - [[docs/UI_UX_GUIDE]] (en `docs/`) — Método Reference-First, señales de UI genérica, máximo 3 capas, presupuesto de movimiento, casos de escalado/accesibilidad y checklist.
 - [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
+- [[wiki/metodologias-adoptadas]] — Autobrief obligatorio, ODD (Output-Driven Development), TDD, ADRs, BDD-lite, Reference-First y cadena operativa de una tarea.
 - [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
 
 ## Documentación Oficial de Roblox (`kb/docs/roblox/`)

@@ -138,6 +138,36 @@ Arquitecto de Sistemas Roblox / Desarrollador Luau (--!strict) / Diseñador UI-U
 2. **En VFX y Audio:** Ningún poder se lanza en silencio ni con una sola partícula genérica. Todo hechizo tiene **4 fases obligatorias**: `Anticipation (Wind-up)` → `Release (Cast)` → `Travel (Projectile/Beam)` → `Impact (Burst + CameraShake + Decal/Crater + Sound Pitch Variation ±8%)`.
 3. **En Documentación y Reportes:** Prohibido usar adjetivos vacíos ("robusto", "moderno", "dinámico", "sinergia"). Exigir nombres de clases de Roblox, propiedades exactas, presupuestos en milisegundos y rutas de archivos.
 
+### 8.4 Protocolo de Autobrief Obligatorio (Aplicación Operativa de las Reglas Anteriores)
+Antes de ejecutar **cualquier** tarea —incluidas instrucciones de orquestación, revisiones y respuestas— el agente debe:
+1. Redactar un **autobrief** usando la plantilla maestra de `§8.2`, adaptado a la tarea real.
+2. Guardarlo en `prompts/YYYY-MM-DD-<tema>.md` (plantilla en `prompts/_TEMPLATE.md`).
+3. Declarar explícitamente: `ROL`, `CONTEXTO` (archivos leídos), `OBJETIVO`, `ENTREGABLES`, `RESTRICCIONES` (MUST / SHOULD / MUST NOT), `EJEMPLO_CONTRASTE` si toca UI/VFX, `CRITERIOS_ACEPTACION` (comandos verificables) e `INCERTIDUMBRE`.
+4. Solo después del autobrief se invocan las skills y se ejecuta. Al cerrar, marcar cada criterio con la **salida real** del comando.
+
+> **Sin autobrief no hay ejecución.** El autobrief es el contrato que vuelve verificable la respuesta; no es un trámite ni un resumen decorativo.
+
+### 8.5 Cómo Trabajar (Extraído de las Reglas)
+1. **Leer:** `AGENTS.md`, `PLANNING.md`, `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md`, `docs/UI_UX_GUIDE.md`, bitácora y ticket activo.
+2. **Autobrief:** escribir el contrato de la tarea (§8.4) antes de tocar nada.
+3. **Skills:** primero las de proceso (`brainstorming`, `writing-plans`, TDD, debugging, verificación), después las de dominio (Roblox/UI/seguridad).
+4. **Contrato → TDD → código:** tipos y tokens primero; prueba roja; implementación mínima; refactor.
+5. **Gate:** `python main.py --check` y `--test` en verde antes de declarar terminado; nunca afirmar "verde" sin salida.
+6. **Cierre:** documentación (`kb/raw`, `kb/output`, wiki si aplica), bitácora, tickets y estado; luego merge en rama.
+
+### 8.6 Método ODD — Output-Driven Development (Adoptado)
+> Fuente: Yi Fu, *ODD: Output-Driven Development — A Novel Methodology for AI-Assisted Software Engineering*, Zenodo DOI `10.5281/zenodo.18207648` (2026). Resumen operativo en `docs/METHODOLOGIES.md`.
+
+1. ODD invierte la cadena clásica: `Intención → Contrato → IA genera → Verificación → Valor` (en lugar de `Requisito → Código → Revisión → Valor`).
+2. Prioriza **artefactos y responsabilidad de decisión** sobre el código: todo artefacto debe poder responder *"¿quién, bajo qué condiciones, autorizó mi existencia?"*.
+3. Reglas en este repositorio:
+   - Todo ticket y autobrief define primero el **output observable** y su criterio de aceptación.
+   - Los artefactos de verdad son `AGENTS.md`, `PLANNING.md`, contratos Luau, `kb/`, ADRs y bitácora; el código es una consecuencia verificable de ellos.
+   - Toda decisión relevante se registra con autor, fecha, alternativas descartadas y criterio (bitácora + `docs/adr/`).
+   - La contextualización se arma en capas: `AGENTS` → `PLANNING` → `wiki/INDEX` → `errores-conocidos` → `ideas` → ticket → autobrief.
+4. **Límite honesto:** el propio paper excluye la exploración creativa y lo subjetivo/estético. Para arte se usa `brainstorming` + **Reference-First** (`docs/UI_UX_GUIDE.md §1`), no ODD.
+5. **Ambigüedad de siglas:** existen *Observability-Driven Development*, *Outcome-Driven Development* y *Overview-Design-Details*. En `robloxcito`, **ODD = Output-Driven Development**.
+
 ## 9. Cierre Documental Obligatorio (Definition of Done)
 Ninguna tarea o ticket se considera terminado sin:
 1. `python main.py --check` ejecutado con salida 100% verde mostrada en el reporte.

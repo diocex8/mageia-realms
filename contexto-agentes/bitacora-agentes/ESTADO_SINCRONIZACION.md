@@ -8,7 +8,8 @@
 | **Gate real** | `python main.py --check` → 4/4 PASS, exit 0 · `python main.py --test` → 13/13 tests OK, exit 0 |
 | **Verificación auxiliar** | `python tools/sync_roblox_docs.py --verify` → 36 guías + INDEX + SOURCES OK |
 | **Rama actual** | `main` · working tree limpio · último commit `6acecda` |
-| **Última entrada de bitácora** | `2026-12-17-002-opencode-contexto-completo-orquestador.md` (**lectura obligatoria** para la IA que continúe) |
+| **Última entrada de bitácora** | `2026-12-17-003-opencode-metodologias-odd-autobrief.md` (**lectura obligatoria**; la `002` tiene el contexto completo del proyecto) |
+| **Metodología operativa** | Autobrief por tarea en `prompts/` (`AGENTS.md §8.4`) + ODD Output-Driven Development (`§8.6`, `docs/METHODOLOGIES.md`, ADR-003) |
 | **Siguiente fase** | Cerrar dirección de arte con la idea del mapa del Dueño → luego `M1` (esqueleto lógico + escalado) → Rokit/Rojo + Studio MCP |
 | **Decisión pendiente del Dueño** | Enviar la **idea del mapa y las ideas visuales**; con eso se cierra `docs/ART_DIRECTION.md` (no elegir de antemano entre Arcane Runic / Cyber-Elemental / Cel-Anime) |
 | **Documento nuevo de lectura obligatoria** | `docs/UI_UX_GUIDE.md` (anti-plantillas IA, capas, presupuesto de movimiento simple, casos de escalado y accesibilidad) |

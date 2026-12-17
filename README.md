@@ -22,7 +22,8 @@
 | `AGENTS.md` | Contrato obligatorio para IAs: reglas de código, seguridad Roblox, 3 Sub-tests, protocolo de skills y **Guía de Prompting de Élite (Claude) + Plantillas de Orquestador**. |
 | `PLANNING.md` | Arquitectura maestra del juego: mapa del `DataModel`, relación entre componentes, UI/UX, red, DataStore, VFX/Audio y fases `F0`–`M6`. |
 | `HANDOFF.md` | Manual operativo: conexión de Roblox Studio MCP, reglas de autoridad Rojo vs. Studio, catálogo de prompts y comandos de verificación. |
-| `docs/` | `ROLES.md` (8 roles/gates), `WORKFLOW.md` (flujo paso a paso), `TESTING.md` (matriz y 3 Sub-tests), `ART_DIRECTION.md` (marco de dirección de arte), `UI_UX_GUIDE.md` (anti-plantillas IA, capas, movimiento simple, accesibilidad). |
+| `docs/` | `ROLES.md` (8 roles/gates), `WORKFLOW.md` (flujo paso a paso), `TESTING.md` (matriz y 3 Sub-tests), `ART_DIRECTION.md` (marco de dirección de arte), `UI_UX_GUIDE.md` (anti-plantillas IA, capas, movimiento simple, accesibilidad), `METHODOLOGIES.md` (métodos adoptados), `adr/` (decisiones con autor y alternativas). |
+| `prompts/` | `_TEMPLATE.md` + un **autobrief por tarea** (`YYYY-MM-DD-tema.md`), obligatorio según `AGENTS.md §8.4`. |
 | `kb/` | Base de conocimiento Obsidian (`raw/`, `wiki/`, `output/`, `ideas/BACKLOG.md`, `referencias/`, `docs/roblox/` con 35 guías oficiales curadas). |
 | `tickets/` | Tablero `backlog/ → hacer/ → done/` por fases. |
 | `contexto-agentes/bitacora-agentes/` | Bitácora numerada y `ESTADO_SINCRONIZACION.md` para co-trabajo Orquestador ↔ Implementador. |

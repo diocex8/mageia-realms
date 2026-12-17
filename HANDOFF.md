@@ -1,4 +1,4 @@
-# HANDOFF — Manual de Operación, Flujo Rojo + Studio MCP y Catálogo de Prompts (`robloxcito`)
+# HANDOFF — Manual de Operación, Flujo Rojo + Studio MCP y Catálogo de Prompts (`Mageia Realms`)
 
 > **Propósito:** Que cualquier desarrollador o agente (OpenCode, Gemini 4 Neon, Claude, subagentes) pueda retomar el proyecto en menos de 2 minutos sin adivinar cómo se sincroniza el código, cómo se valida el gate ni cómo se piden tareas nuevas.
 

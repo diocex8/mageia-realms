@@ -1,4 +1,4 @@
-"""Instalador rápido y determinista de Skills para `robloxcito` (.agents/skills/).
+"""Instalador rápido y determinista de Skills para `Mageia Realms` (.agents/skills/).
 
 1. Copia las skills de ingeniería, diseño visual y proceso validadas desde `std agent`.
 2. Descarga vía HTTPS en paralelo los `SKILL.md` de los 3 repositorios líderes de Roblox:
@@ -69,7 +69,7 @@ REMOTE_ROBLOX_SKILLS: list[tuple[str, str, str]] = [
 def _fetch_remote_skill(entry: tuple[str, str, str]) -> tuple[str, str, str, str]:
     skill_name, repo, skill_path = entry
     url = f"https://raw.githubusercontent.com/{repo}/main/{skill_path}"
-    req = urllib.request.Request(url, headers={"User-Agent": "robloxcito-skill-installer/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "mageia-realms-skill-installer/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         data = resp.read()
     dest_dir = SKILLS_DIR / skill_name
@@ -114,7 +114,7 @@ def main() -> int:
     prompt_craft_md = SKILLS_DIR / "prompt-craft" / "SKILL.md"
     if prompt_craft_md.is_file():
         lock_entries["prompt-craft"] = {
-            "source": "local/robloxcito-claude-prompting",
+            "source": "local/mageia-realms-claude-prompting",
             "sourceType": "local",
             "skillPath": ".agents/skills/prompt-craft/SKILL.md",
             "computedHash": hashlib.sha256(prompt_craft_md.read_bytes()).hexdigest(),

@@ -1,14 +1,14 @@
 # Entrada 002 — Contexto Completo para el Orquestador que Continuará el Proyecto
 
 - **Agente:** OpenCode · **Fecha:** 2026-12-17 · **Rama:** `main` · **Commits:** `c977bef` → `0da4ce2` → `68698e2` → `6acecda`
-- **Destinatario:** Otra IA (orquestador) que retomará `robloxcito` con este repositorio como única fuente de verdad.
+- **Destinatario:** Otra IA (orquestador) que retomará `Mageia Realms` con este repositorio como única fuente de verdad.
 
 ---
 
 ## 1. Resumen y Archivos Tocados (Estado Exacto del Proyecto)
 
 ### 1.1 Identidad y propósito
-- **Proyecto:** `robloxcito` — arena de combate elemental en Roblox Studio inspirada **en las mecánicas y el game feel** de *Elemental Battlegrounds*, no en sus assets.
+- **Proyecto:** `Mageia Realms` — arena de combate elemental en Roblox Studio inspirada **en las mecánicas y el game feel** de *Elemental Battlegrounds*, no en sus assets.
 - **Estrategia en dos etapas (decidida por el dueño):**
   - **Etapa A (M1–M4):** réplica técnica de mecánicas (combate, UI reactiva, progresión) sobre arquitectura limpia y desacoplada.
   - **Etapa B (M5+):** giro hacia una identidad visual/sonora **propia y única**, aplicada solo cambiando tokens, sin reescribir el motor.
@@ -16,7 +16,7 @@
 
 ### 1.2 Estructura real del repositorio (verificada en disco)
 ```text
-robloxcito/
+Mageia Realms/
 ├── AGENTS.md              # Reglas maestras: autoridad Rojo/MCP, 3 Sub-tests, prompting Claude §8
 ├── PLANNING.md            # 7 huecos auditados, mapa del DataModel, flujo de combate, fases F0–M6
 ├── HANDOFF.md             # Comandos, MCP, ForgeGUI, orden de tickets

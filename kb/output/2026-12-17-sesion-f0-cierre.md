@@ -9,7 +9,7 @@ validado: 2026-12-17
 
 # Cierre de Sesión — Fundación F0 (2026-12-17)
 
-> **Decisión en 1 línea:** `robloxcito` ya tiene base operativa: reglas, KB, 36 docs oficiales, 39 skills, contratos Luau `--!strict` y gate automatizado de 3 Sub-tests 100% en verde.
+> **Decisión en 1 línea:** `Mageia Realms` ya tiene base operativa: reglas, KB, 36 docs oficiales, 39 skills, contratos Luau `--!strict` y gate automatizado de 3 Sub-tests 100% en verde.
 
 ## Contexto de la sesión
 El dueño pidió revisar el plan, exponer pros/contras y huecos, actuar como orquestador y codificar reglas de prompting de Claude. Se ejecutó la Tarea 5 del plan F0 con TDD.

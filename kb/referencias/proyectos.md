@@ -5,11 +5,11 @@ origen: "C:\\Users\\USER\\Desktop\\TRABAJOS DIOCEBAR\\programacion\\auto-cotizat
 creado: 2026-12-06
 ---
 
-# Mapa de Herencia desde `auto-cotization` y `std agent` hacia `robloxcito`
+# Mapa de Herencia desde `auto-cotization` y `std agent` hacia `Mageia Realms`
 
-> Documenta exactamente qué reglas, estructuras y patrones de los proyectos anteriores del dueño se adoptaron en `robloxcito` y cómo se adaptaron al ecosistema Roblox Studio / Luau.
+> Documenta exactamente qué reglas, estructuras y patrones de los proyectos anteriores del dueño se adoptaron en `Mageia Realms` y cómo se adaptaron al ecosistema Roblox Studio / Luau.
 
-| Pieza en `auto-cotization` / `std agent` | Cómo se adopta en `robloxcito` | Archivo en `robloxcito` |
+| Pieza en `auto-cotization` / `std agent` | Cómo se adopta en `Mageia Realms` | Archivo en `Mageia Realms` |
 |---|---|---|
 | **`AGENTS.md` (Optimización de tokens, protocolo de skills, reglas de desarrollo)** | Copiado y adaptado a Luau `--!strict`, autoridad híbrida Rojo + Studio MCP y reglas UI/UX anti-genéricas. | `AGENTS.md` |
 | **Regla de Oro: Los 3 Sub-tests Obligatorios (`std agent/AGENTS.md §3`)** | • **Sub-test 1:** Contratos Luau `--!strict`, `SpellDefinitions`, `UITheme` y casos borde.<br>• **Sub-test 2:** Seguridad Roblox Anti-Exploit (Server-Authoritative, validación `OnServerEvent`, cero `InvokeClient`).<br>• **Sub-test 3:** Legibilidad Humana AST (≤ 220 líneas/archivo, ≤ 30 líneas/función, ≤ 4 params) + Anti-UI Genérica. | `AGENTS.md §4` y `main.py` (`--check` / `--test`) |

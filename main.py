@@ -1,4 +1,4 @@
-"""Punto de entrada del gate de calidad de `robloxcito` (Python 3.14 stdlib).
+"""Punto de entrada del gate de calidad de `Mageia Realms` (Python 3.14 stdlib).
 
 Uso:
     python main.py --check   → ejecuta los 3 Sub-tests sobre src/ + kb/
@@ -66,7 +66,7 @@ def ejecutar_check() -> int:
     ]
 
     print("=" * 72)
-    print("ROBLOXCITO · GATE DE CALIDAD (3 SUB-TESTS)")
+    print("MAGEIA REALMS · GATE DE CALIDAD (3 SUB-TESTS)")
     print("=" * 72)
     for nombre, resultado in resultados:
         marca = "PASS" if resultado.ok else "FAIL"

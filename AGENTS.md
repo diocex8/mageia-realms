@@ -1,4 +1,4 @@
-# Instrucciones de trabajo y reglas del proyecto (ROBLOXCITO · Luau + Rojo + Studio MCP)
+# Instrucciones de trabajo y reglas del proyecto (MAGEIA REALMS · Luau + Rojo + Studio MCP)
 
 ## 1. Optimización de tokens y comunicación (siempre activa)
 - Se aplica `token-efficiency` por defecto: respuestas al grano, estructuradas en tablas y listas, sin relleno ni introducciones vacías.
@@ -96,7 +96,7 @@ Arquitecto de Sistemas Roblox / Desarrollador Luau (--!strict) / Diseñador UI-U
 </rol>
 
 <contexto>
-- Proyecto: robloxcito (Arena Elemental Server-Authoritative)
+- Proyecto: Mageia Realms (Arena Elemental Server-Authoritative)
 - Rama activa: feat/m<N>-<tema>
 - Archivos fuente de verdad: PLANNING.md, src/Shared/Types.luau, src/Shared/UITheme.luau, src/Shared/SpellDefinitions.luau
 - Instancias del DataModel involucradas: <ReplicatedStorage | ServerScriptService | StarterPlayerScripts | PlayerGui | Workspace>
@@ -166,7 +166,7 @@ Antes de ejecutar **cualquier** tarea —incluidas instrucciones de orquestació
    - Toda decisión relevante se registra con autor, fecha, alternativas descartadas y criterio (bitácora + `docs/adr/`).
    - La contextualización se arma en capas: `AGENTS` → `PLANNING` → `wiki/INDEX` → `errores-conocidos` → `ideas` → ticket → autobrief.
 4. **Límite honesto:** el propio paper excluye la exploración creativa y lo subjetivo/estético. Para arte se usa `brainstorming` + **Reference-First** (`docs/UI_UX_GUIDE.md §1`), no ODD.
-5. **Ambigüedad de siglas:** existen *Observability-Driven Development*, *Outcome-Driven Development* y *Overview-Design-Details*. En `robloxcito`, **ODD = Output-Driven Development**.
+5. **Ambigüedad de siglas:** existen *Observability-Driven Development*, *Outcome-Driven Development* y *Overview-Design-Details*. En `Mageia Realms`, **ODD = Output-Driven Development**.
 
 ## 9. Cierre Documental Obligatorio (Definition of Done)
 Ninguna tarea o ticket se considera terminado sin:

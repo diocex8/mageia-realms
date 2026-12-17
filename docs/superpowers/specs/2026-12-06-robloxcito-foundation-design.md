@@ -1,4 +1,4 @@
-# ROBLOXCITO — Especificación de Diseño de Fundación y Arquitectura (`F0`)
+# MAGEIA REALMS — Especificación de Diseño de Fundación y Arquitectura (`F0`)
 
 > **Fecha:** 2026-12-06 · **Estado:** Aprobado por el Dueño · **Rama:** `main` (Fundación F0)
 

@@ -1,5 +1,5 @@
 <rol>
-Arquitecto de Procesos, Prompt Engineer y Orquestador de `robloxcito` (Luau + Rojo + Studio MCP).
+Arquitecto de Procesos, Prompt Engineer y Orquestador de `Mageia Realms` (Luau + Rojo + Studio MCP).
 </rol>
 
 <contexto>

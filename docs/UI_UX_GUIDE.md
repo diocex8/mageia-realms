@@ -1,4 +1,4 @@
-# Guía de UI/UX de `robloxcito` — Capas, Anti-Plantillas IA y Movimiento Simple
+# Guía de UI/UX de `Mageia Realms` — Capas, Anti-Plantillas IA y Movimiento Simple
 
 > **Propósito:** Que la interfaz se sienta **diseñada para este juego**, no ensamblada por un generador. Reglas derivadas de los proyectos propios del dueño (`auto-cotization`, `std agent`), de la documentación oficial de Roblox UI y del estudio de interfaces de juegos con gramática visual fuerte (Hades, Hollow Knight, Persona 5, Dead Cells). Se toman **principios**, nunca assets ni copias.
 

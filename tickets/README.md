@@ -1,4 +1,4 @@
-# 🎫 tickets/ — Tablero de Ejecución (`robloxcito`)
+# 🎫 tickets/ — Tablero de Ejecución (`Mageia Realms`)
 
 > Flujo obligatorio: `backlog/ → hacer/ → done/`.
 > Cada ticket ejecuta una fase de `PLANNING.md §6`. Ningún ticket pasa a `done/` sin superar los **3 Sub-tests (`python main.py --check`)** y actualizar `kb/output/` + `ESTADO_SINCRONIZACION.md`.

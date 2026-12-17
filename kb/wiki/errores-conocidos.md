@@ -16,7 +16,7 @@ validado: 2026-12-06
 2. **Codificación UTF-8 en Windows (`PYTHONUTF8=1`):** Los documentos y comentarios llevan tildes y símbolos (`—`, `°`, `≤`). Abrir archivos siempre con `encoding="utf-8"`.
 3. **Editar código con `main` como rama activa:** Antes de modificar cualquier archivo en `src/` o `tests/`, verificar `git branch --show-current` y trabajar en `feat/m<n>-<tema>` o `fix/<tema>`.
 4. **Reemplazos destructivos en PowerShell:** No usar arreglos anidados de PowerShell para reemplazar texto; usar la herramienta nativa `edit`/`write` o Python con verificación exacta.
-5. **Funciones largas que rompen el Sub-test 3 (Legibilidad Humana):** En `robloxcito`, ningún archivo `.luau` puede superar **220 líneas** y ninguna función puede superar **30 líneas** ni **4 parámetros**. Si un módulo crece a ~200 líneas, partirlo por responsabilidad antes de añadir lógica nueva.
+5. **Funciones largas que rompen el Sub-test 3 (Legibilidad Humana):** En `Mageia Realms`, ningún archivo `.luau` puede superar **220 líneas** y ninguna función puede superar **30 líneas** ni **4 parámetros**. Si un módulo crece a ~200 líneas, partirlo por responsabilidad antes de añadir lógica nueva.
 
 ## 2. Trampas Críticas de Roblox Studio, Rojo, UI y Seguridad Luau
 6. **Conflicto de doble autoridad Rojo vs. Roblox Studio MCP:** Si creas o editas un `ModuleScript` directamente dentro de Roblox Studio vía MCP y no lo guardas en `src/`, el próximo `rojo sync` o `rojo build` lo borrará. **Regla:** Todo código Luau vive en `src/`.

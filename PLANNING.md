@@ -1,4 +1,4 @@
-# PLANNING — Arquitectura Maestra, Sistemas de Roblox Studio y Flujo de Desarrollo (`robloxcito`)
+# PLANNING — Arquitectura Maestra, Sistemas de Roblox Studio y Flujo de Desarrollo (`Mageia Realms`)
 
 > **Fecha:** 06-Dic-2026 · **Estado:** Fase 0 (Fundación, Arquitectura, KB y Gates) completada
 > **Referente de Mecánicas (Etapa A):** *Elemental Battlegrounds* (combate mágico multijugador en arena, combos por elementos, drops de gemas/shards, progresión y desbloqueo de elementos).
@@ -123,7 +123,7 @@ Para que el combate se sienta instantáneo como en los mejores juegos de pelea d
 ## 3. Arquitectura UI/UX Anti-Genérica en Roblox Studio
 
 ### 3.1 Por qué las interfaces hechas con IA se ven baratas (y cómo lo prohibimos por arquitectura)
-Las IAs suelen generar un `Frame` negro (`0,0,0` al `0.5` de transparencia) con `UICorner(0,8)` y un `TextButton` plano sin estados. En `robloxcito`, la UI se construye en **4 capas obligatorias**:
+Las IAs suelen generar un `Frame` negro (`0,0,0` al `0.5` de transparencia) con `UICorner(0,8)` y un `TextButton` plano sin estados. En `Mageia Realms`, la UI se construye en **4 capas obligatorias**:
 
 | Capa | Módulo (`src/`) | Componentes Nativos de Roblox que Orquesta | Regla de Diseño |
 |---|---|---|---|

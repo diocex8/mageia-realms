@@ -7,7 +7,7 @@ creado: 2026-12-17
 validado: null
 ---
 
-# Nota Cruda: Pipeline Blender para `robloxcito` (Ideas del Dueño)
+# Nota Cruda: Pipeline Blender para `Mageia Realms` (Ideas del Dueño)
 
 ## Idea / hallazgo
 El dueño quiere usar **Blender** antes de diseñar los elementos y el mapa, con tres usos concretos:

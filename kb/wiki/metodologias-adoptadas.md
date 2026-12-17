@@ -9,7 +9,7 @@ validado: 2026-12-17
 
 # Metodologías Adoptadas (Lectura Obligatoria para Cualquier Agente)
 
-> **Resumen en 1 línea:** Cómo se trabaja en `robloxcito`: un autobrief por tarea (Claude + ODD), TDD, ADRs, gate verificable y cierre documental; el arte se decide con brainstorming/Reference-First, no con ODD.
+> **Resumen en 1 línea:** Cómo se trabaja en `Mageia Realms`: un autobrief por tarea (Claude + ODD), TDD, ADRs, gate verificable y cierre documental; el arte se decide con brainstorming/Reference-First, no con ODD.
 
 ## Lo Esencial
 1. **Todo trabajo empieza con un autobrief** guardado en `prompts/YYYY-MM-DD-<tema>.md` usando `prompts/_TEMPLATE.md`. Sin autobrief no hay ejecución (`AGENTS.md §8.4`).

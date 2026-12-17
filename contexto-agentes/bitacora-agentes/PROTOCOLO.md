@@ -1,4 +1,4 @@
-# 🤝 Protocolo de Comunicación Inter-Agentes (`robloxcito`)
+# 🤝 Protocolo de Comunicación Inter-Agentes (`Mageia Realms`)
 
 > Orquestador (Dueño / Neon-style reviewer) ↔ Implementador (OpenCode / Subagentes).
 

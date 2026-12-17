@@ -1,4 +1,4 @@
-# 🎨 Marco de Dirección de Arte y Guía de Evolución Visual (`robloxcito`)
+# 🎨 Marco de Dirección de Arte y Guía de Evolución Visual (`Mageia Realms`)
 
 > **Estrategia acordada con el Dueño:**
 > 1. **Etapa A (Fases M1–M4):** Construir y validar todas las mecánicas de combate, UI reactiva y progresión replicando la precisión funcional de *Elemental Battlegrounds*, usando el tema base desacoplado en `src/Shared/UITheme.luau` y `src/Shared/ElementVFXProfile.luau`.

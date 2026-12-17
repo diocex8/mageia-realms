@@ -62,7 +62,7 @@ CURATED_PAGES: list[tuple[str, str, str, str]] = [
 def _fetch_one(entry: tuple[str, str, str, str]) -> tuple[str, str, str, str, str]:
     local_name, remote_path, category, summary = entry
     url = RAW_BASE + remote_path
-    req = urllib.request.Request(url, headers={"User-Agent": "robloxcito-doc-sync/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "mageia-realms-doc-sync/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         raw_bytes = resp.read()
     text = raw_bytes.decode("utf-8", errors="replace")
@@ -102,7 +102,7 @@ def sync_all() -> int:
     index_lines = [
         "# 📚 Índice de Documentación Oficial de Roblox (`kb/docs/roblox/`)",
         "",
-        "> Espejo curado de **36 guías oficiales** de `Roblox/creator-docs` (CC-BY 4.0) seleccionadas específicamente para construir `robloxcito`.",
+        "> Espejo curado de **36 guías oficiales** de `Roblox/creator-docs` (CC-BY 4.0) seleccionadas específicamente para construir `Mageia Realms`.",
         "> Ver trazabilidad y hashes en [[docs/roblox/SOURCES]].",
         "",
     ]

@@ -1,31 +1,17 @@
 # 🔄 Flujo Paso a Paso para Crear y Evolucionar el Juego (`Mageia Realms`)
 
-> Metodología disciplinada de 8 pasos por cada sistema o fase (`M1`–`M6`) para garantizar velocidad, 0 bugs de replicación y 0 estética genérica.
-
-> ## ⛔ REGLA 0 — ANTES DE TODO: TRABAJAR EN UNA RAMA APARTE, NUNCA EN `main`
-> **No se escribe, edita, borra ni commitea nada en `main`.** Antes de leer archivos, mover tickets, crear autobriefs, invocar skills o ejecutar cualquier comando de cambio, el agente debe crear su rama. `main` solo recibe merges verificados con gate verde.
-> - Features / fases: `git checkout -b feat/m<N>-<tema>`
-> - Correcciones: `git checkout -b fix/<tema>`
-> - Herramientas / documentación estructural: `git checkout -b chore/<tema>`
-> - Excepción única: micro-ediciones de documentación (`*.md`, `kb/`, `tickets/`, `bitacora-agentes/`) pueden ir directas a `main` **solo si no tocan código**.
-> - Verificación obligatoria: `git branch --show-current` debe devolver el nombre de la rama, nunca `main`.
+> Metodología disciplinada de 7 pasos por cada sistema o fase (`M1`–`M6`) para garantizar velocidad, 0 bugs de replicación y 0 estética genérica.
 
 ```text
-[0. RAMA APARTE] ──▶ [1. Idea / Ticket] ──▶ [2. Contrato Shared] ──▶ [3. Server Authority] ──▶ [4. Client UI / VFX]
+[1. Idea / Ticket] ──▶ [2. Contrato Shared] ──▶ [3. Server Authority] ──▶ [4. Client UI / VFX]
                                                                                   │
 [7. Merge + Cierre KB] ◀── [6. Playtest Studio MCP] ◀── [5. Gate 3 Sub-tests] ◀───┘
 ```
 
-## Paso 0: Crear la Rama (Antes de Cualquier Otra Acción)
-1. Verificar estado limpio: `git status -sb`.
-2. Crear la rama con el prefijo correcto: `git checkout -b feat/m<N>-<tema>` / `fix/<tema>` / `chore/<tema>`.
-3. Confirmar: `git branch --show-current` debe mostrar la rama nueva, **nunca `main`**.
-4. Solo entonces continuar al Paso 1. Si ya había cambios en `main`, la nueva rama los lleva consigo y se commitean allí, nunca en `main`.
-
 ## Paso 1: Selección de Ticket y Lectura de Contexto (`< 2 min`)
 1. Leer `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md` y `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
 2. Mover el ticket activo de `tickets/backlog/` a `tickets/hacer/`.
-3. Confirmar otra vez que la rama activa no es `main`.
+3. Crear la rama independiente: `git checkout -b feat/m<N>-<tema>`.
 
 ## Paso 2: Diseño de Contratos y Tokens en `src/Shared/`
 1. Definir o ampliar los tipos exportados en `src/Shared/Types.luau` (`--!strict`).

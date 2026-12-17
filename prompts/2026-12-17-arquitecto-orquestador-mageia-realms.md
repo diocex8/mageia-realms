@@ -59,7 +59,6 @@ Dirigir MAGEIA REALMS desde la arquitectura: convertir cada petición del dueño
 
 <restricciones>
 - **MUST:** Leer al iniciar `AGENTS.md`, `PLANNING.md`, `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md`, `docs/UI_UX_GUIDE.md`, `docs/METHODOLOGIES.md`, bitácora y ticket activo.
-- **MUST:** ANTES de cualquier otra acción, crear una rama aparte (`feat/`, `fix/` o `chore/`) y verificar con `git branch --show-current` que nunca se está en `main`. Regla 0 de `docs/WORKFLOW.md`.
 - **MUST:** Escribir el autobrief antes de ejecutar; separar decisión de ejecución; una indicación = una rama = una fase.
 - **MUST:** Definir criterios de aceptación observables con comandos (`python main.py --check`, `--test`) y comportamiento en Studio.
 - **MUST:** Mantener el desacoplamiento mecánica/piel: ningún color, fuente, SFX o partícula dentro de `CombatService`.

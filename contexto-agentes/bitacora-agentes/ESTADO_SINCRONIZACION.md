@@ -7,9 +7,11 @@
 | **Fases completadas** | `F0` (fundación: reglas, KB, 36 docs Roblox, 39 skills, contratos Luau `--!strict`, gate) |
 | **Gate real** | `python main.py --check` → 4/4 PASS, exit 0 · `python main.py --test` → 13/13 tests OK, exit 0 |
 | **Verificación auxiliar** | `python tools/sync_roblox_docs.py --verify` → 36 guías + INDEX + SOURCES OK |
-| **Rama actual** | `chore/f0-fundacion` → merge a `main` en este cierre |
-| **Siguiente fase** | `M1` — Núcleo UI/UX (`ScreenScaler`, `HUDView`, hotbar 5 slots, cooldown radial) |
-| **Decisión pendiente del Dueño** | Elegir dirección de arte de la **Etapa B** (Arcane Runic / Cyber-Elemental / Cel-Anime) antes de `M5` |
+| **Rama actual** | `main` · working tree limpio · último commit `6acecda` |
+| **Última entrada de bitácora** | `2026-12-17-002-opencode-contexto-completo-orquestador.md` (**lectura obligatoria** para la IA que continúe) |
+| **Siguiente fase** | Cerrar dirección de arte con la idea del mapa del Dueño → luego `M1` (esqueleto lógico + escalado) → Rokit/Rojo + Studio MCP |
+| **Decisión pendiente del Dueño** | Enviar la **idea del mapa y las ideas visuales**; con eso se cierra `docs/ART_DIRECTION.md` (no elegir de antemano entre Arcane Runic / Cyber-Elemental / Cel-Anime) |
+| **Documento nuevo de lectura obligatoria** | `docs/UI_UX_GUIDE.md` (anti-plantillas IA, capas, presupuesto de movimiento simple, casos de escalado y accesibilidad) |
 
 ## Dudas abiertas
 1. ¿Se activa la bitácora completa multi-agente desde `M1` o solo al iniciar `M2`?

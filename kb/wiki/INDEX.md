@@ -6,7 +6,8 @@
 
 ## Entradas de Wiki Validadas
 - [[wiki/arquitectura-roblox-datamodel]] — Mapa del `DataModel`, autoridad híbrida Rojo vs. Studio MCP, patrón Server-Authoritative con VFX Client-Predicted (`UnreliableRemoteEvent`) y desacoplamiento Mecánica vs. Skin.
-- [[wiki/sistema-ui-ux-antigenerico]] — Arquitectura UI/UX de 4 capas en Luau (`UITheme`, `UIAnimator`, `ScreenScaler`, Vistas), uso de `UIScale`, `DeviceSafeInsets`, `CanvasGroup`, Springs y reglas contra el "look genérico de IA".
+- [[wiki/sistema-ui-ux-antigenerico]] — Arquitectura UI/UX de 4 capas en Luau (`UITheme`, `UIAnimator`, `ScreenScaler`, Vistas), uso de `UIScale`, `DeviceSafeInsets`, `CanvasGroup`, movimiento simple y reglas contra el "look genérico de IA".
+- [[docs/UI_UX_GUIDE]] (en `docs/`) — Método Reference-First, señales de UI genérica, máximo 3 capas, presupuesto de movimiento, casos de escalado/accesibilidad y checklist.
 - [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
 - [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
 

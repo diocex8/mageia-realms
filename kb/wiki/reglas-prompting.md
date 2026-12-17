@@ -45,7 +45,7 @@ Construir <componente UI> 100% por código Luau con soporte multidispositivo (PC
 <restricciones>
 - MUST: Usar `ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets` y conectar `ScreenScaler`.
 - MUST: Leer todos los colores, gradientes, bordes y fuentes desde `UITheme.luau`.
-- MUST: Vincular cada botón a `UIAnimator.bindInteractiveButton` (hover 1.06 + 2°, press 0.94 + SFX).
+- MUST: Vincular cada botón a `UIAnimator.bindInteractiveButton` (hover 1.04–1.06 + un cambio de borde, press 0.94–0.97 + un SFX; sin rotación ni glow).
 - MUST NOT: Usar `Color3.fromRGB` ni `Enum.Font` literales dentro de la vista, ni `UDim2.fromOffset` para contenedores raíz.
 - MUST NOT: Superar 30 líneas por función ni 220 líneas por archivo.
 </restricciones>

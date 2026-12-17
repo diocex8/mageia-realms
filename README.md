@@ -11,7 +11,7 @@
 3. **Desacoplamiento Mecánica vs. Identidad Visual (`Mechanics`  separated from `Skin`):**
    - **Etapa A (Réplica Técnica de Mecánicas):** Reproducir el *timing*, *hitstun*, *cooldowns*, proyectiles, combos y fluidez del referente usando tokens semánticos (`ElementId`, `SpellId`).
    - **Etapa B (Identidad Visual Propia):** Cambiar paleta, tipografía, ángulos de marcos, shaders de `UIGradient`, perfiles de partículas y audio desde `UITheme.luau` y `ElementVFXProfile.luau` sin reescribir una sola línea del motor de combate.
-4. **Cero UI Genérica de IA:** Prohibidos los rectángulos negros semitransparentes estáticos. Todo componente consume tokens de `UITheme.luau` y microinteracciones físicas (Spring/Tween) de `UIAnimator.luau`.
+4. **Cero UI Genérica de IA:** Prohibidos los rectángulos negros semitransparentes estáticos. Todo componente consume tokens de `UITheme.luau` y microinteracciones simples (un tween + un SFX por botón) de `UIAnimator.luau`.
 
 ---
 
@@ -22,7 +22,7 @@
 | `AGENTS.md` | Contrato obligatorio para IAs: reglas de código, seguridad Roblox, 3 Sub-tests, protocolo de skills y **Guía de Prompting de Élite (Claude) + Plantillas de Orquestador**. |
 | `PLANNING.md` | Arquitectura maestra del juego: mapa del `DataModel`, relación entre componentes, UI/UX, red, DataStore, VFX/Audio y fases `F0`–`M6`. |
 | `HANDOFF.md` | Manual operativo: conexión de Roblox Studio MCP, reglas de autoridad Rojo vs. Studio, catálogo de prompts y comandos de verificación. |
-| `docs/` | `ROLES.md` (8 roles/gates), `WORKFLOW.md` (flujo paso a paso), `TESTING.md` (matriz y 3 Sub-tests), `ART_DIRECTION.md` (marco de dirección de arte). |
+| `docs/` | `ROLES.md` (8 roles/gates), `WORKFLOW.md` (flujo paso a paso), `TESTING.md` (matriz y 3 Sub-tests), `ART_DIRECTION.md` (marco de dirección de arte), `UI_UX_GUIDE.md` (anti-plantillas IA, capas, movimiento simple, accesibilidad). |
 | `kb/` | Base de conocimiento Obsidian (`raw/`, `wiki/`, `output/`, `ideas/BACKLOG.md`, `referencias/`, `docs/roblox/` con 35 guías oficiales curadas). |
 | `tickets/` | Tablero `backlog/ → hacer/ → done/` por fases. |
 | `contexto-agentes/bitacora-agentes/` | Bitácora numerada y `ESTADO_SINCRONIZACION.md` para co-trabajo Orquestador ↔ Implementador. |

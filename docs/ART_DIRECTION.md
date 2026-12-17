@@ -23,9 +23,11 @@
    - Capa 1: Sombra paralela desplazada (`DropShadow` a `+4px Y`).
    - Capa 2: Cuerpo del panel con `UIGradient` vertical u oblicuo (`75°`).
    - Capa 3: Borde `UIStroke` con `UIGradient` que brilla más en la arista superior que en la inferior (simula luz cenital).
-3. **Lenguaje de Movimiento (`UIAnimator.luau`):**
+3. **Lenguaje de Movimiento con Presupuesto (`UIAnimator.luau`):**
    - Ningún elemento aparece o desaparece con `.Visible = true/false` en seco.
-   - Todo contenedor usa `CanvasGroup` para interpolar `GroupTransparency` y escala con `Enum.EasingStyle.Back` (apertura) o `Quad` (cierre).
+   - Un botón = **un tween + un sonido**: hover `1.04`–`1.06` (`0.10`–`0.14 s`), click `0.94`–`0.97` (`0.07`–`0.09 s`). Sin rotación ni glow por defecto.
+   - `Back` y `BlurEffect` se reservan para la apertura de un modal principal; los paneles secundarios usan `CanvasGroup` + `GroupTransparency` con `Quad`.
+   - Regla completa: `docs/UI_UX_GUIDE.md §4`.
 4. **Protocolo de Style Lock para ForgeGUI:**
    - Antes de generar iconos de un elemento, se sube una imagen maestra de referencia en ForgeGUI (*Reference-Guided Style*).
    - Todos los iconos se exportan en `512x512 PNG` con fondo transparente, sin marcos ni textos quemados en la imagen (el marco y el número de tecla los dibuja Luau).

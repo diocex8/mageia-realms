@@ -20,11 +20,13 @@ validado: 2026-12-06
    - Todo icono o ranura de habilidad incluye `UIAspectRatioConstraint` (`AspectRatio = 1.0`).
 3. **Transiciones Limpias con `CanvasGroup`:**
    - Los paneles, modales y tarjetas se envuelven en un `CanvasGroup`, permitiendo animar `GroupTransparency` y aplicar tintes sin recorrer decenas de instancias hijas.
-4. **Microinteracciones Obligatorias (`UIAnimator.luau`):**
-   - **Hover:** `UIScale` → `1.06`, rotación → `2°`, incremento de brillo en `UIStroke` (`0.14s`, `Quad/Out`).
-   - **Press/Click:** Compresión inmediata `UIScale` → `0.94` (`0.07s`) + rebote `Back/Out` + disparo de SFX de interfaz.
-   - **Apertura de Modal:** Entrada desde offset vertical `+0.08 Scale` con `Enum.EasingStyle.Back` (`0.28s`) sincronizada con `Lighting.BlurEffect` (`Size = 14`).
-   - **Feedback de Error (Sin Maná / En Cooldown):** Sacudida horizontal amortiguada (`±6 px` decreciente en `0.22s`) + flash cálido en el borde.
+4. **Microinteracciones Simples con Presupuesto (`UIAnimator.luau`):**
+   - **Hover:** `UIScale` → `1.04`–`1.06` + un cambio de color de borde (`0.10`–`0.14s`, `Quad/Out`). Sin rotación ni glow.
+   - **Press/Click:** Compresión `UIScale` → `0.94`–`0.97` (`0.07`–`0.09s`) + **un** SFX de interfaz. Sin rebote `Back` en botones pequeños.
+   - **Listo tras cooldown:** Un solo pulso sutil de brillo (`0.30s`), nunca en bucle infinito.
+   - **Apertura de Modal:** `CanvasGroup.GroupTransparency` + escala `0.96` → `1.0` (`0.22`–`0.28s`, `Back/Out`), con `Lighting.BlurEffect.Size ≤ 14`.
+
+> Regla de oro: **un botón = un tween + un sonido**. La expresividad se reserva a los impactos del combate, no a la navegación. Detalle completo: `docs/UI_UX_GUIDE.md §4`.
 
 ## Relacionadas
 - [[wiki/INDEX]] · [[wiki/arquitectura-roblox-datamodel]] · [[wiki/reglas-prompting]]

@@ -24,29 +24,45 @@ local function cleanupConnections(connections: { RBXScriptConnection }): ()
 	end
 end
 
+local function bindCamera(scale: UIScale, touch: boolean, cameraRef: { Value: Camera? }): () -> ()
+	local viewportConnections = {}
+
+	local function connectViewport()
+		local camera = cameraRef.Value
+		if camera then
+			viewportConnections[#viewportConnections + 1] = camera
+				:GetPropertyChangedSignal("ViewportSize")
+				:Connect(function()
+					applyScale(scale, camera, touch)
+				end)
+		end
+	end
+
+	connectViewport()
+	local cameraConnection = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+		cleanupConnections(viewportConnections)
+		table.clear(viewportConnections)
+		cameraRef.Value = workspace.CurrentCamera
+		applyScale(scale, cameraRef.Value, touch)
+		connectViewport()
+	end)
+
+	return function()
+		cleanupConnections(viewportConnections)
+		cameraConnection:Disconnect()
+	end
+end
+
 function ScreenScaler.attach(screenGui: ScreenGui): () -> ()
 	screenGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 	local scale = createScale(screenGui)
-	local camera = workspace.CurrentCamera
+	local cameraRef = { Value = workspace.CurrentCamera }
 	local touch = game:GetService("UserInputService").TouchEnabled
-	local connections = {}
-	applyScale(scale, camera, touch)
+	applyScale(scale, cameraRef.Value, touch)
+	local cleanupCamera = bindCamera(scale, touch, cameraRef)
 
-	if camera then
-		connections[#connections + 1] = camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-			applyScale(scale, camera, touch)
-		end)
-	end
-	connections[#connections + 1] = workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-		camera = workspace.CurrentCamera
-		applyScale(scale, camera, touch)
-	end)
-
-	local function cleanup()
-		cleanupConnections(connections)
-	end
-	screenGui.Destroying:Once(cleanup)
-	return cleanup
+	screenGui.Destroying:Once(cleanupCamera)
+	return cleanupCamera
 end
 
 return table.freeze(ScreenScaler)

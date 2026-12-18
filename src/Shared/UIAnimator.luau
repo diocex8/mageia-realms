@@ -11,6 +11,7 @@ local activeSweeps = setmetatable({}, { __mode = "k" })
 
 type BindingContext = {
 	button: GuiButton,
+	target: GuiObject,
 	scale: UIScale,
 	stroke: UIStroke,
 	baseColor: Color3,
@@ -90,11 +91,17 @@ local function bindGamepad(context: BindingContext): ()
 	end)
 end
 
-function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3, onClick: (() -> ())?): () -> ()
-	local stroke = ensureStroke(button)
-	local context: BindingContext = {
+local function createContext(
+	button: GuiButton,
+	target: GuiObject,
+	accentColor: Color3,
+	onClick: (() -> ())?
+): BindingContext
+	local stroke = ensureStroke(target)
+	return {
 		button = button,
-		scale = ensureScale(button),
+		target = target,
+		scale = ensureScale(target),
 		stroke = stroke,
 		baseColor = stroke.Color,
 		accentColor = accentColor,
@@ -102,6 +109,16 @@ function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3
 		isHovered = false,
 		connections = {},
 	}
+end
+
+function UIAnimator.bindInteractiveButton(
+	button: GuiButton,
+	accentColor: Color3,
+	onClick: (() -> ())?,
+	visualTarget: GuiObject?
+): () -> ()
+	local target = visualTarget or button
+	local context = createContext(button, target, accentColor, onClick)
 	bindPointer(context)
 	bindGamepad(context)
 
@@ -111,7 +128,7 @@ function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3
 		end
 	end
 
-	button.Destroying:Once(cleanup)
+	target.Destroying:Once(cleanup)
 	return cleanup
 end
 

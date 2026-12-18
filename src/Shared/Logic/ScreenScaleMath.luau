@@ -12,7 +12,7 @@ local function isFinite(value: number): boolean
 	return value == value and math.abs(value) < math.huge
 end
 
-function ScreenScaleMath.computeScale(viewportWidth: number, viewportHeight: number, isTouch: boolean): number
+function ScreenScaleMath.computeScale(viewportWidth: number, viewportHeight: number, _isTouch: boolean): number
 	if not isFinite(viewportWidth) or not isFinite(viewportHeight) then
 		return 1
 	end
@@ -20,11 +20,7 @@ function ScreenScaleMath.computeScale(viewportWidth: number, viewportHeight: num
 		return 1
 	end
 	local scale = math.min(viewportWidth / BASE_WIDTH, viewportHeight / BASE_HEIGHT)
-	scale = math.clamp(scale, MIN_SCALE, MAX_SCALE)
-	if isTouch and scale < MIN_SCALE then
-		scale = MIN_SCALE
-	end
-	return scale
+	return math.clamp(scale, MIN_SCALE, MAX_SCALE)
 end
 
 function ScreenScaleMath.computeTouchSlotPixels(

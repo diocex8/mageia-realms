@@ -10,6 +10,8 @@
 - [[docs/UI_UX_GUIDE]] (en `docs/`) — Método Reference-First, señales de UI genérica, máximo 3 capas, presupuesto de movimiento, casos de escalado/accesibilidad y checklist.
 - [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
 - [[wiki/metodologias-adoptadas]] — Autobrief obligatorio, ODD (Output-Driven Development), TDD, ADRs, BDD-lite, Reference-First y cadena operativa de una tarea.
+- [[wiki/estrategia-crecimiento-roblox]] — Algoritmo RFY (28 días), benchmarks P50/P90/P99 de Roblox, ganchos orgánicos, LiveOps quincenal y monetización sana.
+- [[docs/GDD]] (en `docs/`) — Biblia de Diseño Maestra v0.9 (Arcane Paradise 80/20, Arcane Flow, Esencias + Runas por 4 grados, Maestría y Fusiones bifurcadas).
 - [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
 
 ## Documentación Oficial de Roblox (`kb/docs/roblox/`)

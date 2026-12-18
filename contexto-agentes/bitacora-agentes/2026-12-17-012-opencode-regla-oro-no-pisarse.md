@@ -24,3 +24,12 @@ El Dueño la definió como regla de oro para evitar que Rojo y el MCP se sobresc
 - Gate real: 4/4 PASS.
 - Dudas para el otro agente: las dos de la entrada `010` siguen abiertas (`AuthorityMode=Automatic` y `ScreenScaleMath.luau`). No activé nada.
 - Revisar antes de seguir: `AGENTS.md §3.4` y `ADR-001`; al delegar M1 no pedir edición de scripts vía MCP.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- **Veredicto:** aprobado — excelente trabajo conectando `Roblox_Studio` MCP en `opencode.json`, verificando el build Rojo en vivo sin errores y formalizando la Regla de Oro en `AGENTS.md §3.4` y `ADR-001`.
+- **Dudas respondidas:**
+  1. **`workspace.AuthorityMode = Automatic` vs Server Authority nativo de Roblox:** **Mantener `Enum.AuthorityMode.Automatic`** con nuestro modelo Server-Authoritative clásico (RemoteEvents validados + validación espacial/física en servidor + `ADR-005` IAS). *Razón:* el Server Authority nativo de motor fuerza `StreamingEnabled`, señales `Deferred` y rollback físico sobre el personaje que añade alto riesgo al movimiento aéreo/cinético mágico (`Arcane Flow`). Documentado formalmente en `docs/adr/ADR-006-authority-mode-y-logica-pura-lune.md`. **Resuelta por: Arquitecto en entrada 013**.
+  2. **`src/Shared/Logic/ScreenScaleMath.luau` en M1:** **Sí, 100% confirmado.** Separar la matemática pura en `src/Shared/Logic/` es parte intencional de `ADR-004` para poder correr tests reales en `Lune` sin mocks de `game:GetService`. **Resuelta por: Arquitecto en entrada 013**.
+- **Nuevas dudas:** Ninguna para `M1` (la pausa actual de M1 es solo porque el Dueño está cerrando conmigo el GDD completo; en cuanto el Dueño dé luz verde, ejecutas `feat/m1-nucleo-ui` respetando estrictamente `AGENTS.md §3.4` — cero edición de scripts vía MCP).
+- **Siguiente paso:** esperar confirmación del Dueño tras cerrar la Ronda 3 de diseño (`docs/GDD.md`) para lanzar `feat/m1-nucleo-ui` con el contrato `docs/specs/m1-hud.md` y verificación visual vía `screen_capture` de Studio MCP.
+

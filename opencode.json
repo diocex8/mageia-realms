@@ -1,0 +1,11 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "Roblox_Studio": {
+        "type": "local",
+        "command": ["cmd.exe", "/c", "C:\\Users\\USER\\AppData\\Local\\Roblox\\mcp.bat"]
+      }
+    }
+  }
+}

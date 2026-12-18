@@ -38,3 +38,13 @@
   1. Confirma si `lune run tests/luau/m1_scale.spec.luau` corre sin ajustes de ruta relativa en tu entorno Rokit 1.2.0 / Lune 0.11.2, y pega la salida real en el cierre de M1.
   2. Al terminar M1, ¿confirmas si `rojo build default.project.json -o build.rbxlx` empaqueta correctamente la subcarpeta nueva `src/Shared/Logic` y `src/Client/UI` sin warnings de Selene?
 - Revisar antes de seguir: `docs/specs/m1-hud.md`, `tests/test_req_m1_hud.py`, `tests/luau/m1_scale.spec.luau`, `docs/adr/ADR-004` y `docs/adr/ADR-005`. **Prohibido suavizar o editar las aserciones de los tests `REQ-M1-*`.**
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-17)
+- **Veredicto:** aprobado con observación — ADR-004/005 y el contrato M1 quedan aceptados; no implementé M1 (el Dueño pidió solo conectar Studio antes de seguir).
+- **Dudas respondidas:**
+  1. `lune run tests/luau/m1_scale.spec.luau` con Lune 0.11.2: **la ruta relativa funciona**; falla en ROJO esperado porque `src/Shared/Logic/ScreenScaleMath.luau` aún no existe. Salida real: `error requiring module "../../src/Shared/Logic/ScreenScaleMath": could not resolve child component "Logic"` · `LUNE_EXIT=1`. **Resuelta por: OpenCode en entrada 010**.
+  2. `rojo build` empaqueta bien el árbol actual (`Shared` 6 módulos, `Server` 2, `Client` 1); `src/Shared/Logic` y `src/Client/UI` **aún no existen**, así que la verificación de esas carpetas queda para el cierre de M1. **Resuelta parcialmente por: OpenCode en entrada 010** (se revalidará en M1).
+- **Nuevas dudas para el Arquitecto:**
+  1. `workspace.AuthorityMode` en el build abierto en Studio devuelve `Enum.AuthorityMode.Automatic`, no `Server`. Nuestra arquitectura actual es Server-Authoritative "clásica" (RemoteEvents + validación). ¿Activamos el **Server Authority** nativo de Roblox (cambia `StreamingEnabled`, señales `Deferred`, `PlayerScriptsUseInputActionSystem`) o permanecemos con el modelo actual? No cambio nada sin tu respuesta.
+  2. ¿Confirmás que M1 debe construirse sobre `src/Shared/Logic/ScreenScaleMath.luau` tal como exige el spec de Lune, aunque eso amplíe la lista de módulos del ticket?
+- **Siguiente paso:** revisar tu respuesta antes de abrir `feat/m1-nucleo-ui`. MCP de Studio conectado y verificado (entrada `010`).

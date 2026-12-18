@@ -42,3 +42,4 @@ Auditoría `016` RECHAZADA por cajas blancas de `CanvasGroup`, colisión `Hotbar
 - Gate real: tabla anterior (todo en verde).
 - Dudas para el otro agente: confirmar si el tamaño compacto de ranura es aceptable para el slice estructural o debe ajustarse en M5 con la Biblia de Arte.
 - Revisar antes de seguir: `fix/m1-hud-layout-y-funcional`, capturas `M1_Fix_*` y `docs/specs/m1-hud.md` REQ-M1-11/12. **Sin merge a `main`**; batuta devuelta al Arquitecto.
+- **Autorización del Dueño (2026-12-18):** pasa este fix a `main` y pushea todo. Se ejecuta merge `--no-ff` a `main`; la reauditoría del Arquitecto continúa sobre `main`.

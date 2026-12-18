@@ -11,7 +11,7 @@
 | **Rama activa para corrección M1** | `fix/m1-hud-layout-y-funcional` *(prohibido tocar código Luau directo en `main`)* |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
 | **Última entrada de bitácora** | `2026-12-18-017-opencode-fix-m1-hud.md` (fix completo con salida real; la `016` del Arquitecto fue respondida en pull) |
-| **Último push** | OpenCode / Implementador — rama `fix/m1-hud-layout-y-funcional` (entrada `017`) |
+| **Último push** | OpenCode / Implementador — `fix/m1-hud-layout-y-funcional` y, por autorización del Dueño, merge del fix a `main` (entrada `017`) |
 | **Último pull** | OpenCode integró `main` `b81e599` y respondió la entrada `016` antes de tocar código |
 | **Batuta actual** | 🟡 **Arquitecto:** re-auditar `fix/m1-hud-layout-y-funcional` y decidir si autoriza merge; el Implementador no hizo merge |
 | **MCP de Studio** | `Roblox_Studio` conectado (`opencode.json`) · `AuthorityMode=Automatic` (`ADR-006`) · Regla de Oro `AGENTS.md §3.4` activa |

@@ -1,6 +1,6 @@
-# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.0)
+# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.1)
 
-> **Estado:** Aprobada por el Dueño (Rondas 1, 2 y 3 cerradas) · **Fecha:** 2026-12-17
+> **Estado:** Aprobada por el Dueño (Rondas 1–3 + Biblia de Arte `docs/ART_DIRECTION.md` v1.0 cerradas) · **Fecha:** 2026-12-17
 > **Idioma del juego (`AGENTS.md §3.5` / `ADR-004`):** Todo texto visible para el jugador (UI, menús, hechizos, elementos, monedas, notificaciones, tienda) es **100% en inglés**. Esta documentación interna se mantiene en español.
 > **Propósito:** Sucesor espiritual moderno de *Elemental Battlegrounds* en Roblox Studio — combate mágico aéreo y espacial con identidad visual propia, progresión profunda pero blindada contra explosión combinatoria, y diseño optimizado para el algoritmo RFY de 28 días de Roblox.
 
@@ -13,10 +13,11 @@
 - **20% Contraste — ¿Qué es `Magitec` en Mageia Realms?**
   - **Definición exacta:** *Magitec* = **Magia + Tecnología Arcana** (maquinaria rúnica antigua, conductos de éter, núcleos de cristal energizados, arcos de plasma y geometría tecnológica impulsada por maná — estética hermana de *Hextech* en Arcane o *Magitek* en Final Fantasy, **NO** cyberpunk moderno de neón genérico).
   - **Dónde vive:** Solo en enclaves concretos de ciertos mapas (observatorios flotantes, monolitos rúnicos, reliquias tecnológicas olvidadas) y en elementos raros/evolucionados de grado alto (ej. `Plasma`, `Gravity`, `Aether-Core`). Así da variedad y factor sorpresa sin romper la fantasía arcana principal.
-- **Estructura de Mapas:**
-  - **Central Map (estilo EB OG):** SafeZone / Arcane Dojo central rodeado de biomas elementales conectados a `< 15s` de movilidad entre sí, con zonas de disputa donde caen **Runes** y eventos **Mana Anomalies**.
+- **Estructura de Mapas y Ciclo Dinámico (`docs/ART_DIRECTION.md §3–§4`):**
+  - **Central Map (*Continental Valley*):** Amplio valle continental con el **Arcane Dojo & Sanctuary** (SafeZone) en el corazón y visibilidad directa 360° hacia landmarks monumentales de cada bioma elemental (guía visual orgánica estilo SAO / Elden Ring sin mapas confusos ni tutoriales largos).
+  - **Ciclo Dinámico + Eventos de Mundo:** `Radiant Day` → `Golden Dusk` → `Starlit Arcane Night` (cada fase con identidad visual y de gameplay) + eventos periódicos mayores (**`Blood Moon`**, **`Astral Eclipse`**) que activan *Mana Anomalies*, drops raros de Runas y *Bounties*.
+  - **Contraste 20% `Magitec`:** Enclaves geográficamente separados entre `Ancient Celestial` (Dojo, templos, altares) y `Runic Industrial` (sector tecnológico dedicado), sin forzarse encima de la naturaleza.
   - **Mapas adicionales seleccionables desde menú** y arenas competitivas (`1v1` / `2v2`).
-  - *Nota:* El moodboard visual y diseño final de mapa los completará el Dueño en `docs/ART_DIRECTION.md`.
 
 ---
 
@@ -104,7 +105,10 @@ Todo jugador nuevo aparece con:
   1. **Bifurcated Showcase (`Water + Wind` + `Intermediate Rune`):** Path A **`Ice`** *(Tactical/Control)* **OR** Path B **`Mist`** *(Kinetic/Illusion)*.
   2. **High-Impact Fusion (`Water + Lightning` + `Intermediate Rune`):** **`Storm`** *(Area/Tempest)* *(con opción de futura bifurcación en LiveOps)*.
 - **Update 1 (Semana 2 — LiveOps RFY):** Llegada del 5.º Base **`Earth`** + primera fusión **Magitec** (`Fire + Lightning` → **`Plasma`**) + primer evento de temporada.
-- **Estrategia de Crecimiento y Monetización:** `kb/wiki/estrategia-crecimiento-roblox.md` (RFY 28 días, metas D1 ≥ 16%, D7 ≥ 6%, Gamepasses QoL/cosméticos + Gifting, cero P2W).
+- **Progresión No Lineal ("Sensación de Protagonista"):** Inspirada en *Elden Ring* y *Hunter x Hunter*: no existe un único camino lineal obligatorio. Combinar hechizos mixtos, ramas de maestría, stats con *Soft-Cap* y fusiones bifurcadas permite que cada jugador cree un estilo único.
+- **Estrategia de Crecimiento y Monetización Controlada (`kb/wiki/estrategia-crecimiento-roblox.md`):**
+  - Optimizada para RFY 28 días (metas D1 ≥ 16%, D7 ≥ 6%).
+  - **Modelo híbrido con ventaja de aceleración / P2W ligero y controlado (aprobado por el Dueño):** además de cosméticos (auras, círculos, títulos), *Gamepasses* de QoL (slots de loadout, forja más ágil) y *Gifting*, se permiten aceleradores y ventajas ligeras de progresión/conveniencia (boosts de `Essences`/Maestría, suerte adicional de Runas, acceso anticipado a elementos nuevos), **protegiendo siempre un techo sano**: ningún pago rompe la envolvente `±10%` de combate ni vuelve injusto el Ranked `1v1`/`2v2`, evitando caída de retención D7/D30.
 
 ---
 
@@ -119,4 +123,4 @@ Todo jugador nuevo aparece con:
 
 ## 7. Pendientes Exclusivos del Dueño (No Bloquean M1)
 1. Confirmar o ajustar los nombres sugeridos de las 2 Fusiones V1 (`Ice`/`Mist` y `Storm`) antes de `M2/M3`.
-2. Completar el moodboard visual y diseño de mapa en `docs/ART_DIRECTION.md` (bloquea solo `M5`, no `M1`–`M4`).
+2. Aprobar el primer icono maestro en ForgeGUI (Style Lock tipo *Hades*) cuando lleguemos a producción visual (`M4`/`M5`).

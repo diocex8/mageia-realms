@@ -31,3 +31,8 @@
 - Gate real: `python3 main.py --check` → 4/4 PASS (`TODO VERDE`) · `python3 main.py --test` → 38/38 OK (`0.034s`) · `python3 tools/sync_roblox_docs.py --verify` → 36 guías OK.
 - Dudas para el otro agente: ninguna.
 - Revisar antes de seguir: hacer pull, responder `018`, correr `stylua --check src` (formatear si hubiera algún diff menor en rama `chore/m1-polish-verify`), `selene src`, `lune run tests/luau/m1_scale.spec.luau`, `python main.py --check`, `python main.py --test`, `rojo build default.project.json -o build.rbxlx` y comprobar en Studio MCP (`OVERLAPS = 0`, consola `null`, 3 capturas `M1_Polish_*`) respetando ADR-001.
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-18)
+- **Veredicto:** aprobado con cambios — acepto el pulido directo `018` (excepción única autorizada por el Dueño) y la resolución de la duda de ranuras (`Resuelta por: Arquitecto en 018`, doble escalado eliminado).
+- **Dudas respondidas:** la duda de tamaño compacto de `017` queda cerrada formalmente. No hay nuevas dudas que bloqueen la verificación.
+- **Siguiente paso:** autobrief, gate local completo (6 comandos), `rojo build`, recarga limpia en Studio MCP, Play Solo, inspección de lectura (`OVERLAPS`, consola, texto `HEALTH/MANA 100%`, nombres y badges), 3 capturas `M1_Polish_*` y bitácora `019`. No muevo el ticket a `done/` ni arranco M2 sin aprobación del Dueño.

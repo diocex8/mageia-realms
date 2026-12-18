@@ -1,8 +1,8 @@
-# 🎨 Biblia de Dirección de Arte — `Mageia Realms` (v1.0)
+# 🎨 Biblia de Dirección de Arte — `Mageia Realms` (v1.1)
 
-> **Estado:** Definida por el Dueño (Reference-First) · **Fecha:** 2026-12-17
+> **Estado:** Actualizada por el Dueño (Reference-First + Firma Ornamental Anti-Simple) · **Fecha:** 2026-12-17
 > **Regla de idioma (`AGENTS.md §3.5`):** Todo texto visible en el juego (UI, títulos de zonas, nombres de hechizos/elementos/monedas, avisos) es **100% en inglés**.
-> **Regla de desacople (`ADR-002`):** En M1–M4 se construyen mecánicas y estructura UI neutra; en **M5** se aplica esta Biblia de Arte directamente sobre `UITheme.luau`, `ElementVFXProfile.luau`, `AssetManifest.luau`, `Lighting`, `Workspace` y `SoundService` sin reescribir el motor de combate.
+> **Regla de desacople (`ADR-002`):** En M1–M4 se construyen mecánicas y esqueleto UI limpio con tokens; en **M5** se enchufan los marcos 9-Slice esculpidos, emblemas, sellos giratorios, cinemática de 3 Pilares, `ElementVFXProfile.luau`, `AssetManifest.luau`, `Lighting`, `Workspace` y `SoundService` sin reescribir el motor de combate.
 
 ---
 
@@ -35,7 +35,10 @@ Un mundo elemental con **esencia propia e inconfundible** (filosofía *Hollow Kn
 | **Hunter x Hunter** | Sistema de poder personal donde dos usuarios del mismo elemento juegan diferente según su especialización. | Árbol de Maestría (3 ramas) y Fusiones Bifurcadas. |
 | **Solo Leveling** | Variedad dramática de poderes y siluetas de aura con contraste limpio y presencia de "protagonista". | Evoluciones/Ascensiones y auras de alta Maestría. |
 | **Sol's RNG** *(uso estrictamente selectivo)* | Composición majestuosa de auras y encuadres de vista para elementos raros/maestría máxima. **JAMÁS su gameplay simulador.** | Auras de Maestría 100%, *Blood Moon* y vistas del Dojo. |
-| **Hades** | Iconos pintados a mano con relieve estilizado, silueta fuerte y brillo elemental en bordes. | Pipeline **ForgeGUI Style Lock** (`512×512 PNG`). |
+| **Hades** | Iconos pintados a mano con relieve estilizado, silueta fuerte, marcos Art-Deco dorados y brillo elemental en bordes. | Pipeline **ForgeGUI Style Lock** (`512×512 PNG`) y filigrana de barras. |
+| **Granblue Fantasy** | Lenguaje de joyería celestial (escudos, crestas, remates de oro pulido) sin perder alineación estricta. | Emblemas de elemento, remates laterales de barras y medallas de Maestría. |
+| **Elemental Grounds** *(referencia de barra)* | Barra de vida con **personalidad forjada**: remates laterales tallados, **divisiones ornamentales internas (25/50/75%)**, sombra hundida (*inset*) y lectura clara `720 / 720`. | Diseño de **`Relic Health & Mana Bars`** (9-Slice + divisiones esculpidas). |
+| **Voxel Element Arena** *(estructura, NO estilo voxel)* | Pantalla de carga con **círculos mágicos concéntricos giratorios**, **cinemática inicial de 3 Pilares Elementales** en templo, barras apiladas sobre 5 ranuras ilustradas + slot lateral de Dash y ayudas de teclas discretas. | `LoadingScreen`, `Chamber of Origins` (3 Pilares: `Fire`/`Water`/`Wind`) y composición del HUD. |
 
 ### 2.2 Lista Negra — Anti-Referencias (Motivo de Rechazo Inmediato)
 - ❌ **UI de plantilla IA (ej. lobby/UI tipo *Untitled MMA*):** rectángulos oscuros genéricos sin carácter, botones repetitivos sin jerarquía ni alma.
@@ -99,11 +102,35 @@ Cada fase del ciclo tiene personalidad visual **y** utilidad en el juego:
 | `TextPrimary` | `#F4F1E8` | Marfil limpio de máxima lectura (evita blanco puro quemado `#FFFFFF`). |
 | `TextMuted` | `#9BA5B8` | Etiquetas secundarias y métricas. |
 
-### 5.2 Reglas de Composición UI (Anti-Sobrecarga)
-- **HUD de Combate minimalista:** Solo lo esencial visible (Vida/Maná abajo izquierda o centro-bajo, Hotbar de 5 ranuras abajo centro, brújula/indicador de evento discreto arriba). **Máximo 3 capas** (`docs/UI_UX_GUIDE.md §3`).
-- **Geometría propia:** Marcos con **bisel fino / acento en rombo dorado** en las esquinas clave + sellos circulares muy tenues detrás de los modales importantes (Grimorio / Fusion Altar).
-- **Cero saturación:** Máximo **1 color de acento elemental activo** a la vez en la ranura o encabezado; el resto es Obsidiana + Oro Celestial.
-- **Movimiento simple (`UIAnimator.luau`):** Hover `1.04–1.06` (`0.12s`), Press `0.95` (`0.08s`) + 1 SFX limpio; `Back` + `BlurEffect <= 12` reservado solo a modales principales.
+### 5.2 Reglas de Composición UI — Ni AI Slop Ni "Demasiado Simple" (Arquitectura Híbrida Esculpida)
+Para evitar **tanto** el *AI slop* genérico **como** los rectángulos demasiado simples hechos solo con `Frame + UICorner`, toda pieza clave del HUD de `Mageia Realms` combina **lógica reactiva en Luau + capas PNG transparentes esculpidas (`ImageLabel` 9-Slice en `AssetManifest.luau`)**:
+
+1. **Barras Reliquia (`Relic Health & Mana Bars` — Inspiración *Elemental Grounds* + *Hades* + *Hollow Knight*):**
+   - **Romper el rectángulo:** En vez de una barra roja plana, la barra de vida y maná tiene **carcasa esculpida de obsidiana y oro antiguo** (`ScaleType = Slice` / 9-Slice) con **remates laterales en punta de lanza/ala rúnica** que sobresalen suavemente del borde.
+   - **Divisiones rúnicas tácticas (`25% / 50% / 75%`):** 3 muescas verticales grabadas en oro oscuro sobre la barra (inspiración directa *Elemental Grounds*) que dan personalidad forjada **y** lectura instantánea de porcentaje de vida en medio del combate.
+   - **Sello/Cresta Elemental viva (izquierda de las barras):** Un pequeño **medallón octogonal/astrolábico** anclado al costado izquierdo de las barras que muestra el símbolo de tu elemento activo (y vibra/brilla cuando tu Ultimate o Maestría está cargada, principio diegético de *Hollow Knight*/*Hades*).
+   - **Profundidad interior real:** Sombra interna (*inset shadow*) alrededor del líquido, gradiente lumínico vivo, barra fantasma blanca al recibir golpe, pulso carmesí suave bajo `25% HP` y lectura clara **`HP / MaxHP`** (`720 / 720`, no solo `%`).
+2. **Hotbar de 5 Hechizos + Slot Rápido de Movilidad (`Dash`):**
+   - Ranuras cuadradas con **marco tallado en obsidiana + esquina en rombo dorado** (overlay 9-Slice transparente) que se tiñe dinámicamente con el elemento del hechizo equipado.
+   - **Insignia de tecla en medallón circular/rombo** rompiendo ligeramente la esquina superior izquierda (`ClipsDescendants = false`), icono pintado a mano estilo *Hades* dentro, nombre breve en la base y **micro-ranura lateral de `Mana-Step (Q)`** + leyenda sutil abajo a la derecha (`Q DASH · F PARRY`).
+   - **Dock lateral limpio (izquierda):** máximo 3 iconos esculpidos (`GRIMOIRE`, `ALTAR`, `SHOP`) + monedas abajo a la izquierda (`Essences` + `Runes`) siguiendo el silencio visual de *Wukong*.
+3. **Cero saturación y movimiento controlado (`UIAnimator.luau`):**
+   - Máximo **1 color de acento elemental activo** por ranura; el resto es Obsidiana + Oro Celestial.
+   - Hover `1.04–1.06` (`0.12s`), Press `0.95` (`0.08s`) + 1 SFX de piedra/cristal/oro; `Back` + `BlurEffect <= 12` reservado solo a modales principales.
+
+### 5.3 Pantalla de Carga Arcana (`Arcane Loading Screen` — Inspiración *Voxel Element Arena* en Estilo Propio)
+- **Fondo:** Obsidiana profunda (`#0B0E15`) con polvo de `Essences` ascendiendo suavemente y viñeta radial.
+- **Centro vivo:** **3 anillos concéntricos de círculos mágicos geométricos** (Oro Celestial, Cristal Rúnico y Ámbar Solar — estilo *Mageia Realms* nítido, **NO pixel/voxel**) girando lentamente en direcciones alternas (`+12°/s`, `-18°/s`, `+26°/s`) detrás del logotipo esculpido **`MAGEIA REALMS`**.
+- **Periferia (4 esquinas):** Los **4 sellos base V1** (`Fire`, `Water`, `Wind`, `Lightning`) a baja opacidad (`0.18–0.28`) girando muy despacio para transmitir de inmediato la identidad elemental del juego.
+- **Pie:** Barra de carga esculpida en obsidiana y oro (`0% → 100%`) con subtítulo en inglés (`AWAKENING CONTINENTAL VALLEY...`).
+
+### 5.4 Cinemática de Bienvenida — `Chamber of Origins` (3 Pilares Elementales para Jugadores Nuevos)
+- **Reemplaza al menú plano inicial:** La primera vez que un jugador entra al juego, una cinemática corta e inmersiva (`~4–5 s`, cámara fluida `TweenService` entrando a un santuario de mármol celestial y oro iluminado por haces de luz desde una cúpula astrolábica) revela **3 Pilares Monumentales** frente al avatar:
+  1. **Pilar Izquierdo — `FIRE`** (pedestal de obsidiana volcánica, brasas ascendentes y **círculo solar triangular 3D giratorio** flotando sobre el altar).
+  2. **Pilar Central — `WATER`** (pedestal de mármol y corriente viva, gotas prismáticas y **círculo de medias lunas concéntricas 3D**).
+  3. **Pilar Derecho — `WIND`** (pedestal de piedra celeste suspendida, hojas/corrientes cinéticas y **rosa de los vientos rúnica 3D**).
+- **Interacción inmediata (`< 30 s` al primer combate):** Al apuntar/elegir un pilar, la cámara se acerca suavemente, el círculo mágico se expande con un acorde elemental, muestra una tarjeta mínima con su identidad y 2 hechizos iniciales, y al pulsar **`AWAKEN`** se dispara una explosión controlada de `Essences` que transporta al jugador al **Arcane Dojo** ya con su Starter Element desbloqueado y sus **`100 Essences`** listas.
+- *(Nota técnica `ADR-001`: la cámara y la escena de la `Chamber of Origins` se modelan en Blender + Studio MCP; el controlador de cámara/elección y el guardado en `ProfileStore` viven en `src/` con validación server-authoritative para que solo se reclame 1 vez.)*
 
 ---
 
@@ -144,7 +171,12 @@ Cada fase del ciclo tiene personalidad visual **y** utilidad en el juego:
 | **`Arcane Rune` (Tier IV)** | Núcleo cristalino flotante rodeado de **anillos astrolábicos Magitec-Celestiales** rotando en oro y luz prismática. | Máximo prestigio visual del juego. |
 
 ### 7.3 Prompt Base de Referencia para ForgeGUI (En Inglés, listo para Style Lock)
-> *"Hand-painted fantasy game icon inspired by Hades art style, bold crisp inked silhouette, sculpted painterly shading with directional top-left lighting, subtle divine gold filigree accent and clean elemental rim glow, centered isolated object, 512x512 transparent background, NO border frame, NO text, NO UI box, NO noisy background, high readability at small size."*
+- **Para Iconos de Hechizos / Runas (`512×512 PNG`):**
+  > *"Hand-painted fantasy game icon inspired by Hades art style, bold crisp inked silhouette, sculpted painterly shading with directional top-left lighting, subtle divine gold filigree accent and clean elemental rim glow, centered isolated object, 512x512 transparent background, NO border frame, NO text, NO UI box, NO noisy background, high readability at small size."*
+- **Para Marcos 9-Slice de Barras y Ranuras (Ornamentación Esculpida `AssetManifest`):**
+  > *"Ornate dark fantasy RPG UI bar frame overlay, forged obsidian metal with ancient divine gold filigree corners, pointed spearhead side finials and subtle vertical quarter divider ticks, completely transparent center cutout for dynamic health fill, crisp silhouette, clean vector-painted finish inspired by Hades and Black Myth Wukong, NO text, NO fill bar, NO background, transparent PNG."*
+- **Para Círculos Mágicos de Pantalla de Carga y Pilares (`1024×1024 PNG` monocromo blanco para teñir por `ImageColor3`):**
+  > *"Intricate geometric arcane magic circle sigil, pure crisp white linework on 100% transparent background, symmetrical concentric astrolabe rings and sacred runic geometry, clean sharp edges (NOT pixel art, NOT blurry glow), centered 1024x1024 PNG ready for tinting in Roblox Studio."*
 
 ---
 
@@ -171,5 +203,7 @@ Cada fase del ciclo tiene personalidad visual **y** utilidad en el juego:
 - [ ] ¿Se distinguen `Fire`, `Water`, `Wind`, `Lightning` y `Magitec` incluso en blanco y negro por su silueta?
 - [ ] ¿Desde el *Arcane Dojo* se ven claramente los landmarks del Valle Continental sin necesidad de flechas gigantes?
 - [ ] ¿Los ciclos (`Day / Dusk / Night / Blood Moon`) mantienen legibilidad de combate y `BloomEffect <= 0.35`?
-- [ ] ¿Todos los iconos de ForgeGUI pasaron por Style Lock con fondo transparente `512×512` y sin marcos/texto quemados?
+- [ ] ¿Todos los iconos de ForgeGUI y marcos 9-Slice esculpidos pasaron por Style Lock con fondo transparente y sin texto/rellenos quemados?
+- [ ] ¿Las barras de Vida/Maná tienen personalidad forjada (remates laterales, divisiones `25/50/75%`, cresta elemental, `HP / MaxHP`) y no son cajas rectangulares simples?
+- [ ] ¿La pantalla de carga tiene círculos mágicos concéntricos giratorios en estilo propio y los nuevos jugadores pasan por la cinemática `Chamber of Origins` (3 Pilares: `Fire`, `Water`, `Wind`)?
 - [ ] ¿Los VFX nunca ciegan la animación del rival y corren a 60 FPS con pool en cliente?

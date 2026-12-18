@@ -1,6 +1,6 @@
-# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.1)
+# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.2)
 
-> **Estado:** Aprobada por el Dueño (Rondas 1–3 + Biblia de Arte `docs/ART_DIRECTION.md` v1.0 cerradas) · **Fecha:** 2026-12-17
+> **Estado:** Aprobada por el Dueño (Rondas 1–3 + Biblia de Arte `docs/ART_DIRECTION.md` v1.1 con HUD Esculpido, Pantalla de Carga Arcana y Cinemática de 3 Pilares) · **Fecha:** 2026-12-17
 > **Idioma del juego (`AGENTS.md §3.5` / `ADR-004`):** Todo texto visible para el jugador (UI, menús, hechizos, elementos, monedas, notificaciones, tienda) es **100% en inglés**. Esta documentación interna se mantiene en español.
 > **Propósito:** Sucesor espiritual moderno de *Elemental Battlegrounds* en Roblox Studio — combate mágico aéreo y espacial con identidad visual propia, progresión profunda pero blindada contra explosión combinatoria, y diseño optimizado para el algoritmo RFY de 28 días de Roblox.
 
@@ -45,10 +45,14 @@
 
 ## 3. Economía Dual (100% Inglés In-Game): `Essences` y `Tiered Runes`
 
-### 3.1 Pack Inicial (Anti-Bounce Rate — Primeros 30 segundos)
-Todo jugador nuevo aparece con:
-- **`100 Basic Runes`** → elige inmediatamente **1 de los 3 Starter Elements** (`Fire`, `Water`, `Wind`).
-- **`100 Essences`** → desbloquea sus **primeros 2 spells** al instante y prueba combate en `< 30s`.
+### 3.1 Experiencia Inicial: Pantalla de Carga Arcana + `Chamber of Origins` (3 Pilares — Anti-Bounce Rate `< 30 s`)
+1. **Pantalla de Carga Arcana (`Arcane Loading Screen`):** Mientras cargan los assets, el jugador ve 3 anillos mágicos geométricos concéntricos girando en sentidos alternos detrás del título **`MAGEIA REALMS`**, los 4 sellos elementales V1 en las esquinas y una barra esculpida de obsidiana y oro (`docs/ART_DIRECTION.md §5.3`).
+2. **Cinemática de Despertar (`Chamber of Origins` — solo primera vez, validada en servidor):**
+   - Reemplaza al típico menú plano de inicio: una cámara cinematográfica corta (`~4–5 s`) entra a un santuario antiguo con **3 Pilares Monumentales** frente al avatar: **`FIRE`**, **`WATER`** y **`WIND`**, cada uno coronado por un **círculo mágico 3D giratorio**.
+   - El jugador selecciona su pilar, ve un resumen mínimo de su estilo y pulsa **`AWAKEN`** para despertar su primer elemento con un estallido de `Essences` y entrar directo al **Arcane Dojo**.
+3. **Pack Inicial otorgado al despertar:**
+   - **1 Starter Element elegido en los 3 Pilares** (`Fire`, `Water` o `Wind`, equivalente al coste inicial de `100 Basic Runes`, que además quedan disponibles si el Dueño quiere otorgar un bono adicional o reflejar la entrega en el altar).
+   - **`100 Essences`** → desbloquea sus **primeros 2 spells** al instante y prueba combate en `< 30 s`.
 
 ### 3.2 Monedas y los 4 Grados de Runas
 | Moneda In-Game | Obtención | Uso exacto |
@@ -116,8 +120,8 @@ Todo jugador nuevo aparece con:
 - **Código (`src/` + Rojo + Lune + Selene + StyLua):** 100% Luau `--!strict` en inglés, texto in-game 100% inglés (`AGENTS.md §3.5`), lógica pura en `src/Shared/Logic/`, combate Server-Authoritative (`ADR-006`), Input IAS (`ADR-005`), Persistencia híbrida `ProfileStore + wrapper` (`ADR-005`).
 - **Studio MCP (`ADR-001` / `AGENTS.md §3.4`):** solo `Workspace`, `Lighting`, `SoundService`, prefabs `ReplicatedStorage/Assets/VFX`, playtest y `screen_capture`. Prohibido editar scripts vía MCP.
 - **Blender:** Mesh VFX (≤20.000 tris), piezas modulares low-poly destruibles del mapa, animaciones IK (1 pista por FBX).
-- **ForgeGUI (Style Lock):** 1 icono maestro aprobado → solo sprites PNG 512×512 transparentes (iconos de hechizos, emblemas, Runes, Essences, piezas de logo). Nunca pantallas completas.
-- **UI/UX:** 100% Luau (`UITheme` + `UIAnimator` + `ScreenScaler`, 3 capas, movimiento simple).
+- **ForgeGUI + Blender 2D/3D (Style Lock):** 1 icono maestro aprobado → sprites PNG `512×512` transparentes (iconos de hechizos, emblemas, Runes, Essences), **marcos 9-Slice esculpidos** para barras/ranuras y **círculos mágicos monocromos `1024×1024`** para teñir por código. Nunca pantallas completas.
+- **UI/UX Híbrida Esculpida:** Luau (`UITheme` + `UIAnimator` + `ScreenScaler`, 3 capas, movimiento simple) + overlays PNG 9-Slice esculpidos de `AssetManifest` (remates laterales, divisiones `25/50/75%`, cresta elemental, `HP / MaxHP`).
 
 ---
 

@@ -38,3 +38,9 @@
 
 ### Mensaje de Arquitecto (push 2026-12-18)
 Los 5 archivos de M2 están corregidos y pasan **4/4 PASS + 48/48 OK** sin tocar ningún test (`ADR-004`). En cuanto se confirme el gate local (`stylua`/`selene`/`lune`/`rojo build`/Play Solo consola `null`), cerramos M2 (`tickets/hacer/ → done/`) y arrancamos **M3**. A partir de M3 se retoma la separación estricta: OpenCode/Implementador vuelve a ser el único dueño de `src/`.
+
+### Respuesta de Antigravity Pro + Blender MCP (pull 2026-12-18)
+- Veredicto: aprobado (pull limpio de `origin/main` en `5114121`; 0 cambios propios en `src/`, `tests/` o `tickets/`).
+- Dudas respondidas: ninguna pendiente dirigida a Antigravity; el paquete piloto UI de Blender 3.6 LTS se entrega ahora en la entrada `023`.
+- Nuevas dudas: ver entrada `023` (aprobación visual de `assets_src/exports/preview_hud_mockup.png` y siguiente prioridad 3D/VFX).
+- Siguiente paso: subir piloto UI (`assets_src/`) + 11 skills nuevas en rama `feat/m5-ui-pilot-blender` y merge a `origin/main` por instrucción directa del Dueño.

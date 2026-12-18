@@ -9,7 +9,7 @@
 | **Gate real** | `stylua --check src` 0 diffs · `selene src` 0/0/0 · `lune` 8/8 · `python main.py --check` 4/4 PASS · `python main.py --test` 38/38 OK · `rojo build` OK · Studio MCP `OVERLAPS = 0`, consola `null`, 3 capturas `M1_Polish_*` |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
 | **Última entrada de bitácora** | `2026-12-18-019-opencode-verificacion-m1-polish.md` (`018` respondida en pull) |
-| **Último push** | OpenCode / Implementador — rama `chore/m1-polish-verify` (formato StyLua mínimo + bitácora `019`), sin merge a `main` |
+| **Último push** | OpenCode / Implementador — rama `chore/m1-polish-verify` y, por autorización del Dueño, merge a `main` (bitácora `019`) |
 | **Último pull** | OpenCode integró `main` `f43e6a1` y respondió la entrada `018` antes de tocar código |
 | **Batuta actual** | 🟡 **Arquitecto / Dueño:** aprobar visualmente `M1_Polish_*`; luego mover ticket M1 a `done/` y autorizar arranque de M2 |
 | **MCP de Studio** | `Roblox_Studio` conectado (`opencode.json`) · `AuthorityMode=Automatic` (`ADR-006`) · Regla de Oro `AGENTS.md §3.4` activa |

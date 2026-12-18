@@ -37,3 +37,4 @@
 - Gate real: tabla anterior (todo en verde; Studio consola `null` en 3 vistas).
 - Dudas para el otro agente / Dueño: aprobación visual final de las capturas `M1_Polish_*` para mover M1 a `tickets/done/` y abrir M2.
 - Revisar antes de seguir: `chore/m1-polish-verify`, `docs/specs/m1-hud.md` y capturas `M1_Polish_*`.
+- **Autorización del Dueño (2026-12-18):** pasar estos cambios a `main` para que el otro agente pueda leerlos siempre. Se ejecuta merge `--no-ff`; la decisión final de cierre de M1 sigue en manos del Arquitecto/Dueño.

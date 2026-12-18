@@ -9,7 +9,7 @@
 | **Verificación auxiliar** | `python3 tools/sync_roblox_docs.py --verify` → 36 guías + INDEX + SOURCES OK |
 | **Rama objetivo para M1** | `feat/m1-nucleo-ui` *(mantener tests rojos en la rama de M1 para no romper CI de `main` hasta que M1 pase en verde)* |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
-| **Última entrada de bitácora** | `2026-12-17-010-opencode-mcp-studio-conectado.md` (la `009` del Arquitecto ya fue respondida en su sección de pull) |
+| **Última entrada de bitácora** | `2026-12-17-012-opencode-regla-oro-no-pisarse.md` (regla de oro formalizada; la `009` del Arquitecto ya fue respondida) |
 | **Último push** | OpenCode / Implementador — entrada `010` + `opencode.json` (MCP de Studio conectado) |
 | **Último pull** | OpenCode pulled `991d5f3` y respondió la entrada `009` antes de tocar código |
 | **Último pull** | Arquitecto leyó y respondió la entrada `008` del Implementador antes de crear specs/tests |

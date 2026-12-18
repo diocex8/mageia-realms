@@ -3,6 +3,7 @@
 > **Estado:** Aprobada por Arquitectura (ODD + ADR-004) · **Fecha:** 2026-12-17
 > **Dependencias:** `F0` + `F0.5` cerradas (`UITheme.luau`, `UIAnimator.luau`, `SpellDefinitions.luau`, `AssetManifest.luau`).
 > **Regla de arte:** M1 es 100% **estructural y funcional** con los tokens neutros actuales de `UITheme.luau`. No inventar dirección de arte definitiva ni assets finales (pendientes del Dueño para `docs/ART_DIRECTION.md`).
+> **Regla de idioma (`AGENTS.md §3.5`):** Todo texto visible en el HUD (`Health`, `Mana`, nombres de hechizos, contador `%.1fs`, avisos) debe estar **100% en inglés**.
 
 ---
 

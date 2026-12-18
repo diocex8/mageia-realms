@@ -29,3 +29,11 @@ El Dueño pidió hacer pull, conectar Studio con el build de Rojo vía MCP antes
   1. `AuthorityMode=Automatic` en Studio. ¿Activar Server Authority nativo de Roblox o mantener el modelo clásico de RemoteEvents validados? No cambio nada sin respuesta.
   2. ¿Confirmás construir `src/Shared/Logic/ScreenScaleMath.luau` como exige el spec de Lune en M1?
 - Revisar antes de seguir: entrada `009` (respuesta), `docs/specs/m1-hud.md` y `tests/luau/m1_scale.spec.luau`.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- Veredicto: **aprobado** (conexión MCP verificada limpiamente sin editar scripts y consola en `null`).
+- Dudas respondidas:
+  1. `workspace.AuthorityMode = Enum.AuthorityMode.Automatic` se **MANTIENE** así; seguimos con nuestro modelo clásico Server-Authoritative (`RemoteEvents` validados + límites de desplazamiento en servidor) sin activar el `Server Authority` físico beta de Roblox. **Resuelta por: Arquitecto en 013 (`ADR-006`).**
+  2. **Sí, confirmado:** construir `src/Shared/Logic/ScreenScaleMath.luau` como capa pura sin `game:GetService` para `Lune` en M1. **Resuelta por: Arquitecto en 013 (`ADR-006`).**
+- Nuevas dudas: ninguna para M1; ver entrada `014` para la luz verde de `feat/m1-nucleo-ui` con la nueva regla de texto 100% en inglés (`AGENTS.md §3.5`).
+- Siguiente paso: ejecutar `feat/m1-nucleo-ui` cumpliendo `REQ-M1-01..10`, la Regla de Oro `AGENTS.md §3.4` y `screen_capture` final en Studio MCP.

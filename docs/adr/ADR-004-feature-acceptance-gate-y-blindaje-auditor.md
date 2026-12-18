@@ -14,7 +14,8 @@ Durante la auditoría post-F0 (`kb/raw/2026-12-17-auditoria-arquitectura-f0.md`)
 3. **Política de Rechazo y Rehacer (Zero-Compromise Gate):**
    - Ningún test `REQ-*` puede suavizarse ni comentarse para "hacer pasar" una entrega.
    - Si al revisar la entrega falla **1 solo requerimiento `REQ-*`**, un Sub-test de seguridad/legibilidad o una regla anti-UI genérica, el veredicto es **RECHAZADO**: el feature se corrige o se rehace completo en la rama antes de permitir merge a `main`.
-4. **Convención de Idioma en Código vs. Documentación:**
+4. **Convención de Idioma en Juego, Código y Documentación *(enmienda 2026-12-17 aprobada por el Dueño)*:**
+   - **Juego completo visible al jugador (100% Inglés — obligatorio):** Todo texto en UI/HUD (`Health`, `Mana`, `Insufficient Mana`), menús, tooltips, nombres de elementos, hechizos, monedas (`Essences`, `Basic/Intermediate/Master/Arcane Rune`), modos y tienda se escribe exclusivamente en **inglés**.
    - **Código Luau (archivos, tipos, funciones, propiedades y variables):** **Inglés** (`camelCase` para funciones/variables, `PascalCase` para tipos/módulos/propiedades de catálogo) para evitar desajustes entre agentes y alinear con la API de Roblox.
    - **Comentarios breves, documentación, KB, tickets y bitácora:** **Español**.
 5. **Blindaje de `auditor.py` (Fase F0.5):**

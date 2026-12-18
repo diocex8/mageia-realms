@@ -1,7 +1,8 @@
-# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v0.9)
+# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.0)
 
-> **Estado:** Consolidación de Rondas 1 y 2 aprobadas por el Dueño · **Fecha:** 2026-12-17
-> **Propósito:** Sucesor espiritual moderno de *Elemental Battlegrounds* en Roblox Studio — combate mágico aéreo y espacial con identidad visual propia, progresión profunda pero balanceada y diseño optimizado para el algoritmo de recomendados (28 días) de Roblox.
+> **Estado:** Aprobada por el Dueño (Rondas 1, 2 y 3 cerradas) · **Fecha:** 2026-12-17
+> **Idioma del juego (`AGENTS.md §3.5` / `ADR-004`):** Todo texto visible para el jugador (UI, menús, hechizos, elementos, monedas, notificaciones, tienda) es **100% en inglés**. Esta documentación interna se mantiene en español.
+> **Propósito:** Sucesor espiritual moderno de *Elemental Battlegrounds* en Roblox Studio — combate mágico aéreo y espacial con identidad visual propia, progresión profunda pero blindada contra explosión combinatoria, y diseño optimizado para el algoritmo RFY de 28 días de Roblox.
 
 ---
 
@@ -9,100 +10,113 @@
 - **80% Base Principal — Fantasía Arcana Natural Luminosa:**
   - Paraísos naturales vibrantes inspirados estructuralmente en mundos de fantasía clásica (*Tate no Yuusha*): islas, templos elementales, ruinas de piedra tallada, cascadas de maná, vegetación viva y cielos de alto contraste (máxima legibilidad en móvil y alto QPTR en miniaturas).
   - Magia expresada mediante **círculos mágicos geométricos**, runas flotantes, barreras translúcidas y Mesh VFX estilizados (Blender).
-- **20% Contraste — Enclaves y Elementos Magitec:**
-  - Sectores concretos de ciertos mapas (monolitos, observatorios, reliquias perdidas) y elementos raros de origen tecno-arcano aportan contraste sin romper la cohesión del mundo.
+- **20% Contraste — ¿Qué es `Magitec` en Mageia Realms?**
+  - **Definición exacta:** *Magitec* = **Magia + Tecnología Arcana** (maquinaria rúnica antigua, conductos de éter, núcleos de cristal energizados, arcos de plasma y geometría tecnológica impulsada por maná — estética hermana de *Hextech* en Arcane o *Magitek* en Final Fantasy, **NO** cyberpunk moderno de neón genérico).
+  - **Dónde vive:** Solo en enclaves concretos de ciertos mapas (observatorios flotantes, monolitos rúnicos, reliquias tecnológicas olvidadas) y en elementos raros/evolucionados de grado alto (ej. `Plasma`, `Gravity`, `Aether-Core`). Así da variedad y factor sorpresa sin romper la fantasía arcana principal.
 - **Estructura de Mapas:**
-  - **Mapa Central (estilo EB OG):** SafeZone / Dojo central rodeado por biomas elementales conectados a `< 15s` de movilidad entre sí, con zonas de disputa donde caen **Runas** y eventos dinámicos.
-  - **Mapas adicionales seleccionables desde menú** y futuros modos competitivos (`1v1` / `2v2`).
-  - *Nota:* El moodboard visual (3–5 referencias concretas) lo cerrará el Dueño directamente en `docs/ART_DIRECTION.md`.
+  - **Central Map (estilo EB OG):** SafeZone / Arcane Dojo central rodeado de biomas elementales conectados a `< 15s` de movilidad entre sí, con zonas de disputa donde caen **Runes** y eventos **Mana Anomalies**.
+  - **Mapas adicionales seleccionables desde menú** y arenas competitivas (`1v1` / `2v2`).
+  - *Nota:* El moodboard visual y diseño final de mapa los completará el Dueño en `docs/ART_DIRECTION.md`.
 
 ---
 
-## 2. Combate Dinámico ("Arcane Flow") y Hotbar Mixta
+## 2. Combate Dinámico ("Arcane Flow"), Cámara y Modos `1v1` / `2v2`
 - **Hotbar Mix-and-Match (alma de EB OG):**
-  - El jugador combina libremente hechizos de **distintos elementos** desbloqueados en sus 5 ranuras.
+  - El jugador combina libremente hechizos de **distintos elementos** desbloqueados en sus 5 ranuras (`Slots 1–5`).
   - **Teclas personalizables (IAS — `ADR-005`):** por defecto `1–5`, remapeables a letras (`Q, E, R, F, Z, X, C, V`, etc.) con validador que prohíbe teclas reservadas (`W, A, S, D, Space, Shift, Esc, /`) y duplicados.
-- **Movimiento Libre — Diferenciador frente a *Battlegrounds* genéricos:**
-  - **Casteo en movimiento / aéreo:** hechizos ligeros y medios se lanzan deslizando o en el aire (solo Ultimates/conjuros pesados anclan brevemente).
-  - **Mana-Step (impulso aéreo):** doble salto / impulso direccional sobre un micro-círculo rúnico bajo los pies + *Slide/Glide* por pendientes.
-  - **Defensa activa:** **Barrera / Parry mágico** (refleja proyectiles o corta ventaja) + **Arcane Break (Evasive)** con cooldown para evitar combos infinitos de ragdoll.
-  - **M1 mágico ligero:** ráfaga/golpe básico de 3 tiempos para mantener presión durante cooldowns.
-- **Guardias Anti-Abuso (Server-Authoritative):**
-  - **Diminishing Returns de Stun/Freeze:** 1.º = 100%, 2.º en `< 8s` = 50%, 3.º = **Inmune 4s** (escudo visual rúnico).
+- **Cámara y Apuntado (Aprobado: Opción A — `Free-Aim + Optional Soft-Lock`):**
+  - **PC:** Mira libre (*Free-Aim*) para habilidad pura, con tecla opcional de **Soft-Lock** (enfoca la cámara suavemente hacia un objetivo sin garantizar *auto-hit* en proyectiles; los hechizos siguen viajando por trayectoria real esquivable).
+  - **Móvil y Gamepad:** Asistencia de apuntado ligera (*Soft-Lock* con magnetismo angular acotado) para mantener retención D1 alta en pantallas táctiles sin volver injusto el cross-play.
+- **Movimiento Libre:**
+  - **Casteo en movimiento / aéreo:** hechizos ligeros y medios se lanzan deslizando o en el aire (solo Ultimates/conjuros pesados anclan postura con círculo rúnico en el suelo para lectura clara).
+  - **Mana-Step (impulso aéreo):** doble salto / dash direccional (1 carga aérea que se recarga al tocar suelo) sobre un micro-círculo rúnico + *Slide* por pendientes.
+  - **Defensa activa:** **Arcane Guard / Parry** (refleja proyectiles o mitiga daño en ventana justa) + **Arcane Break (Evasive)** con cooldown para evitar combos infinitos.
+  - **Basic Magic M1:** ráfaga ligera de 3 tiempos para mantener presión entre cooldowns.
+- **Identidad de `1v1` y `2v2` (Aprobado: Híbrido `80% Táctico-Cinético / 20% Destructivo`):**
+  - **Arena Ranked (`1v1` / `2v2`):** Suelo firme y confiable (sin agujeros aleatorios que rompan el duelo) + **pilares y muros rúnicos destruibles que se regeneran cada 20 s** (80% táctico) + **1 o 2 estructuras focales espectaculares destruibles** por mapa (ej. un puente de cristal o una aguja central de maná que colapsa ante Ultimates y altera líneas de visión por 30 s, 20% destructivo).
+  - **Central Map / Free Arena:** Permite destrucción ambiental más agresiva en estructuras periféricas regenerables.
+- **Guardias Anti-Abuso (Server-Authoritative — `ADR-006`):**
+  - **Diminishing Returns de Stun/Freeze:** 1.º = 100%, 2.º en `< 8s` = 50%, 3.º = **Inmune 4s** (aura visual).
   - **Límite de Ultimate:** máximo **1 Ultimate (Slot 5)** equipada (o cooldown compartido global).
-  - **Límites de velocidad/desplazamiento** validados en servidor (`ADR-006`) para evitar exploits de vuelo/teleport.
+  - **Límites de velocidad/desplazamiento** validados en servidor (`AuthorityMode = Automatic`).
 
 ---
 
-## 3. Economía Dual: `Esencias` y `Runas por Grados`
+## 3. Economía Dual (100% Inglés In-Game): `Essences` y `Tiered Runes`
 
-### 3.1 Pack Inicial (Anti-Bounce Rate — Primeros 60 segundos)
-Todo jugador nuevo inicia con:
-- **`100 Runas Básicas`** → suficientes para desbloquear **1 de los 3 Elementos Iniciales** a elección inmediata.
-- **`100 Esencias`** → suficientes para desbloquear sus **primeros 2 hechizos** y entrar a probar su magia en `< 30s` en la SafeZone/Dojo.
+### 3.1 Pack Inicial (Anti-Bounce Rate — Primeros 30 segundos)
+Todo jugador nuevo aparece con:
+- **`100 Basic Runes`** → elige inmediatamente **1 de los 3 Starter Elements** (`Fire`, `Water`, `Wind`).
+- **`100 Essences`** → desbloquea sus **primeros 2 spells** al instante y prueba combate en `< 30s`.
 
-### 3.2 Las 2 Monedas y los 4 Grados de Runas
-| Moneda | Cómo se obtiene | Para qué sirve |
+### 3.2 Monedas y los 4 Grados de Runas
+| Moneda In-Game | Obtención | Uso exacto |
 |---|---|---|
-| **Esencias** *(común)* | Combate (daño, asistencias, kills), Dojo/misiones diarias, Anomalías de Maná, niveles. | Desbloquear hechizos (Slots 1–5) y nodos del **Árbol de Dominio Elemental** + stats de build. |
-| **Runa Básica (Grado I)** | Drops en mapa central, misiones diarias, recompensas de nivel, pack inicial (`100`). | Desbloquear **Elementos Base (Tier 1)**. |
-| **Runa Intermedia (Grado II)** | Eventos de mapa, cofres de disputa, misiones semanales, **Forja de Runas** (`5 Básicas → 1 Intermedia`). | Desbloquear **Elementos Tier 2** y **Fusiones Básicas**. |
-| **Runa Maestra (Grado III)** | Anomalías/Jefes Elementales, rachas/Bounties, ranking/eventos, **Forja** (`5 Intermedias → 1 Maestra`). | Desbloquear **Elementos Raros / Magitec** y **Fusiones Avanzadas / Bifurcadas**. |
-| **Runa Arcana (Grado IV)** *(Endgame)* | Eventos mayores, maestría máxima, logros de temporada, **Forja** (`5 Maestras → 1 Arcana`). | Desbloquear **Fusiones Míticas** y **Variaciones Ancestrales**. |
+| **`Essences`** | Combate (daño, asistencias, eliminaciones), Dojo, misiones diarias, *Mana Anomalies*. | Comprar los 5 spells de cada elemento y subir nodos del **Mastery Tree**. |
+| **`Basic Rune` (Tier I)** | Drops de mapa, diarias, niveles, pack inicial (`100`). | Desbloquear **Base Elements (Tier I)**. |
+| **`Intermediate Rune` (Tier II)** | Eventos de mapa, cofres disputados, semanales, **Rune Forge (`5 Basic → 1 Intermediate`)**. | Desbloquear **Bifurcated Fusions (Tier II)**. |
+| **`Master Rune` (Tier III)** | *Mana Anomalies*, jefes, Bounties, Ranked, **Rune Forge (`5 Intermediate → 1 Master`)**. | Desbloquear **Elemental Evolutions / Ascensions (Tier III)** y fusiones avanzadas. |
+| **`Arcane Rune` (Tier IV)** | Logros de Maestría máxima, eventos mayores, **Rune Forge (`5 Master → 1 Arcane`)**. | Desbloquear **Magitec / Mythic Evolutions (Tier IV)** y variaciones ancestrales. |
 
-> **Regla anti-frustración:** Toda Runa de grado menor se puede **forjar** hacia el siguiente grado en la SafeZone, por lo que ningún drop queda obsoleto para veteranos.
+> **Rune Forge (`5 → 1`):** Ninguna runa de grado bajo se vuelve inútil jamás; además sirve de sumidero natural anti-inflación.
 
 ---
 
-## 4. Progresión RPG, Árbol de Dominio y Fusiones Bifurcadas (Balanceado sin Explosión Combinatoria)
+## 4. Progresión Completa: Maestría → Fusión Bifurcada → Evolución (Sin Explosión Combinatoria)
 
-### 4.1 Flujo de Maestría → Evolución / Fusión con 2 Caminos Elegibles
+### 4.1 Ciclo de Vida en 3 Escalones Fijos (Techo Duro = 3 Tiers)
 ```text
-[Elemento Base A (Dominio >= Nv. 25)] + [Elemento Base B (Dominio >= Nv. 25)] + [Runas de Grado II/III]
-                                    │
-                                    ▼
-                 [Ritual de Fusión en el Altar / Grimorio]
-                        ┌───────────┴───────────┐
-                        ▼                       ▼
-              [Camino 1: Especialización A]  [Camino 2: Especialización B]
-     (Ej. Agua + Tierra → CRISTAL:           (Ej. Agua + Tierra → NATURALEZA/PANTANO:
-      barreras reflectantes, ráfagas)         trampas, drenaje, control de terreno)
+[TIER I: Base Elements]       [TIER II: Bifurcated Fusion]         [TIER III/IV: Ascension / Magitec]
+  Water (Mastery 100) ──┐      ┌─► Path A: Ice (Control/Freeze) ──► Glacial Sovereign (Master Rune)
+                        ├──► Fusion Altar (Intermediate Rune)
+  Wind  (Mastery 100) ──┘      └─► Path B: Mist (Mobility/Feint) ─► Phantom Aether [Magitec] (Arcane Rune)
 ```
-- **Regla de bifurcación limpia:**
-  - Un jugador elige su camino al completar la Fusión (y puede desbloquear el segundo camino después invirtiendo Runas + Esencias adicionales, sin perder nada).
-  - **Envolvente de poder balanceada (*Complexity > Raw Stat Inflation*):** las fusiones de grado superior tienen **mecánicas más ricas, sinergias y estética más espectacular**, con un **presupuesto de poder acotado (`±10%` frente a elementos base)** compensado por mayor costo de maná o `Windup` más legible. Así un jugador hábil con Fuego dominado sigue siendo competitivo.
 
-### 4.2 Árbol de Habilidades Compacto por Elemento (3 Ramas) + Stats con Techo Suave
-- **Dominio Elemental (Nv. 1 → 50 por elemento):** sube al usar hechizos de ese elemento.
-- **Árbol compacto de 3 Ramas de Especialización** (inspirado en *Black Clover* + *Shield Hero*, sin explosión de 30 nodos):
-  - **Rama Ofensiva / Presión** *(ej. +velocidad de proyectil o +quemadura, trade-off: -radio o +costo maná)*.
-  - **Rama Táctica / Control** *(ej. +área / barrera / reacción elemental, trade-off: +cooldown)*.
-  - **Rama Cinética / Movilidad** *(ej. +impulso aéreo / casteo rápido, trade-off: -daño directo)*.
-  - Completar una rama desbloquea su **Variación Elemental** (ej. *Fuego → Llama Azul / Llama Solar*, cambio de rasgo + perfil VFX).
-- **Stats RPG con Techo Suave (*Soft Cap*):**
-  - Base competitiva igualitaria para todos; los puntos de nivel/clase otorgan hasta **`+25%–30%` máximo total** repartible en estilo (Regen de Maná, Velocidad de Casteo, Resistencia, Movilidad).
-  - En **Arena Libre** aplican los stats de build; en **1v1/2v2 Ranked** los stats se igualan (solo cuentan builds/ramas y habilidad pura).
+1. **Escalón 1 — Dominar Elementos Base (`Mastery Lv. 1 → 50`):**
+   - La **Maestría** sube usando los hechizos del elemento en combate real (daño válido en servidor, bloqueos/parries, objetivos de *Mana Anomalies*; protegido contra AFK/farm con amigos por techo por minuto).
+   - Con `Essences` compras sus 5 hechizos e inviertes en su **Árbol de Maestría de 3 Ramas**:
+     - **`Offensive`** (potencia/quemadura/presión — *trade-off:* +maná o -alcance)
+     - **`Tactical`** (control/barreras/área — *trade-off:* +cooldown)
+     - **`Kinetic`** (velocidad de casteo/movilidad — *trade-off:* -daño directo)
+2. **Escalón 2 — Fusión Bifurcada (Cómo se decide el camino):**
+   - Cuando dos elementos compatibles llegan al umbral de Maestría (ej. `Mastery Lv. 25+`), el **Fusion Altar** habilita la fusión con `Intermediate Runes`.
+   - Cada par válido tiene **exactamente 2 caminos claros** (nunca 8 aleatorios).
+   - **Cómo influye tu Maestría:** la rama dominante de tus elementos padre resalta su afinidad natural (y otorga un **descuento de Essences** en ese camino), **pero el jugador siempre tiene decisión consciente** de elegir Camino A o Camino B — y puede desbloquear el segundo camino más adelante pagando Runas + Essences extra (nadie "arruina" su cuenta).
+   - *Ejemplo de tu idea (`Water + Earth` en V2):* en vez de evolucionar al azar, `Water + Earth` bifurca en **Camino A (`Crystal` / `Concrete` — fortificación, muros y proyectiles pesados)** o **Camino B (`Nature` / `Swamp` — control de zona, raíces y drenaje)**.
+3. **Escalón 3 — Evolución / Ascensión Elemental (`Master Rune` / `Arcane Rune`):**
+   - Cuando llevas una Fusión (o un Elemento Base) a **Mastery 100%**, **NO** se abre un árbol infinito de "fusión de fusión de fusión" (`N³` = colapso de balance y producción).
+   - En su lugar, desbloqueas una **Ascensión / Evolución dirigida** (con `Master Rune` para Ascensión Arcana o `Arcane Rune` para Evolución **Magitec**):
+     - Mantiene el chasis de 5 slots, pero transforma **su Pasiva + 1–2 Hechizos Evolucionados + su Círculo Mágico / VFX**.
+     - Ejemplo: `Water + Earth → Concrete/Earthbound` (Mastery 100) + `Master Rune` → **Monolith** (Ascensión Arcana) o + `Arcane Rune` → **Geo-Construct [Magitec]** (torretas/pilares rúnico-mecánicos).
+
+### 4.2 Los 4 Candados Anti-Desastre (Por qué esto NUNCA explota)
+1. **Techo duro de 3 escalones (`Base → Fusion [max 2 paths] → Ascension/Magitec`):** crecimiento lineal y controlable; nunca combinaciones libres de 3 o 4 elementos.
+2. **Envolvente de Poder `±10%` (*Complexity > Raw Stat Inflation*):** un elemento Tier III/IV **jamás** hace el doble de daño que `Fire` o `Wind`. Tiene mecánicas más ricas, sinergias y espectacularidad visual, pero paga su mayor impacto con mayor coste de maná, `Windup` más legible o hitbox más exigente. Un maestro de `Fire` sigue pudiendo ganar a un `Magitec`.
+3. **Stats RPG con Soft-Cap:** máximo **`+25–30%`** total en *Free Arena*; **stats igualados** en *Ranked `1v1`/`2v2`* (solo importan build, ramas y habilidad).
+4. **Arquitectura 100% Data-Driven:** cada Elemento, Fusión, Evolución y Rama vive en tablas congeladas (`ElementDefinitions`, `SpellDefinitions`, `MasteryDefinitions`, `ElementVFXProfile`, `AssetManifest`). El motor servidor no tiene excepciones hardcodeadas por elemento.
 
 ---
 
-## 5. Catálogo de Lanzamiento (V1) y Crecimiento Quincenal
-- **Lanzamiento V1 (MVP de alta calidad):**
-  - **4 Elementos Base** *(3 elegibles con las `100 Runas Básicas` iniciales + 1 desbloqueable rápido)* + **2 Fusiones icónicas** (una de ellas con demostración del sistema de 2 caminos).
-  - **Actualizaciones cada 2 semanas (LiveOps):** 1 nueva Fusión, Variación, Elemento Magitec o Evento de Mapa para sostener la ventana de 28 días de Roblox RFY.
-- **Estrategia de Crecimiento y Monetización:** detallada en `kb/wiki/estrategia-crecimiento-roblox.md` (metas D1 ≥ 16%, D7 ≥ 6%, sesiones 25–45 min, Gamepasses + Dev Products cosméticos + Regalar Gamepasses, cero P2W tóxico).
+## 5. Catálogo de Lanzamiento (V1) y Cadencia LiveOps Quincenal
+- **3 Starter Elements (aprobados por el Dueño — elegibles con `100 Basic Runes`):** **`Fire`**, **`Water`**, **`Wind`**.
+- **4th Base Element (aprobado — desbloqueable con `Basic Runes`):** **`Lightning`**.
+- **2 V1 Fusions *(propuesta arquitectónica pendiente de confirmación final de nombres por el Dueño)*:**
+  1. **Bifurcated Showcase (`Water + Wind` + `Intermediate Rune`):** Path A **`Ice`** *(Tactical/Control)* **OR** Path B **`Mist`** *(Kinetic/Illusion)*.
+  2. **High-Impact Fusion (`Water + Lightning` + `Intermediate Rune`):** **`Storm`** *(Area/Tempest)* *(con opción de futura bifurcación en LiveOps)*.
+- **Update 1 (Semana 2 — LiveOps RFY):** Llegada del 5.º Base **`Earth`** + primera fusión **Magitec** (`Fire + Lightning` → **`Plasma`**) + primer evento de temporada.
+- **Estrategia de Crecimiento y Monetización:** `kb/wiki/estrategia-crecimiento-roblox.md` (RFY 28 días, metas D1 ≥ 16%, D7 ≥ 6%, Gamepasses QoL/cosméticos + Gifting, cero P2W).
 
 ---
 
 ## 6. Pipeline Técnico de Producción (Acordado)
-- **Código (`src/` + Rojo + Lune + Selene + StyLua):** 100% Luau `--!strict` en inglés, lógica pura en `src/Shared/Logic/`, combate Server-Authoritative (`ADR-006`), Input IAS (`ADR-005`), Persistencia híbrida `ProfileStore + wrapper propio` (`ADR-005`).
+- **Código (`src/` + Rojo + Lune + Selene + StyLua):** 100% Luau `--!strict` en inglés, texto in-game 100% inglés (`AGENTS.md §3.5`), lógica pura en `src/Shared/Logic/`, combate Server-Authoritative (`ADR-006`), Input IAS (`ADR-005`), Persistencia híbrida `ProfileStore + wrapper` (`ADR-005`).
 - **Studio MCP (`ADR-001` / `AGENTS.md §3.4`):** solo `Workspace`, `Lighting`, `SoundService`, prefabs `ReplicatedStorage/Assets/VFX`, playtest y `screen_capture`. Prohibido editar scripts vía MCP.
-- **Blender:** Mesh VFX (≤20.000 tris), piezas modulares low-poly destruibles del mapa, animaciones IK de casteo/vuelo/parry (1 pista por FBX).
-- **ForgeGUI (Style Lock):** 1 icono maestro aprobado → solo sprites PNG 512×512 transparentes (iconos de hechizos, emblemas, Runas, Esencias, elementos de logo). Nunca pantallas completas.
+- **Blender:** Mesh VFX (≤20.000 tris), piezas modulares low-poly destruibles del mapa, animaciones IK (1 pista por FBX).
+- **ForgeGUI (Style Lock):** 1 icono maestro aprobado → solo sprites PNG 512×512 transparentes (iconos de hechizos, emblemas, Runes, Essences, piezas de logo). Nunca pantallas completas.
 - **UI/UX:** 100% Luau (`UITheme` + `UIAnimator` + `ScreenScaler`, 3 capas, movimiento simple).
 
 ---
 
-## 7. Micro-Decisiones Abiertas para Cerrar el GDD v1.0 (Ronda 3 — Pendientes del Dueño)
-1. **[PENDIENTE] Cámara y Apuntado:** Free-Aim + Soft-Lock opcional (con asistencia ligera en móvil/gamepad) vs. Lock-On estricto vs. Free-Aim puro.
-2. **[PENDIENTE] Identidad de `1v1` y `2v2`:** Táctico-cinético con cobertura/pilares destruibles regenerables vs. Caótico destructivo total vs. Arena competitiva plana.
-3. **[PENDIENTE] Los 3 Elementos Iniciales exactos** (entre los que elige el nuevo con sus `100 Runas Básicas`) y el 4.º elemento + las 2 primeras Fusiones de V1.
+## 7. Pendientes Exclusivos del Dueño (No Bloquean M1)
+1. Confirmar o ajustar los nombres sugeridos de las 2 Fusiones V1 (`Ice`/`Mist` y `Storm`) antes de `M2/M3`.
+2. Completar el moodboard visual y diseño de mapa en `docs/ART_DIRECTION.md` (bloquea solo `M5`, no `M1`–`M4`).

@@ -23,6 +23,10 @@ Para evitar que Rojo y el MCP de Roblox Studio se sobrescriban mutuamente:
    - **Edición de código:** OpenCode edita código Luau **SOLO en `src/`** (`src/Shared`, `src/Server`, `src/Client`) y sincroniza con `rojo serve` / `rojo build`. **Prohibido** crear o editar scripts dentro de Roblox Studio vía MCP; todo script del `DataModel` debe persistir primero en `src/`.
    - **Uso permitido del Studio MCP:** **SOLO** construir/ajustar `Workspace` (mapas, zonas de spawn, prefabs), `Lighting` (`Atmosphere`, `BloomEffect`, `ColorCorrectionEffect`, `BlurEffect`), `SoundService` (`SoundGroups`), prefabs en `ReplicatedStorage/Assets/VFX` (protegidos por `"$ignoreUnknownInstances": true` en `default.project.json`), ejecutar `start_stop_play`, leer `get_console_output` y tomar `screen_capture` para comprobar visualmente UI y efectos.
    - Cualquier cambio visual o de prefab hecho vía MCP se documenta en `src/Shared/AssetManifest.luau`. Ningún otro uso del MCP está autorizado sin decisión nueva (ADR).
+5. **Regla de Idioma del Juego (100% Inglés para el Jugador — enmienda `ADR-004`):**
+   - Todo texto visible dentro del juego —UI/HUD, menús, botones, tooltips, notificaciones, nombres de elementos, hechizos, monedas (`Essences`, `Basic Rune`, `Intermediate Rune`, `Master Rune`, `Arcane Rune`), modos, tienda y títulos— se escribe **100% en inglés** (audiencia global de Roblox).
+   - El código Luau (`src/*.luau`) también usa identificadores/APIs en inglés (`ADR-004`).
+   - La documentación interna del repositorio (`docs/`, `kb/`, `tickets/`, `prompts/`, bitácoras y comentarios breves internos) se mantiene en español.
 
 ## 4. Regla de Oro: Código Legible para Humanos + 3 Sub-tests Obligatorios
 

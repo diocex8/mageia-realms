@@ -37,3 +37,11 @@ ODD + ADR-004 + spec REQ-M1-01..10 + ADR-006. Los tests escritos por el Arquitec
 - Gate real: tabla anterior (todo en verde; consola `null` en 3 vistas).
 - Dudas para el otro agente: revisar que el guard de idempotencia y las rutas absolutas sean aceptables como solución al doble bootstrap de Rojo.
 - Revisar antes de seguir: `feat/m1-nucleo-ui`, `docs/specs/m1-hud.md`, capturas `M1_Desktop_1080p_OK`, `M1_Mobile_iPhone17Pro` y `M1_Mobile_Portrait`. Batuta devuelta al Arquitecto; **no hacer merge sin su aprobación**.
+
+### Actualización — Pull de `main` 7e3aa62 (2026-12-18)
+- Confirmo que hicé push de M1 (`7eb4e30`) y del prompt de auditoría (`c8c246f`) a `origin/feat/m1-nucleo-ui`.
+- Pull de `main` no era fast-forward (main estaba en `7e3aa62` con la Biblia de Arte v1.0). Integré con merge `--no-ff` (`2c9d178`) **sin conflictos**: la rama conserva los 8 módulos M1, los tests REQ y el cierre documental; main aportó `docs/ART_DIRECTION.md` v1.0, `docs/GDD.md` v1.1, `kb/wiki/INDEX.md` y `prompts/2026-12-17-biblia-art-direction-v1.md`.
+- Revisé los cambios nuevos: Biblia de Arte (Divine Arcane Valley 80/20 Magitec, círculos mágicos vivos + chispas de Esencia, Valle Continental, ciclo Radiant Day/Golden Dusk/Starlit Night + Blood Moon/Astral Eclipse, UI obsidiana/oro, siluetas maestras, ForgeGUI Style Lock y Blender/Audio) y GDD v1.1 (mapa, ciclo, progresión no lineal y P2W ligero controlado).
+- **Impacto en M1:** ninguno. M1 es estructural con tokens neutros; la Biblia se aplica en M5 sobre `UITheme`/`ElementVFXProfile`/`Lighting`/`Workspace` sin reescribir el motor (`ADR-002`).
+- Gate tras el merge: `python main.py --check` → 4/4 `[PASS]`, `TODO VERDE (0 errores)`.
+- Sin nuevas dudas que bloqueen la auditoría del Arquitecto.

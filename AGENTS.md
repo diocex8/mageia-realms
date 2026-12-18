@@ -51,17 +51,18 @@ Cada archivo `.luau` se audita automáticamente contra estas **6 reglas obligato
 5. **Escalado multidispositivo real:** Todo `ScreenGui` raíz usa `ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets` + instancia `UIScale` controlada por resolución base (`1920x1080`), y los contenedores usan `Scale` + `UIAspectRatioConstraint` (nunca `UDim2.fromOffset` rígido para layouts principales).
 6. **Cero fugas de memoria (`Maid`/`Janitor` o tabla de conexiones):** Todo `.Connected` o `Tween` vinculado a una instancia destruible se limpia en `.Destroying`.
 
-## 5. Memoria Obligatoria (`kb/`, `tickets/` y `bitacora-agentes/`)
-- **Al iniciar cualquier sesión:** Leer `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md`, el último entregable de `kb/output/` y `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
-- **Durante y al cerrar cada fase:**
+## 5. Memoria Obligatoria (`kb/`, `PLANNING.md`, `tickets/` y `bitacora-agentes/`)
+- **Al iniciar cualquier sesión:** Leer `PLANNING.md`, `kb/wiki/INDEX.md`, `kb/wiki/errores-conocidos.md`, `kb/ideas/BACKLOG.md`, el último entregable de `kb/output/` y `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
+- **Durante y al cerrar cada fase (Regla Anti-Desactualización):**
   1. Registrar hallazgos o pruebas crudas en `kb/raw/YYYY-MM-DD-tema.md`.
-  2. Registrar ideas nuevas de mecánicas, arte o UI en `kb/ideas/BACKLOG.md`.
-  3. Promover conocimiento validado (que pase las 6 pruebas de `kb/README.md`) a `kb/wiki/tema.md` y actualizar `kb/wiki/INDEX.md`.
-  4. Crear el entregable de cierre en `kb/output/YYYY-MM-DD-sesion-mX.md` y mover el ticket en `tickets/` (`backlog/ → hacer/ → done/`).
+  2. **Toda idea nueva** (mecánica, arte, UI, VFX, 3D o flujo) que surja en cualquier fase se agrega obligatoriamente a **`kb/ideas/BACKLOG.md`** con su ID `IDEA-XXX` y fase asignada.
+  3. Actualizar `kb/` según las reglas necesarias: errores nuevos a `kb/wiki/errores-conocidos.md`, conocimiento validado (6 pruebas de `kb/README.md`) a `kb/wiki/tema.md` y actualizar `kb/wiki/INDEX.md`.
+  4. **Mantener `PLANNING.md` siempre vivo:** cada vez que avance/cierre una fase, cambie el alcance, se agreguen fases nuevas o cambie la arquitectura/orquestación, actualizar **`PLANNING.md`** en el mismo turno para que nunca quede desactualizado respecto a `GDD.md`, `ART_DIRECTION.md` y `tickets/`.
+  5. Crear el entregable de cierre en `kb/output/YYYY-MM-DD-sesion-mX.md` y mover el ticket en `tickets/` (`backlog/ → hacer/ → done/`).
 
 ## 6. Regla General de Flujo Git (Ramas Independientes Obligatorias)
 - **Prohibido desarrollar features o cambios de código Luau directamente sobre `main`.**
-- Todo feature, fase (`M1`–`M6`), refactor o bugfix se trabaja en una rama:
+- Todo feature, fase (`M1`–`M7`), refactor o bugfix se trabaja en una rama:
   - Features/Fases: `git checkout -b feat/m<n>-<tema>`
   - Bugfixes: `git checkout -b fix/<tema>`
   - Tooling/Mantenimiento: `git checkout -b chore/<tema>`
@@ -179,9 +180,10 @@ Antes de ejecutar **cualquier** tarea —incluidas instrucciones de orquestació
 ## 9. Cierre Documental Obligatorio (Definition of Done)
 Ninguna tarea o ticket se considera terminado sin:
 1. `python main.py --check` ejecutado con salida 100% verde mostrada en el reporte.
-2. Entrada o actualización en `kb/raw/` (si hubo hallazgos), promoción a `kb/wiki/` (si se validó un patrón nuevo) y entregable de sesión en `kb/output/`.
-3. Actualización de `kb/ideas/BACKLOG.md` si surgieron ideas nuevas durante la implementación.
-4. Movimiento del ticket en `tickets/` (`backlog/ → hacer/ → done/`) y actualización de `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
+2. Entrada o actualización en `kb/raw/` (si hubo hallazgos), promoción a `kb/wiki/` (si se validó un patrón/regla nueva) y entregable de sesión en `kb/output/`.
+3. Actualización obligatoria de `kb/ideas/BACKLOG.md` con toda idea nueva surgida durante la fase.
+4. Actualización obligatoria de `PLANNING.md` si avanzó una fase, cambió el roadmap o se modificó algún contrato/arquitectura.
+5. Movimiento del ticket en `tickets/` (`backlog/ → hacer/ → done/`) y actualización de `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
 
 ---
 

@@ -16,13 +16,13 @@ tests_aceptacion:
 > **Responsable de código:** OpenCode (100% de `src/` en rama `feat/m2-combat-engine`).
 
 ## Entregables
-- [ ] `src/Shared/Logic/CombatRules.luau` (puro en Lune: `canCast`, `computeManaRegen`, `computeDiminishingReturn`, `resolveParry`, `resolveReaction`, `table.freeze`).
-- [ ] `src/Server/StatusEffectService.luau` (`Burn`, `Stun`, `Freeze`, `Knockback`, DR vía `CombatRules`, limpieza en `PlayerRemoving` y `.Destroying`).
-- [ ] `src/Server/HitboxService.luau` (`OverlapParams` + `RaycastParams`, exclusión de caster, validación de rango finito y objetivos vivos).
-- [ ] `src/Server/CombatService.luau` (validación autoritativa, maná/regen, cooldowns, parry, reacciones, `CombatStateSync:FireClient`, `ReplicateSpellVFX:FireAllClients`, 0 VFX/Tween en servidor, limpieza).
-- [ ] `src/Server/Init.server.luau` (conecta `CombatService.init()` y `SpellRequestService.connect(CombatService.handleCastRequest)`).
+- [x] `src/Shared/Logic/CombatRules.luau` (puro en Lune: `canCast`, `computeManaRegen`, `computeDiminishingReturn`, `resolveParry`, `resolveReaction`, `table.freeze`) — corregido en `022`.
+- [x] `src/Server/StatusEffectService.luau` (`Burn`, `Stun`, `Freeze`, `Knockback`, DR persistente vía `CombatRules`, `burnToken` aislado, limpieza en `PlayerRemoving` y `.Destroying`) — corregido en `022`.
+- [x] `src/Server/HitboxService.luau` (`OverlapParams` + `RaycastParams`, exclusión de caster por `IsDescendantOf`, validación de rango finito y objetivos vivos) — corregido en `022`.
+- [x] `src/Server/CombatService.luau` (remotos diferidos en `init()` sin deadlock, validación autoritativa, maná/regen, cooldowns, parry perfecto con inmunidad a estados, `KnockbackForce`, reacciones, `CombatStateSync:FireClient`, `ReplicateSpellVFX:FireAllClients`, 0 VFX/Tween en servidor, limpieza) — corregido en `022`.
+- [x] `src/Server/Init.server.luau` (crea remotos sin 2-arg `Instance.new`, conecta `CombatService.init()` y `SpellRequestService.connect(CombatService.handleCastRequest)`) — corregido en `022`.
 
-## Criterio de Listo (Gate Completo)
+## Criterio de Listo (Gate Completo — pendiente verificación local en PC)
 1. `stylua --check src` → 0 diffs.
 2. `selene src` → 0 errors / 0 warnings.
 3. `lune run tests/luau/m1_scale.spec.luau` (8/8) + `lune run tests/luau/m2_combat.spec.luau` (10/10).

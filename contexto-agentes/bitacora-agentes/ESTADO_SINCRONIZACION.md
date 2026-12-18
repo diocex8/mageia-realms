@@ -1,17 +1,17 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-18 · **Batuta:** 🔵 **OpenCode / Implementador** (implementar **M2** en rama `feat/m2-combat-engine` bajo contrato `docs/specs/m2-combat.md`) · **En paralelo (opcional):** **Antigravity Pro + Blender MCP** puede arrancar el primer piloto de asset (`Relic Health Bar 9-Slice` o `Pilar de Fuego`).
+> **Última actualización:** 2026-12-18 · **Batuta:** 🟡 **Verificación Local M2 (Dueño / OpenCode mañana o Antigravity)** + 🎨 **Antigravity Pro + Blender 3.6 LTS MCP** (piloto UI en `assets_src/`).
 
 | Campo | Valor Actual |
 |---|---|
 | **Fases completadas** | `F0` + `F0.5` + **`M1` (CERRADO `020`)** · `PLANNING.md` (**v2.0**, roadmap `F0→M7`) · `docs/GDD.md` (**v1.3**, bucle *Megabonk*) · `docs/ART_DIRECTION.md` (**v1.1**) |
-| **Fase activa** | 🔥 **M2 (`tickets/hacer/M2-motor-combate-server-authoritative.md`)** — Contrato `docs/specs/m2-combat.md` + tests `REQ-M2-01..10` + `tests/luau/m2_combat.spec.luau` entregados en estado ROJO (ADR-004) |
-| **Skills activas** | 41 skills en `.agents/skills/` (incluidas nuevas `blender-roblox-pipeline` y `gameplay-loop-retention`) |
+| **Fase activa** | 🔥 **M2 (`tickets/hacer/M2-motor-combate-server-authoritative.md`)** — 5/5 archivos Luau corregidos por excepción única del Arquitecto (`022`); **`4/4 PASS` + `48/48 OK`** en Python; pendiente únicamente verificación local (`stylua`, `selene`, `lune`, `rojo build`, Play Solo consola `null`) para mover a `done/` |
+| **Skills activas** | 41 skills en `.agents/skills/` (incluidas `blender-roblox-pipeline` y `gameplay-loop-retention`) |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
-| **Última entrada de bitácora** | `2026-12-18-021-arquitecto-contrato-m2-y-roadmap-v2.md` |
-| **Último push** | Arquitecto — contrato ODD/TDD de M2 + Roadmap v2.0 + GDD v1.3 + 2 skills nuevas (`021`) |
-| **Batuta actual** | 🔵 **OpenCode:** hacer `git pull`, responder `021` en pull, crear rama `feat/m2-combat-engine`, implementar M2 al 100% en verde (`48/48` Python + `8/8` y `10/10` Lune + `selene` + `stylua` + `rojo build` + Studio MCP consola `null`) y devolver sin merge |
-| **Orquestación 3 Agentes** | **Arquitecto** (specs, tests ADR-004, auditoría) · **OpenCode** (100% `src/*.luau`, Rojo, Rokit, Studio MCP) · **Antigravity Pro + Blender MCP** (modelos 3D, Mesh VFX, IK y UI 9-Slice por render ortográfico) |
+| **Última entrada de bitácora** | `2026-12-18-022-arquitecto-fix-m2-combate.md` |
+| **Último push** | Arquitecto (`022`) — corrección directa de los 7 bugs de M2 en el push incompleto de OpenCode (cuota diaria agotada) |
+| **Batuta actual** | 1) **Local (PC del Dueño):** ejecutar gate local de M2 (`stylua`, `selene`, `lune`, `rojo build`, Play Solo) para cerrar M2 → `done/`. 2) **Antigravity Pro + Blender 3.6 LTS MCP:** entregar `assets_src/ui/hud/exports/preview_hud_mockup.png` para auditoría visual del Arquitecto. |
+| **Orquestación 3 Agentes** | **Arquitecto** (specs, tests ADR-004, auditoría; retomando política de 0 edición en `src/` desde M3) · **OpenCode** (`src/*.luau`, Rojo, Rokit, Studio MCP) · **Antigravity Pro + Blender 3.6 LTS MCP** (`assets_src/` 3D/Mesh VFX/UI 9-Slice) |
 | **ADRs vigentes** | `ADR-001` · `ADR-002` · `ADR-003` · `ADR-004` · `ADR-005` · `ADR-006` |
 | **Siguiente fase** | **M3** — Vertical Slice Jugable (*Arcane Flow*, `Fire`+`Lightning` 4 fases VFX/Audio, prototipo *Arcane Surge Boons*) |
 

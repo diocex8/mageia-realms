@@ -38,7 +38,7 @@ local function isFinite(value: number): boolean
 end
 
 function CombatRules.canCast(context: CastContext): boolean
-	if typeof(context) ~= "table" then
+	if typeof(context) ~= "table" or typeof(context.isStunned) ~= "boolean" then
 		return false
 	end
 	if not isFinite(context.mana) or not isFinite(context.manaCost) then
@@ -47,7 +47,7 @@ function CombatRules.canCast(context: CastContext): boolean
 	if not isFinite(context.now) or not isFinite(context.cooldownEnd) then
 		return false
 	end
-	if context.isStunned then
+	if context.isStunned or context.mana < 0 or context.manaCost < 0 then
 		return false
 	end
 	if context.mana < context.manaCost then
@@ -57,15 +57,16 @@ function CombatRules.canCast(context: CastContext): boolean
 end
 
 function CombatRules.computeManaRegen(current: number, maxMana: number, rate: number, dt: number): number
-	if not isFinite(current) or not isFinite(maxMana) then
+	if not isFinite(current) or not isFinite(maxMana) or maxMana <= 0 then
 		return 0
 	end
-	if not isFinite(rate) or not isFinite(dt) or dt <= 0 then
-		return current
+	local safeCurrent = math.clamp(current, 0, maxMana)
+	if not isFinite(rate) or not isFinite(dt) or dt <= 0 or rate < 0 then
+		return safeCurrent
 	end
-	local regenerated = current + rate * dt
+	local regenerated = safeCurrent + rate * dt
 	if not isFinite(regenerated) then
-		return current
+		return safeCurrent
 	end
 	return math.clamp(regenerated, 0, maxMana)
 end
@@ -92,7 +93,7 @@ function CombatRules.computeDiminishingReturn(
 end
 
 function CombatRules.resolveParry(damage: number, isGuarding: boolean, guardElapsed: number): ParryResult
-	if not isFinite(damage) then
+	if not isFinite(damage) or damage <= 0 then
 		return { damage = 0, deflected = false }
 	end
 	if not isGuarding then

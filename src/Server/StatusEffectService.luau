@@ -1,33 +1,45 @@
 --!strict
--- Estados alterados autoritativos: Burn, Stun, Freeze y Knockback con DR centralizado.
+-- Estados alterados autoritativos: Burn, Stun, Freeze y Knockback con DR persistente.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 
 local StatusEffectService = {}
 local StatusKinds = { Burn = true, Stun = true, Freeze = true, Knockback = true }
-local states: { [number]: any } = {}
-local tokens: { [number]: number } = {}
 
-type StatusOptions = {
+type DREntry = {
+	stacks: number,
+	lastHit: number,
+	immuneUntil: number,
+}
+
+type PlayerStatusRecord = {
+	active: { [string]: number },
+	dr: { [string]: DREntry },
+	burnToken: number,
+}
+
+export type StatusOptions = {
 	power: number?,
 	direction: Vector3?,
 }
 
-local function getState(userId: number): any
-	local state = states[userId]
-	if not state then
-		state = {}
-		states[userId] = state
+local records: { [number]: PlayerStatusRecord } = {}
+
+local function getRecord(userId: number): PlayerStatusRecord
+	local record = records[userId]
+	if not record then
+		record = { active = {}, dr = {}, burnToken = 0 }
+		records[userId] = record
 	end
-	return state
+	return record
 end
 
-local function applyDiminishing(state: any, kind: string, duration: number, now: number): number
-	local entry = state[kind]
+local function applyDiminishing(record: PlayerStatusRecord, kind: string, duration: number, now: number): number
+	local entry = record.dr[kind]
 	if not entry then
 		entry = { stacks = 0, lastHit = 0, immuneUntil = 0 }
-		state[kind] = entry
+		record.dr[kind] = entry
 	end
 	local result = CombatRules.computeDiminishingReturn(entry.stacks, entry.lastHit, now, entry.immuneUntil)
 	entry.stacks = result.nextStacks
@@ -38,21 +50,34 @@ end
 
 local function burnOverTime(player: Player, token: number, duration: number, power: number): ()
 	local endTime = os.clock() + duration
-	while os.clock() < endTime and token == tokens[player.UserId] do
+	local tickDamage = math.clamp(power, 0, 25)
+	while os.clock() < endTime do
+		local record = records[player.UserId]
+		if not record or record.burnToken ~= token then
+			return
+		end
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if humanoid and humanoid.Health > 0 then
-			humanoid:TakeDamage(math.clamp(power, 0, 25))
+			humanoid:TakeDamage(tickDamage)
 		end
 		task.wait(0.5)
 	end
 end
 
 local function applyKnockback(player: Player, options: StatusOptions?): ()
+	if not options or not options.direction then
+		return
+	end
+	local magnitude = options.direction.Magnitude
+	if magnitude ~= magnitude or magnitude < 1e-4 then
+		return
+	end
 	local character = player.Character
 	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") and options and options.direction then
-		local impulse = options.direction.Unit * math.clamp(options.power or 0, 0, 60)
+	if root and root:IsA("BasePart") then
+		local force = math.clamp(options.power or 0, 0, 60)
+		local impulse = options.direction.Unit * force
 		if impulse == impulse then
 			root.AssemblyLinearVelocity += impulse
 		end
@@ -66,50 +91,55 @@ function StatusEffectService.applyStatus(player: Player, kind: string, duration:
 	if duration <= 0 or duration ~= duration or duration >= 1e6 then
 		return
 	end
-	local state = getState(player.UserId)
+	local record = getRecord(player.UserId)
 	local now = os.clock()
-	local token = (tokens[player.UserId] or 0) + 1
-	tokens[player.UserId] = token
+	local effectiveDuration = duration
 	if kind == "Stun" or kind == "Freeze" then
-		duration = applyDiminishing(state, kind, duration, now)
-		if duration <= 0 then
+		effectiveDuration = applyDiminishing(record, kind, duration, now)
+		if effectiveDuration <= 0 then
 			return
 		end
 	end
-	state[kind] = { untilTime = now + duration, token = token }
+	record.active[kind] = now + effectiveDuration
 	if kind == "Burn" then
-		task.spawn(burnOverTime, player, token, duration, options and options.power or 4)
+		record.burnToken += 1
+		local power = (options and options.power) or 4
+		task.spawn(burnOverTime, player, record.burnToken, effectiveDuration, power)
 	elseif kind == "Knockback" then
 		applyKnockback(player, options)
 	end
 end
 
 function StatusEffectService.isStunned(player: Player): boolean
-	local state = states[player.UserId]
-	local stun = state and state.Stun
-	return stun ~= nil and stun.untilTime > os.clock()
+	local record = records[player.UserId]
+	local untilTime = record and record.active.Stun
+	return untilTime ~= nil and untilTime > os.clock()
 end
 
 function StatusEffectService.getActiveStatuses(player: Player): { [string]: number }
-	local result = {}
-	local state = states[player.UserId]
-	if not state then
+	local result: { [string]: number } = {}
+	local record = records[player.UserId]
+	if not record then
 		return result
 	end
-	for kind, entry in state do
-		if type(entry) == "table" and entry.untilTime and entry.untilTime > os.clock() then
-			result[kind] = math.max(0, entry.untilTime - os.clock())
+	local now = os.clock()
+	for kind, untilTime in record.active do
+		if untilTime > now then
+			result[kind] = untilTime - now
 		end
 	end
 	return result
 end
 
 function StatusEffectService.clearPlayer(player: Player): ()
-	states[player.UserId] = nil
-	tokens[player.UserId] = (tokens[player.UserId] or 0) + 1
+	local record = records[player.UserId]
+	if record then
+		record.burnToken += 1
+		records[player.UserId] = nil
+	end
 end
 
-local connections = {}
+local connections: { RBXScriptConnection } = {}
 connections[#connections + 1] = Players.PlayerRemoving:Connect(function(player)
 	StatusEffectService.clearPlayer(player)
 end)
@@ -117,8 +147,7 @@ script.Destroying:Once(function()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
-	table.clear(states)
-	table.clear(tokens)
+	table.clear(records)
 end)
 
-return StatusEffectService
+return table.freeze(StatusEffectService)

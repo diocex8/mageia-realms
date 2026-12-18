@@ -12,17 +12,20 @@ ServerScriptService:SetAttribute("MageiaServerReady", true)
 local SpellRequestService = require(ServerScriptService.Server.SpellRequestService)
 local CombatService = require(ServerScriptService.Server.CombatService)
 
+local function ensureRemote(container: Instance, className: string, name: string): ()
+	if not container:FindFirstChild(name) then
+		local remote = Instance.new(className)
+		remote.Name = name
+		remote.Parent = container
+	end
+end
+
 local function initializeRemotes(): ()
 	local container = ReplicatedStorage:WaitForChild("Remotes")
-	local names = { "CastSpellRequest", "SelectElementRequest", "CombatStateSync" }
-	for _, name in names do
-		if not container:FindFirstChild(name) then
-			Instance.new("RemoteEvent", container).Name = name
-		end
+	for _, name in { "CastSpellRequest", "SelectElementRequest", "CombatStateSync" } do
+		ensureRemote(container, "RemoteEvent", name)
 	end
-	if not container:FindFirstChild("ReplicateSpellVFX") then
-		Instance.new("UnreliableRemoteEvent", container).Name = "ReplicateSpellVFX"
-	end
+	ensureRemote(container, "UnreliableRemoteEvent", "ReplicateSpellVFX")
 end
 
 initializeRemotes()

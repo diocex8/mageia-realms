@@ -9,15 +9,18 @@ local HitboxService = require(script.Parent.HitboxService)
 local StatusEffectService = require(script.Parent.StatusEffectService)
 
 local CombatService = {}
-local MAX_MANA = 100
-local MANA_REGEN = 12
-local remotes = ReplicatedStorage:WaitForChild("Remotes")
-local stateSync = remotes:WaitForChild("CombatStateSync")
-local vfxChannel = remotes:WaitForChild("ReplicateSpellVFX")
-local states: { [number]: any } = {}
-local connections = {}
+local MAX_MANA, MANA_REGEN, GUARD_DURATION, MAX_CAST_ID_LEN = 100, 12, 0.5, 64
 
-local function getState(player: Player): any
+type PlayerState = { Mana: number, Cooldowns: { [string]: number }, GuardStart: number, GuardUntil: number }
+type CastExecution = { Player: Player, Def: any, Aim: Vector3, Now: number, CastId: string }
+
+local stateSync: RemoteEvent? = nil
+local vfxChannel: UnreliableRemoteEvent? = nil
+local states: { [number]: PlayerState } = {}
+local connections: { RBXScriptConnection } = {}
+local initialized = false
+
+local function getState(player: Player): PlayerState
 	local state = states[player.UserId]
 	if not state then
 		state = { Mana = MAX_MANA, Cooldowns = {}, GuardStart = 0, GuardUntil = 0 }
@@ -27,12 +30,14 @@ local function getState(player: Player): any
 end
 
 local function isAlive(player: Player): boolean
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.Health > 0
 end
 
-local function syncState(player: Player, state: any): ()
+local function syncState(player: Player, state: PlayerState): ()
+	if not stateSync then
+		return
+	end
 	stateSync:FireClient(player, {
 		mana = state.Mana,
 		maxMana = MAX_MANA,
@@ -41,11 +46,19 @@ local function syncState(player: Player, state: any): ()
 	})
 end
 
-local function replicate(event: any): ()
-	vfxChannel:FireAllClients(event)
+local function replicatePhase(execution: CastExecution, phase: string, origin: Vector3): ()
+	if vfxChannel then
+		vfxChannel:FireAllClients({
+			castId = execution.CastId,
+			spellId = execution.Def.Id,
+			phase = phase,
+			origin = origin,
+			aimDirection = execution.Aim,
+		})
+	end
 end
 
-local function resolveDamage(target: Player, def: any): number
+local function resolveIncomingHit(target: Player, def: any): CombatRules.ParryResult
 	local damage = def.Damage
 	for kind in StatusEffectService.getActiveStatuses(target) do
 		local reaction = CombatRules.resolveReaction(kind, def.Element)
@@ -57,30 +70,33 @@ local function resolveDamage(target: Player, def: any): number
 	local state = getState(target)
 	local now = os.clock()
 	local guarding = now <= state.GuardUntil
-	return CombatRules.resolveParry(damage, guarding, guarding and now - state.GuardStart or 1).damage
+	local elapsed = 1
+	if guarding then
+		elapsed = now - state.GuardStart
+	end
+	return CombatRules.resolveParry(damage, guarding, elapsed)
 end
 
-local function applyImpact(context: any): ()
-	local target = context.Target
-	local def = context.Def
-	local damage = math.clamp(resolveDamage(target, def), 0, 250)
-	local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.Health > 0 then
-		humanoid:TakeDamage(damage)
-	end
+local function applyStatusAndKnockback(target: Player, def: any, aim: Vector3): ()
 	if def.StatusEffect then
-		StatusEffectService.applyStatus(target, def.StatusEffect.Kind, def.StatusEffect.Duration, {
-			power = def.StatusEffect.Power,
-			direction = context.Aim,
-		})
+		local effect = def.StatusEffect
+		StatusEffectService.applyStatus(target, effect.Kind, effect.Duration, { power = effect.Power, direction = aim })
 	end
-	replicate({
-		castId = context.CastId,
-		spellId = def.Id,
-		phase = "Impact",
-		origin = context.Origin,
-		aimDirection = context.Aim,
-	})
+	if def.KnockbackForce and def.KnockbackForce > 0 then
+		StatusEffectService.applyStatus(target, "Knockback", 0.25, { power = def.KnockbackForce, direction = aim })
+	end
+end
+
+local function applyImpact(target: Player, execution: CastExecution, origin: Vector3): ()
+	local hitResult = resolveIncomingHit(target, execution.Def)
+	if not hitResult.deflected then
+		local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid and humanoid.Health > 0 then
+			humanoid:TakeDamage(math.clamp(hitResult.damage, 0, 250))
+		end
+		applyStatusAndKnockback(target, execution.Def, execution.Aim)
+	end
+	replicatePhase(execution, "Impact", origin)
 end
 
 local function regenMana(dt: number): ()
@@ -96,10 +112,25 @@ local function cleanupConnections(): ()
 	for _, connection in connections do
 		connection:Disconnect()
 	end
+	table.clear(connections)
 	table.clear(states)
+	initialized = false
 end
 
-local function connectLifecycle(): ()
+function CombatService.init(): ()
+	if initialized then
+		return
+	end
+	initialized = true
+	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local syncObj = remotes:WaitForChild("CombatStateSync")
+	local vfxObj = remotes:WaitForChild("ReplicateSpellVFX")
+	if syncObj:IsA("RemoteEvent") then
+		stateSync = syncObj
+	end
+	if vfxObj:IsA("UnreliableRemoteEvent") then
+		vfxChannel = vfxObj
+	end
 	connections[#connections + 1] = RunService.Heartbeat:Connect(regenMana)
 	connections[#connections + 1] = Players.PlayerRemoving:Connect(function(player)
 		states[player.UserId] = nil
@@ -108,58 +139,50 @@ local function connectLifecycle(): ()
 	script.Destroying:Once(cleanupConnections)
 end
 
-function CombatService.init(): ()
-	connectLifecycle()
-end
-
-local function isValidAim(aim: any): boolean
-	return typeof(aim) == "Vector3" and aim.Magnitude == aim.Magnitude and aim.Magnitude >= 1e-4 and aim.Magnitude < 1e6
-end
-
 local function validateRequest(player: Player, payload: any): any?
 	if not isAlive(player) or typeof(payload) ~= "table" then
 		return nil
 	end
 	local def = SpellDefinitions[payload.spellId]
-	if not def or typeof(payload.castId) ~= "string" or not isValidAim(payload.aimDirection) then
+	local castId = payload.castId
+	local aim = payload.aimDirection
+	if not def or typeof(castId) ~= "string" or #castId == 0 or #castId > MAX_CAST_ID_LEN then
+		return nil
+	end
+	if typeof(aim) ~= "Vector3" or aim.Magnitude ~= aim.Magnitude or aim.Magnitude < 1e-4 or aim.Magnitude >= 1e6 then
 		return nil
 	end
 	return def
 end
 
-local function commitCast(context: any): ()
-	local player = context.Player
-	local state = getState(player)
-	local def = context.Def
-	state.Mana -= def.ManaCost
-	state.Cooldowns[def.Id] = context.Now + def.Cooldown
-	if def.Delivery == "Shield" then
-		state.GuardStart = context.Now
-		state.GuardUntil = context.Now + 0.5
-	end
+local function getOrigin(player: Player): Vector3
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local origin = root and root.Position or Vector3.zero
-	replicate({
-		castId = context.CastId,
-		spellId = def.Id,
-		phase = "Release",
-		origin = origin,
-		aimDirection = context.Aim,
-	})
-	for _, target in HitboxService.queryTargets(player, def.Id, {
-		origin = origin,
-		aimDirection = context.Aim,
-		range = def.Range,
-	}) do
-		applyImpact({
-			Target = target,
-			Def = def,
-			CastId = context.CastId,
-			Origin = origin,
-			Aim = context.Aim,
-		})
+	if root and root:IsA("BasePart") then
+		return root.Position
 	end
-	syncState(player, state)
+	return Vector3.zero
+end
+
+local function commitCast(execution: CastExecution): ()
+	local state = getState(execution.Player)
+	local def = execution.Def
+	state.Mana -= def.ManaCost
+	state.Cooldowns[def.Id] = execution.Now + def.Cooldown
+	if def.Delivery == "Shield" then
+		state.GuardStart = execution.Now
+		state.GuardUntil = execution.Now + GUARD_DURATION
+	end
+	local origin = getOrigin(execution.Player)
+	replicatePhase(execution, "Release", origin)
+	local targets = HitboxService.queryTargets(
+		execution.Player,
+		def.Id,
+		{ origin = origin, aimDirection = execution.Aim, range = def.Range }
+	)
+	for _, target in targets do
+		applyImpact(target, execution, origin)
+	end
+	syncState(execution.Player, state)
 end
 
 function CombatService.handleCastRequest(player: Player, payload: any): ()
@@ -182,4 +205,4 @@ function CombatService.handleCastRequest(player: Player, payload: any): ()
 	commitCast({ Player = player, Def = def, Aim = payload.aimDirection, Now = now, CastId = payload.castId })
 end
 
-return CombatService
+return table.freeze(CombatService)

@@ -1,7 +1,15 @@
 --!strict
 -- Punto de entrada del servidor. Orden determinista, sin lógica de combate aquí.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SpellRequestService = require(script.Parent.SpellRequestService)
+local ServerScriptService = game:GetService("ServerScriptService")
+
+-- Rojo genera dos copias del bootstrap (Init y contenedor); solo ejecuta una.
+if ServerScriptService:GetAttribute("MageiaServerReady") then
+	return
+end
+ServerScriptService:SetAttribute("MageiaServerReady", true)
+
+local SpellRequestService = require(ServerScriptService.Server.SpellRequestService)
 
 local function initializeRemotes(): ()
 	local container = ReplicatedStorage:WaitForChild("Remotes")

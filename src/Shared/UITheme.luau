@@ -8,16 +8,22 @@ UITheme.SurfaceElevated = Color3.fromRGB(34, 40, 54)
 UITheme.TextPrimary = Color3.fromRGB(238, 242, 250)
 UITheme.TextMuted = Color3.fromRGB(150, 160, 180)
 
--- Tres niveles tipográficos: Display / Body / Label (BuilderSans, no fuentes deprecadas).
-UITheme.FontDisplay = Font.fromEnum(Enum.Font.BuilderSans)
-UITheme.FontBody = Font.fromEnum(Enum.Font.BuilderSans)
-UITheme.FontLabel = Font.fromEnum(Enum.Font.BuilderSans)
+-- Tres pesos reales con la misma familia BuilderSans (REQ-M1-09).
+local FONT_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+UITheme.FontDisplay = Font.new(FONT_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+UITheme.FontBody = Font.new(FONT_FAMILY, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UITheme.FontLabel = Font.new(FONT_FAMILY, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
 UITheme.FontSizeDisplay = 28
 UITheme.FontSizeBody = 18
 UITheme.FontSizeLabel = 14
 
 UITheme.CornerRadius = 0.012
 UITheme.StrokeThickness = 2
+
+-- Tokens semánticos de barras (REQ-M1-09).
+UITheme.HealthFill = Color3.fromRGB(214, 72, 84)
+UITheme.ManaFill = Color3.fromRGB(92, 152, 240)
+UITheme.GhostFill = Color3.fromRGB(242, 238, 228)
 
 UITheme.Elements = {
 	Fire = {

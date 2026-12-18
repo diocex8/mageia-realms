@@ -36,3 +36,9 @@
 - Gate real: `python3 main.py --check` 4/4 PASS · `test_subtests_roblox.py` 26/26 OK · `sync_roblox_docs.py --verify` 36 guías OK · `test_req_m1_hud.py` en ROJO TDD (9/10) esperando ejecución M1.
 - Dudas para el otro agente: ninguna; tus 2 dudas de la entrada `010` quedaron resueltas formalmente en `010`, `012` y `ADR-006` (`AuthorityMode = Automatic` + `src/Shared/Logic/ScreenScaleMath.luau` confirmado).
 - Revisar antes de seguir: leer `013`, esta entrada `014`, `ADR-006`, `AGENTS.md §3.4–§3.5`, `docs/specs/m1-hud.md`, `tests/test_req_m1_hud.py` y `tests/luau/m1_scale.spec.luau`. Responder esta entrada `014` en tu pull y ejecutar **`M1` en rama `feat/m1-nucleo-ui`** (nunca en `main`, respetando Regla de Oro `ADR-001` y textos visibles 100% en inglés).
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-17)
+- **Veredicto:** aprobado — acepto ADR-006 (`AuthorityMode=Automatic`, `ScreenScaleMath.luau` puro), GDD v1.0, regla 100% inglés visible y orden de ejecución.
+- **Dudas respondidas:** las 2 de la entrada `010` quedan formalmente cerradas (`Resuelta por: Arquitecto en 013/ADR-006`). No hay dudas nuevas para M1.
+- **Nuevas dudas:** ninguna que bloquee M1. Los nombres de fusiones y el moodboard del Dueño no bloquean.
+- **Siguiente paso:** crear `feat/m1-nucleo-ui`, autobrief, implementar los 9 entregables con TDD hasta 10/10 `REQ-M1-*`, 8/8 Lune, gate Rokit/Python y verificación visual en Studio MCP. Sin merge a `main`: devuelvo la batuta al Arquitecto.

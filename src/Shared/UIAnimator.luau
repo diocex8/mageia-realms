@@ -16,6 +16,7 @@ type BindingContext = {
 	baseColor: Color3,
 	accentColor: Color3,
 	onClick: (() -> ())?,
+	isHovered: boolean,
 	connections: { RBXScriptConnection },
 }
 
@@ -52,10 +53,12 @@ end
 
 local function bindPointer(context: BindingContext): ()
 	track(context, context.button.MouseEnter, function()
+		context.isHovered = true
 		tweenScale(context.scale, 1.05, HOVER_INFO)
 		context.stroke.Color = context.accentColor
 	end)
 	track(context, context.button.MouseLeave, function()
+		context.isHovered = false
 		tweenScale(context.scale, 1, RELEASE_INFO)
 		context.stroke.Color = context.baseColor
 	end)
@@ -63,7 +66,11 @@ local function bindPointer(context: BindingContext): ()
 		tweenScale(context.scale, 0.95, PRESS_INFO)
 	end)
 	track(context, context.button.MouseButton1Up, function()
-		tweenScale(context.scale, 1.05, RELEASE_INFO)
+		local target = 1
+		if context.isHovered then
+			target = 1.05
+		end
+		tweenScale(context.scale, target, RELEASE_INFO)
 		if context.onClick then
 			context.onClick()
 		end
@@ -72,10 +79,12 @@ end
 
 local function bindGamepad(context: BindingContext): ()
 	track(context, context.button.SelectionGained, function()
+		context.isHovered = true
 		tweenScale(context.scale, 1.05, HOVER_INFO)
 		context.stroke.Color = context.accentColor
 	end)
 	track(context, context.button.SelectionLost, function()
+		context.isHovered = false
 		tweenScale(context.scale, 1, RELEASE_INFO)
 		context.stroke.Color = context.baseColor
 	end)
@@ -90,6 +99,7 @@ function UIAnimator.bindInteractiveButton(button: GuiButton, accentColor: Color3
 		baseColor = stroke.Color,
 		accentColor = accentColor,
 		onClick = onClick,
+		isHovered = false,
 		connections = {},
 	}
 	bindPointer(context)
@@ -110,14 +120,52 @@ function UIAnimator.animateCooldownSweep(mask: GuiObject, seconds: number): ()
 	if previous then
 		previous:Cancel()
 	end
-	local target = mask.Size
 	mask.Size = UDim2.fromScale(1, 1)
-	local sweep = TweenService:Create(mask, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { Size = target })
+	local sweep = TweenService:Create(mask, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
+		Size = UDim2.fromScale(1, 0),
+	})
 	activeSweeps[mask] = sweep
 	sweep.Completed:Once(function()
 		activeSweeps[mask] = nil
 	end)
 	sweep:Play()
+end
+
+function UIAnimator.pulseReady(button: GuiObject): ()
+	local stroke = button:FindFirstChildOfClass("UIStroke")
+	if not stroke then
+		return
+	end
+	local original = stroke.Transparency
+	local flash = TweenService:Create(stroke, HOVER_INFO, { Transparency = 0 })
+	flash.Completed:Once(function()
+		TweenService:Create(stroke, RELEASE_INFO, { Transparency = original }):Play()
+	end)
+	flash:Play()
+end
+
+function UIAnimator.shakeRejected(instance: GuiObject): ()
+	local original = instance.Position
+	local offset = UDim2.fromScale(0.012, 0)
+	local shake = TweenService:Create(instance, PRESS_INFO, { Position = original + offset })
+	shake.Completed:Once(function()
+		TweenService:Create(instance, RELEASE_INFO, { Position = original }):Play()
+	end)
+	shake:Play()
+end
+
+function UIAnimator.tweenBarFill(bar: GuiObject, ratio: number, seconds: number, color: Color3): ()
+	local safeRatio = math.clamp(ratio, 0, 1)
+	TweenService:Create(bar, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		Size = UDim2.fromScale(safeRatio, 1),
+		BackgroundColor3 = color,
+	}):Play()
+end
+
+function UIAnimator.openModal(panel: CanvasGroup): ()
+	panel.GroupTransparency = 1
+	local info = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	TweenService:Create(panel, info, { GroupTransparency = 0 }):Play()
 end
 
 return UIAnimator

@@ -1,5 +1,5 @@
 --!strict
--- Punto de entrada del servidor. Orden determinista, sin lógica de combate aquí.
+-- Punto de entrada del servidor: inicializa remotos y el motor de combate real.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -10,6 +10,7 @@ end
 ServerScriptService:SetAttribute("MageiaServerReady", true)
 
 local SpellRequestService = require(ServerScriptService.Server.SpellRequestService)
+local CombatService = require(ServerScriptService.Server.CombatService)
 
 local function initializeRemotes(): ()
 	local container = ReplicatedStorage:WaitForChild("Remotes")
@@ -25,6 +26,5 @@ local function initializeRemotes(): ()
 end
 
 initializeRemotes()
-SpellRequestService.connect(function(_player, _payload)
-	return
-end)
+CombatService.init()
+SpellRequestService.connect(CombatService.handleCastRequest)

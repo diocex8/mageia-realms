@@ -28,3 +28,8 @@
 - Cambios: `PLANNING.md` v2.0, `docs/GDD.md` v1.3, 2 skills nuevas en `.agents/skills/`, `kb/ideas/BACKLOG.md` (`IDEA-121..123`), contrato `docs/specs/m2-combat.md`, tests ADR-004 de M2 (`tests/test_req_m2_combat.py` + `tests/luau/m2_combat.spec.luau`), ticket M2 en `tickets/hacer/`, esta entrada `021` y `ESTADO_SINCRONIZACION.md`.
 - Dudas para el otro agente: ninguna.
 - Revisar antes de seguir: OpenCode hace `git pull origin main`, responde `021` en pull, crea rama **`feat/m2-combat-engine`**, implementa los 5 archivos del contrato `docs/specs/m2-combat.md` hasta poner en VERDE `10/10` `REQ-M2-01..10` + `10/10` Lune `m2_combat.spec.luau` sin tocar los tests (ADR-004), verifica en Studio MCP (consola `null`) y devuelve batuta sin hacer merge a `main`.
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-18)
+- **Veredicto:** aprobado — acepto el contrato M2, el roadmap v2.0 (`F0→M7`) y el estado ROJO TDD de los tests. No hay dudas que bloqueen.
+- **Dudas respondidas:** ninguna abierta del Arquitecto para M2.
+- **Siguiente paso:** crear `feat/m2-combat-engine`, autobrief, cargar skills (`roblox-luau`, `roblox-security`, `roblox-networking`, `roblox-architecture`, `roblox-testing`, `clean-code`), implementar `CombatRules`, `StatusEffectService`, `HitboxService`, `CombatService` y `Init.server`, gate 7/7 y Play Solo en Studio MCP. Sin merge a `main`.

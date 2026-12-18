@@ -29,6 +29,13 @@ validado: 2026-12-06
     - `UIStroke.Thickness` no escala solo con `Scale`: requiere un componente `UIScale` raíz gestionado por `ScreenScaler.luau`.
 11. **Iterar 30 hijos para hacer fade de un menú:** Cambiar `BackgroundTransparency` y `TextTransparency` hijo por hijo es lento y propenso a errores. Usar **`CanvasGroup`** y animar `GroupTransparency` de `0` a `1` en un solo Tween.
 12. **Pérdida de datos en `DataStoreService` al cerrar servidor o cambiar de servidor rápido:** No llamar `SetAsync` sin bloqueo de sesión (`SessionLock`) ni omitir `game:BindToClose()`. Usar guardado con reintentos exponenciales (`pcall`) y liberación limpia del lock en `PlayerRemoving` y `BindToClose`.
+13. **Trampas visuales de `CanvasGroup` y `UIListLayout` en Luau (hallazgo auditoría M1):**
+    - Todo `Instance.new("CanvasGroup")` nace con **`BackgroundTransparency = 0` y fondo blanco opaco** (`255,255,255`). Siempre fijar `BackgroundTransparency = 1` en contenedores raíz/hotbar/ranura.
+    - Un `CanvasGroup` **siempre recorta hijos que salgan de sus límites** aunque `ClipsDescendants = false`. Si una insignia (`KeyBadge`) rompe el borde superior de `Surface`, debe quedar dentro del rectángulo de `Slot` usando margen interior (`Surface` más pequeña con padding superior) o usar un `Frame` contenedor con `ClipsDescendants = false`.
+    - `UIListLayout` **bloquea cambios en `Position`** de sus hijos directos: cualquier `shakeRejected` debe animar el hijo interno (`Surface`), nunca el `Slot` controlado por el `UIListLayout`.
+    - `Instance:FindFirstChild("Fill")` sin segundo argumento `true` **no busca en hijos anidados** (devuelve `nil` silenciosamente si `Fill` vive dentro de `Surface`).
+14. **Rojo en Windows (`Init.client.luau` / `Init.server.luau`) y guardias de cliente (hallazgo auditoría M1):**
+    - En Windows (sistema de archivos *case-insensitive*), Rojo interpreta `Init.client.luau` / `Init.server.luau` como el archivo especial `init.*.luau` que **convierte a la carpeta padre (`Client` / `Server`) en el propio `LocalScript` / `Script`**. Si se hace `rojo sync` sobre un `.rbxlx` viejo que ya tenía un `Init` suelto, se ejecutan dos copias. Solución: regenerar `build.rbxlx` limpio con `rojo build` y, en el cliente, comprobar idempotencia sobre **`playerGui:FindFirstChild("MageiaRealmsHUD")`** (jamás mutar atributos en `ReplicatedStorage` desde un `LocalScript`).
 
 ## Relacionadas
 - [[wiki/INDEX]]

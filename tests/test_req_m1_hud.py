@@ -175,6 +175,104 @@ class TestReqM1HudAcceptance(unittest.TestCase):
         self.assertIn("ScreenScaleMath", texto)
         self.assertTrue(bool(re.search(r"assert\(", texto)))
 
+    def test_req_m1_11_layout_sin_cajas_blancas_ni_superposicion_y_barras_funcionales(self) -> None:
+        hud = _leer_texto(HUD_VIEW)
+        bar = _leer_texto(RESOURCE_BAR)
+        slot = _leer_texto(HOTBAR_SLOT)
+        theme = _leer_texto(UI_THEME)
+
+        # Cero cajas blancas por defecto en CanvasGroup contenedores
+        for nombre, texto in (("HUDView", hud), ("ResourceBar", bar), ("HotbarSlot", slot)):
+            self.assertIn(
+                "BackgroundTransparency = 1",
+                texto,
+                f"REQ-M1-11: {nombre}.luau debe fijar BackgroundTransparency = 1 en CanvasGroup contenedores (evita cajas blancas opacas)",
+            )
+
+        # Apilamiento vertical real en HUDView para prohibir superposición entre barras y hotbar
+        self.assertIn(
+            "Enum.FillDirection.Vertical",
+            hud,
+            "REQ-M1-11: HUDView debe usar UIListLayout Vertical para apilar ResourceBars y Hotbar sin superposición",
+        )
+
+        # ResourceBar.update debe localizar Fill y GhostFill dentro de Surface (no FindFirstChild superficial)
+        self.assertRegex(
+            bar,
+            r'FindFirstChild\("Fill"\s*,\s*true\)|surface:FindFirstChild\("Fill"\)',
+            'REQ-M1-11: ResourceBar.update debe buscar "Fill" recursivamente (o desde Surface); FindFirstChild("Fill") en group siempre da nil',
+        )
+        self.assertRegex(
+            bar,
+            r'FindFirstChild\("GhostFill"\s*,\s*true\)|surface:FindFirstChild\("GhostFill"\)',
+            'REQ-M1-11: ResourceBar.update debe localizar y animar "GhostFill" al actualizar el recurso',
+        )
+
+        # HUDView.setElement debe actualizar realmente las ranuras con el nuevo elemento (no solo pulseReady)
+        set_el_match = re.search(r"function\s+HUDView\.setElement\b(.*?)\nend\b", hud, re.DOTALL)
+        self.assertIsNotNone(set_el_match, "REQ-M1-11: falta HUDView.setElement")
+        set_el_body = set_el_match.group(1) if set_el_match else ""
+        self.assertTrue(
+            "spellIdFor" in set_el_body or "setSpell" in set_el_body or "updateSpell" in set_el_body,
+            "REQ-M1-11: HUDView.setElement debe actualizar los hechizos/paletas de las 5 ranuras al cambiar de elemento",
+        )
+
+        # Paleta divina limpia de docs/ART_DIRECTION.md §5 disponible en UITheme
+        for token in ("DivineGold", "RunicCrystal"):
+            self.assertIn(
+                token,
+                theme,
+                f"REQ-M1-11: UITheme debe incluir '{token}' de docs/ART_DIRECTION.md §5 (Obsidiana + Oro Celestial)",
+            )
+
+    def test_req_m1_12_idempotencia_limpia_camara_reactiva_y_animaciones_sobre_surface(self) -> None:
+        init_client = _leer_texto(CLIENT_INIT)
+        scaler = _leer_texto(SCREEN_SCALER)
+        slot = _leer_texto(HOTBAR_SLOT)
+        hud = _leer_texto(HUD_VIEW)
+
+        # Prohibido escribir atributos en ReplicatedStorage desde cliente
+        self.assertNotIn(
+            'ReplicatedStorage:SetAttribute',
+            init_client,
+            "REQ-M1-12: Init.client.luau no debe mutar atributos en ReplicatedStorage; usar guard sobre PlayerGui:FindFirstChild('MageiaRealmsHUD')",
+        )
+        self.assertIn(
+            'FindFirstChild("MageiaRealmsHUD")',
+            init_client,
+            'REQ-M1-12: Init.client.luau debe verificar idempotencia local en PlayerGui con FindFirstChild("MageiaRealmsHUD")',
+        )
+
+        # ScreenScaler debe reconectar ViewportSize al cambiar CurrentCamera
+        self.assertGreaterEqual(
+            scaler.count('GetPropertyChangedSignal("ViewportSize")'),
+            1,
+            "REQ-M1-12: ScreenScaler debe observar ViewportSize",
+        )
+        self.assertRegex(
+            scaler,
+            r"local\s+function\s+bindCamera|connectCamera|watchCamera",
+            "REQ-M1-12: ScreenScaler debe encapsular la reconexión de ViewportSize cuando cambia workspace.CurrentCamera",
+        )
+
+        # HotbarSlot debe aplicar animaciones sobre Surface (no sobre el hijo directo del UIListLayout ni TextButton invisible)
+        self.assertRegex(
+            slot,
+            r"pulseReady\(\s*surface\b|shakeRejected\(\s*surface\b|FindFirstChild\(\"Surface\"\)",
+            "REQ-M1-12: HotbarSlot debe dirigir pulseReady/shakeRejected a la capa Surface (UIListLayout bloquea Position en el Slot raíz)",
+        )
+        # Cuenta regresiva real en HotbarSlot.setCooldown (no un texto congelado)
+        self.assertTrue(
+            "task.spawn" in slot or "Heartbeat" in slot or "task.delay" in slot,
+            "REQ-M1-12: HotbarSlot.setCooldown debe actualizar/limpiar la cuenta regresiva %.1fs hasta terminar",
+        )
+        # HUDView tipado explícitamente (sin `view: table`)
+        self.assertNotRegex(
+            hud,
+            r":\s*table\b",
+            "REQ-M1-12: HUDView debe usar un `export type HUDViewHandle` estricto en vez de `: table` genérico",
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

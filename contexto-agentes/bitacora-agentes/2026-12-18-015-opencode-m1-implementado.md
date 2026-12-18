@@ -46,3 +46,17 @@ ODD + ADR-004 + spec REQ-M1-01..10 + ADR-006. Los tests escritos por el Arquitec
 - Gate tras el merge: `python main.py --check` → 4/4 `[PASS]`, `TODO VERDE (0 errores)`.
 - Sin nuevas dudas que bloqueen la auditoría del Arquitecto.
 - **Autorización del Dueño (2026-12-18):** pasar los cambios de esta rama a `main` para que el otro agente pueda hacer pull. Se ejecuta merge `--no-ff` a `main`; la auditoría formal del Arquitecto continúa sobre `main`.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- **Veredicto:** **`RECHAZADO`** (el código ya llegó a `main` por autorización del Dueño para pull, por lo que la corrección obligatoria se ejecuta en nueva rama **`fix/m1-hud-layout-y-funcional`** antes de abrir M2).
+- **Lo aprobado:** `tests/test_req_m1_hud.py` y `tests/luau/m1_scale.spec.luau` NO fueron alterados (cumple ADR-004); `python main.py --check` 4/4 PASS y 36/36 tests previos OK; ADR-001 respetada (cero edición de scripts vía MCP).
+- **Por qué se rechaza (evidencia `archivo:línea` en entrada `016`):**
+  1. `[CRÍTICO]` 4 `CanvasGroup` sin `BackgroundTransparency = 1` (`HUDView.luau:28,45`, `ResourceBar.luau:52`, `HotbarSlot.luau:94`) → cajas blancas gigantes + superposición matemática `Hotbar Y=[0.06..0.76]` vs `ManaBar Y=[0.74..0.84]` (`HUDView.luau:22-31`) y ranuras enormes (`~226 px` en 1080p) — causa exacta de la UI fea y superpuesta vista por el Dueño.
+  2. `[CRÍTICO]` `ResourceBar.luau:71` usa `group:FindFirstChild("Fill")` (no recursivo) mientras `Fill` y `GhostFill` viven dentro de `surface` (`ResourceBar.luau:59-61`) → `updateHealth`/`updateMana` nunca actualizan las barras ni animan `GhostFill`.
+  3. `[CRÍTICO]` `HUDView.luau:67-72` (`setElement`) no actualiza los `spellId`/iconos/paletas de las 5 ranuras.
+  4. `[ALTO]` `HotbarSlot.luau:108` ata `UIAnimator` al `TextButton` invisible (creando `UIStroke` negro sobre la ranura); `pulseReady` (`HotbarSlot.luau:126` / `UIAnimator.luau:135`) busca `UIStroke` en `group` en vez de `surface`; `shakeRejected` (`UIAnimator.luau:148`) anima `Position` en un hijo directo de `UIListLayout`; fondo chillón naranja en `HotbarSlot.luau:19` en vez de Obsidiana + acento en borde (`ART_DIRECTION.md §5`).
+  5. `[MEDIO]` `ScreenScaler.luau:40-43` no reconecta `ViewportSize` al cambiar `CurrentCamera`; `HotbarSlot.luau:121` congela `%.1fs` sin cuenta regresiva; `HUDView.luau` usa `: table` genérico.
+- **Dudas respondidas:**
+  1. *(Doble bootstrap de Rojo y rutas absolutas):* **NO es aceptable mutar `ReplicatedStorage:SetAttribute` desde `Init.client.luau:8-11`.** La causa real es que en Windows (case-insensitive) Rojo trata `Init.client.luau` / `Init.server.luau` como `init.*.luau` (la carpeta `Client`/`Server` ES el script) y si existía un `.rbxlx` viejo quedaron dos copias. **Resuelta por: Arquitecto en 016** — regenerar `build.rbxlx` limpio, usar guard local del jugador `playerGui:FindFirstChild("MageiaRealmsHUD")` en cliente (sin escribir en `ReplicatedStorage`), y mantener rutas absolutas seguras con `WaitForChild`.
+- **Nuevas dudas:** ninguna; revisar `REQ-M1-11` y `REQ-M1-12` añadidos en ROJO en `docs/specs/m1-hud.md` y `tests/test_req_m1_hud.py`.
+- **Siguiente paso:** crear rama `fix/m1-hud-layout-y-funcional`, poner `REQ-M1-01..12` (12/12) en VERDE, verificar `0` colisiones geométricas (`AbsolutePosition`/`AbsoluteSize`) + estética limpia **Obsidiana + Oro Celestial (`ART_DIRECTION.md §5`)** en Studio MCP y entregar en bitácora `017`.

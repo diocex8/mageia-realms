@@ -38,12 +38,16 @@
 | **REQ-M1-08** | **Given** `src/Shared/UIAnimator.luau` **When** se presiona/suelta un botón (PC o móvil) o se reinvoca cooldown **Then** rastrea `isHovered` (en táctil vuelve a `1.0`), `animateCooldownSweep` apunta siempre a `UDim2.fromScale(1, 0)`, prohíbe `EasingStyle.Back` en botones y exporta `pulseReady`, `shakeRejected` y `tweenBarFill`. | `tests/test_req_m1_hud.py` |
 | **REQ-M1-09** | **Given** `src/Shared/UITheme.luau` **When** las vistas solicitan tipografía y barras **Then** expone 3 pesos distintos (`FontWeight.Bold`, `Regular`, `Medium`/`SemiBold`) vía `Font.new("rbxasset://fonts/families/BuilderSans.json", ...)`, define `HealthFill`, `ManaFill`, `GhostFill` y mantiene `table.freeze`. | `tests/test_req_m1_hud.py` |
 | **REQ-M1-10** | **Given** el toolchain Rokit local **When** el Implementador cierra M1 **Then** pasan al 100%: `python main.py --check`, `python main.py --test`, `lune run tests/luau/m1_scale.spec.luau`, `selene src`, `stylua --check src` y `rojo build default.project.json -o build.rbxlx`. | Gate completo en cierre de M1 |
+| **REQ-M1-11** | **Given** el HUD montado en `1080p`, `iPhone landscape` y `portrait` **When** se renderizan `HUDView`, `ResourceBar` y `HotbarSlot` **Then** todos los `CanvasGroup` contenedores tienen `BackgroundTransparency = 1` (cero cajas blancas), `HUDView` apila barras y hotbar con `UIListLayout` vertical sin superposición (`AbsolutePosition`/`AbsoluteSize` 0 colisiones en Studio MCP), `UITheme` aplica la paleta limpia **Obsidiana + Oro Celestial (`DivineGold`, `RunicCrystal`)** de `docs/ART_DIRECTION.md §5`, `ResourceBar.update` localiza `Fill` y `GhostFill` de forma recursiva y anima ambos, y `HUDView.setElement` actualiza realmente los spells/paletas de las 5 ranuras. | `tests/test_req_m1_hud.py` + script de colisión `AbsoluteRect` en Studio MCP |
+| **REQ-M1-12** | **Given** el cliente y el escalado en tiempo de ejecución **When** inicia `Init.client.luau`, cambia `CurrentCamera` o el jugador interactúa con una ranura **Then** `Init.client` usa guard local sobre `PlayerGui` (sin mutar atributos en `ReplicatedStorage`), `ScreenScaler` reconecta `ViewportSize` cuando cambia `CurrentCamera`, `HotbarSlot` aplica `UIAnimator` sobre la capa visual `Surface` (sin crear `UIStroke` negro sobre el `TextButton` invisible), `pulseReady`/`shakeRejected` operan sobre `Surface` (compatible con `UIListLayout`), `setCooldown` hace cuenta regresiva hasta limpiar el texto, y `HUDView` usa tipo explícito (`export type HUDViewHandle`) sin `table` crudo. | `tests/test_req_m1_hud.py` + playtest Studio MCP |
 
 ---
 
 ## 3. Anti-Metas (Qué haría que M1 se rechace aunque compile)
-- Caja negra semitransparente con texto plano y sin jerarquía de 3 capas.
+- Caja negra semitransparente o **caja blanca opaca de `CanvasGroup` sin `BackgroundTransparency = 1`**.
+- Cualquier superposición geométrica entre `HealthBar`, `ManaBar`, `Hotbar`, `Slot1..5` o `KeyBadge` en desktop o móvil.
+- Superficie de ranura pintada de color chillón plano en lugar de Obsidiana limpia con acento elemental en el borde (`docs/ART_DIRECTION.md §5`).
 - Colores, fuentes o tamaños `UDim2.fromOffset` escritos fuera de `UITheme`.
-- Cooldown indicado **solo** por cambio de color (viola daltonismo `docs/UI_UX_GUIDE.md §5`).
-- Botones con `Back` easing, rotación o glow apilado.
-- Conexiones o tweens sin limpieza en `.Destroying`.
+- Cooldown indicado **solo** por cambio de color (viola daltonismo `docs/UI_UX_GUIDE.md §5`) o congelado en un número fijo sin cuenta regresiva.
+- Botones con `Back` easing, rotación, `UIStroke` negro accidental o glow apilado.
+- Conexiones o tweens sin limpieza en `.Destroying`, o atributos escritos en `ReplicatedStorage` desde un `LocalScript`.

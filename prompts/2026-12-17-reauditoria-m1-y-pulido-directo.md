@@ -46,9 +46,11 @@ Aplicar (por única vez, autorizado por el Dueño) el pulido visual y correcció
 </incertidumbre>
 
 <resultado_real>
+- Auto-auditoría final aplicada antes de entregar: (1) `ResourceBar.createSurface` corregido a `BackgroundColor3 = UITheme.SheenLight` (evita multiplicación a negro con `UIGradient`) + margen superior `0.06` (`~2.3px > 1.6px` del `UIStroke` dorado), (2) `ResourceBar.createFill` añade `fill.ClipsDescendants = true` (recorta `Sheen` dentro de las esquinas redondeadas al vaciar la barra), (3) `HotbarSlot.createSurface` usa `UITheme.TextMuted` en reposo para que el borde elemental brille `+55%` hacia `UITheme.SheenLight` en hover sin look neón en reposo, y `CooldownText` anclado en `surface` (no dentro del sweep).
 - `python3 main.py --check` → 4/4 `[PASS]` · `RESULTADO: TODO VERDE (0 errores)`
-- `python3 main.py --test` → `Ran 38 tests in 0.035s · OK` (12/12 `REQ-M1-01..12` + 26/26 subtests, 0 tests modificados)
+- `python3 main.py --test` → `Ran 38 tests in 0.034s · OK` (12/12 `REQ-M1-01..12` + 26/26 subtests, 0 tests modificados)
 - `python3 tools/sync_roblox_docs.py --verify` → `[OK] Verificadas 36 guías oficiales de Roblox + INDEX.md + SOURCES.md`
+- Conteo exacto: `UITheme.luau` 64L (`max_col=88`) · `HUDView.luau` 140L (`max_col=101`) · `ResourceBar.luau` 200L (`max_col=108`) · `HotbarSlot.luau` 213L (`max_col=111`) · 0 líneas `> 120` cols · 0 CRLF.
 - Bitácora `017` respondida en pull, `018` completada con salida real, `ESTADO_SINCRONIZACION.md` y `tickets/hacer/M1-nucleo-ui-theme-animator.md` sincronizados.
 </resultado_real>
 ```

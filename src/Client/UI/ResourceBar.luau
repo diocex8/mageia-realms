@@ -16,8 +16,8 @@ local function createShadow(parent: GuiObject): ()
 	local shadow = Instance.new("Frame")
 	shadow.Name = "DropShadow"
 	shadow.BorderSizePixel = 0
-	shadow.Size = UDim2.fromScale(0.98, 0.88)
-	shadow.Position = UDim2.fromScale(0.01, 0.12)
+	shadow.Size = UDim2.fromScale(0.98, 0.84)
+	shadow.Position = UDim2.fromScale(0.01, 0.14)
 	shadow.BackgroundColor3 = UITheme.ShadowTint
 	shadow.BackgroundTransparency = 0.45
 	shadow.ZIndex = 0
@@ -29,9 +29,9 @@ local function createSurface(parent: GuiObject): Frame
 	local surface = Instance.new("Frame")
 	surface.Name = "Surface"
 	surface.BorderSizePixel = 0
-	surface.Size = UDim2.fromScale(0.98, 0.88)
-	surface.Position = UDim2.fromScale(0.01, 0.04)
-	surface.BackgroundColor3 = UITheme.SurfacePanel
+	surface.Size = UDim2.fromScale(0.98, 0.84)
+	surface.Position = UDim2.fromScale(0.01, 0.06)
+	surface.BackgroundColor3 = UITheme.SheenLight
 	surface.ZIndex = 1
 	surface.Parent = parent
 	addCorner(surface, UITheme.CornerRadius)
@@ -79,6 +79,7 @@ local function createFill(track: Frame, name: string, color: Color3, order: numb
 	local fill = Instance.new("Frame")
 	fill.Name = name
 	fill.BorderSizePixel = 0
+	fill.ClipsDescendants = true
 	fill.Size = UDim2.fromScale(1, 1)
 	fill.BackgroundColor3 = color
 	fill.ZIndex = order

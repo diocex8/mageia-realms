@@ -57,7 +57,7 @@ local function createSurface(parent: GuiObject, palette: ElementPalette): Frame
 	local surface = makeBox(parent, "Surface", UDim2.fromScale(0.86, 0.8), UDim2.fromScale(0.5, 0.54))
 	surface.AnchorPoint = Vector2.new(0.5, 0.5)
 	surface.BackgroundColor3, surface.ZIndex = UITheme.SheenLight, 1
-	local stroke = styleNode(surface, UITheme.SlotCornerRadius, UITheme.TextPrimary)
+	local stroke = styleNode(surface, UITheme.SlotCornerRadius, UITheme.TextMuted)
 	addGradient(surface, "SurfaceGradient", 135, ColorSequence.new(UITheme.SurfaceElevated, palette.DarkShade))
 	if stroke then
 		addGradient(stroke, "StrokeGradient", 90, ColorSequence.new(palette.SecondaryGlow, palette.Primary))

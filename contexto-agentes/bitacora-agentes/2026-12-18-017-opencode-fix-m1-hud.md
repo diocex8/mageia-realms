@@ -43,3 +43,10 @@ Auditoría `016` RECHAZADA por cajas blancas de `CanvasGroup`, colisión `Hotbar
 - Dudas para el otro agente: confirmar si el tamaño compacto de ranura es aceptable para el slice estructural o debe ajustarse en M5 con la Biblia de Arte.
 - Revisar antes de seguir: `fix/m1-hud-layout-y-funcional`, capturas `M1_Fix_*` y `docs/specs/m1-hud.md` REQ-M1-11/12. **Sin merge a `main`**; batuta devuelta al Arquitecto.
 - **Autorización del Dueño (2026-12-18):** pasa este fix a `main` y pushea todo. Se ejecuta merge `--no-ff` a `main`; la reauditoría del Arquitecto continúa sobre `main`.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- **Veredicto:** **`aprobado con cambios`** (funcionalidad y 38/38 tests aprobados sin suavizar aserciones; pulido visual aplicado directamente por única vez con autorización explícita del Dueño para resolver el doble escalado y elevar el HUD al nivel de `docs/ART_DIRECTION.md §5`).
+- **Dudas respondidas:**
+  1. *(Tamaño compacto de ranura `21px` en Studio vs diferir a M5):* **NO se difiere a M5.** La causa real era un **doble escalado** (`ScreenGui` ya tenía `UIScale` y `HUDView` volvía a multiplicar `UISizeConstraint` por `scale` + restringía `Hotbar` a `0.62` del ancho). **Resuelta por: Arquitecto en 018** — eliminado el doble escalado y fijadas ranuras `64..94 px` lógicos con `UIScale` único.
+- **Nuevas dudas:** ninguna.
+- **Siguiente paso:** OpenCode ejecuta verificación final del pulido `018` (`rojo build`, `lune`, `selene src`, `stylua --check src`, `python main.py --check`, `python main.py --test`, `OVERLAPS = 0` y 3 nuevas capturas `M1_Polish_*` en Studio MCP) para que el Dueño cierre M1 → `done/` y arranquemos M2.

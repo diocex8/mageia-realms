@@ -3,11 +3,15 @@
 -- Paleta limpia Obsidiana + Oro Celestial (docs/ART_DIRECTION.md §5).
 local UITheme = {}
 
-UITheme.BackgroundDeep = Color3.fromRGB(13, 16, 23)
-UITheme.SurfacePanel = Color3.fromRGB(22, 27, 38)
-UITheme.SurfaceElevated = Color3.fromRGB(34, 40, 54)
-UITheme.DivineGold = Color3.fromRGB(216, 178, 92)
+UITheme.BackgroundDeep = Color3.fromRGB(11, 14, 21)
+UITheme.SurfacePanel = Color3.fromRGB(20, 25, 36)
+UITheme.SurfaceElevated = Color3.fromRGB(32, 39, 56)
+UITheme.ShadowTint = Color3.fromRGB(4, 6, 10)
+UITheme.DivineGold = Color3.fromRGB(224, 186, 102)
+UITheme.DivineGoldDark = Color3.fromRGB(132, 102, 48)
 UITheme.RunicCrystal = Color3.fromRGB(126, 232, 250)
+UITheme.StrokeNeutral = Color3.fromRGB(64, 74, 98)
+UITheme.SheenLight = Color3.fromRGB(255, 252, 244)
 UITheme.TextPrimary = Color3.fromRGB(244, 241, 232)
 UITheme.TextMuted = Color3.fromRGB(155, 165, 184)
 
@@ -19,23 +23,27 @@ UITheme.FontSizeDisplay = 28
 UITheme.FontSizeBody = 18
 UITheme.FontSizeLabel = 14
 
-UITheme.CornerRadius = 0.012
-UITheme.StrokeThickness = 1.5
+UITheme.CornerRadius = 0.16
+UITheme.SlotCornerRadius = 0.14
+UITheme.BadgeCornerRadius = 0.24
+UITheme.StrokeThickness = 1.6
 
-UITheme.HealthFill = Color3.fromRGB(214, 72, 84)
-UITheme.ManaFill = Color3.fromRGB(92, 152, 240)
+UITheme.HealthFill = Color3.fromRGB(214, 68, 82)
+UITheme.HealthGlow = Color3.fromRGB(246, 128, 132)
+UITheme.ManaFill = Color3.fromRGB(64, 148, 236)
+UITheme.ManaGlow = Color3.fromRGB(126, 232, 250)
 UITheme.GhostFill = Color3.fromRGB(244, 241, 232)
 
 UITheme.Elements = {
 	Fire = {
 		Primary = Color3.fromRGB(255, 87, 34),
 		SecondaryGlow = Color3.fromRGB(255, 183, 77),
-		DarkShade = Color3.fromRGB(96, 28, 16),
+		DarkShade = Color3.fromRGB(78, 26, 18),
 	},
 	Lightning = {
 		Primary = Color3.fromRGB(124, 77, 255),
 		SecondaryGlow = Color3.fromRGB(92, 225, 230),
-		DarkShade = Color3.fromRGB(30, 48, 110),
+		DarkShade = Color3.fromRGB(28, 36, 86),
 	},
 }
 

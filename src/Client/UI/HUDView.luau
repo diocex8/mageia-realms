@@ -1,10 +1,9 @@
 --!strict
--- Vista raíz del HUD: 2 barras + 5 ranuras apiladas sin superposición.
+-- Vista raíz del HUD: 2 barras líquidas + 5 ranuras apiladas sin doble escalado ni superposición.
 local ResourceBar = require(script.Parent.ResourceBar)
 local HotbarSlot = require(script.Parent.HotbarSlot)
 local UITheme = require(game.ReplicatedStorage.Shared.UITheme)
 local SpellDefinitions = require(game.ReplicatedStorage.Shared.SpellDefinitions)
-local ScreenScaleMath = require(game.ReplicatedStorage.Shared.Logic.ScreenScaleMath)
 
 local HUDView = {}
 
@@ -29,13 +28,14 @@ local function createBars(parent: GuiObject): { Health: CanvasGroup, Mana: Canva
 	local container = Instance.new("CanvasGroup")
 	container.Name = "BarsContainer"
 	container.BackgroundTransparency = 1
-	container.Size = UDim2.fromScale(1, 0.28)
+	container.LayoutOrder = 1
+	container.Size = UDim2.fromScale(1, 0.24)
 	container.Parent = parent
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
-	layout.Padding = UDim.new(0.02, 0)
+	layout.Padding = UDim.new(0.03, 0)
 	layout.Parent = container
 	local health = ResourceBar.new(container, "Health", UITheme.HealthFill)
 	local mana = ResourceBar.new(container, "Mana", UITheme.ManaFill)
@@ -46,55 +46,46 @@ local function createHotbar(parent: GuiObject, element: string, slots: { [number
 	local holder = Instance.new("CanvasGroup")
 	holder.Name = "Hotbar"
 	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromScale(0.62, 0.68)
-	holder.AnchorPoint = Vector2.new(0.5, 0)
-	holder.Position = UDim2.fromScale(0.5, 0)
+	holder.LayoutOrder = 2
+	holder.Size = UDim2.fromScale(1, 0.68)
 	holder.Parent = parent
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0.015, 0)
+	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
+	layout.Padding = UDim.new(0.02, 0)
 	layout.Parent = holder
 	for index = 1, 5 do
 		local slot = HotbarSlot.new(holder, index, spellIdFor(element, index))
+		slot.LayoutOrder = index
 		slots[index] = slot
 	end
 end
 
-local function applySlotBounds(slots: { [number]: CanvasGroup }, viewport: Vector2, touch: boolean): ()
-	local desired = ScreenScaleMath.computeTouchSlotPixels(viewport.X, viewport.Y, 68, touch)
-	for _, slot in slots do
-		local bounds = slot:FindFirstChildOfClass("UISizeConstraint")
-		if bounds then
-			bounds.MinSize = Vector2.new(desired, desired)
-			bounds.MaxSize = Vector2.new(desired, desired)
-		end
-	end
-end
-
-local function applyResponsiveSlots(view: HUDViewHandle): ()
-	local camera = workspace.CurrentCamera
-	if camera then
-		local touch = game:GetService("UserInputService").TouchEnabled
-		applySlotBounds(view.Slots, camera.ViewportSize, touch)
-	end
-end
-
-function HUDView.mount(screenGui: ScreenGui, elementId: string): HUDViewHandle
+local function createRoot(screenGui: ScreenGui): CanvasGroup
 	local root = Instance.new("CanvasGroup")
 	root.Name = "HudRoot"
 	root.BackgroundTransparency = 1
-	root.Size = UDim2.fromScale(0.42, 0.17)
+	root.Size = UDim2.fromScale(0.36, 0.15)
 	root.Position = UDim2.fromScale(0.5, 0.97)
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Parent = screenGui
+	local bounds = Instance.new("UISizeConstraint")
+	bounds.MinSize = Vector2.new(520, 148)
+	bounds.MaxSize = Vector2.new(600, 162)
+	bounds.Parent = root
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	layout.Padding = UDim.new(0.06, 0)
+	layout.Padding = UDim.new(0.08, 0)
 	layout.Parent = root
+	return root
+end
 
+function HUDView.mount(screenGui: ScreenGui, elementId: string): HUDViewHandle
+	local root = createRoot(screenGui)
 	local bars = createBars(root)
 	local view: HUDViewHandle = {
 		Root = root,
@@ -104,7 +95,6 @@ function HUDView.mount(screenGui: ScreenGui, elementId: string): HUDViewHandle
 		Slots = {},
 	}
 	createHotbar(root, elementId, view.Slots)
-	applyResponsiveSlots(view)
 	root.Destroying:Once(function()
 		table.clear(view.Slots)
 	end)

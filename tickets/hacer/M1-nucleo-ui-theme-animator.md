@@ -13,13 +13,14 @@ tests_aceptacion:
 
 > **Contrato completo:** `docs/specs/m1-hud.md` (`REQ-M1-01` .. `REQ-M1-12`).
 > **Política ADR-004:** Prohibido suavizar `tests/test_req_m1_hud.py` o `tests/luau/m1_scale.spec.luau`. Si falla 1 requerimiento, la entrega se rechaza y se corrige/rehace.
-> **Estado 2026-12-17 (Auditoría 016):** 🔴 **RECHAZADO** — `REQ-M1-01..10` pasaron, pero la auditoría detectó cajas blancas de `CanvasGroup`, superposición `Hotbar`/`ManaBar`, `ResourceBar.update` roto (`FindFirstChild("Fill")` superficial), `HUDView.setElement` sin efecto, `UIStroke` negro en `TextButton` invisible y mutación de `ReplicatedStorage` en `Init.client`. Corrección obligatoria en **`fix/m1-hud-layout-y-funcional`** hasta pasar **12/12 `REQ-M1-*`**. Ver bitácora `016`.
+> **Estado 2026-12-17 (Reauditoría y Pulido `018`):** 🟡 **Pulido aplicado** — Fix funcional `017` aprobado (38/38 tests, 0 colisiones) + pulido visual directo `018` (excepción única del Dueño: sin doble escalado, relieve Obsidiana/Oro, `DropShadow`, `Track`+`Sheen`, nombres de hechizo y `cooldownTokens`). Pendiente únicamente confirmación final de `selene`/`stylua`/`rojo build` y 3 capturas nuevas en Studio MCP por OpenCode para mover a `tickets/done/`.
 
 ## Entregables
 - [x] `src/Shared/Logic/ScreenScaleMath.luau` (lógica pura sin `game:GetService`, base `1920×1080`, clamp `[0.55, 1.35]`, targets táctiles ≥ `48 px`).
-- [x] `src/Client/UI/ScreenScaler.luau` (`DeviceSafeInsets`, `UIScale` reactivo a `ViewportSize`, limpieza `.Destroying`).
-- [ ] **[FIX `REQ-M1-11`]** Cero cajas blancas (`BackgroundTransparency = 1` en todos los `CanvasGroup`), `UIListLayout` vertical sin superposición (0 colisiones `AbsoluteRect` en Studio MCP), paleta limpia **Obsidiana + Oro Celestial (`DivineGold`, `RunicCrystal`)** de `docs/ART_DIRECTION.md §5`, `ResourceBar.update` recursivo + `GhostFill` animado, `HUDView.setElement` actualizando realmente las 5 ranuras.
-- [ ] **[FIX `REQ-M1-12`]** Guard local en `PlayerGui` (sin mutar `ReplicatedStorage`), reconexión `ViewportSize` en `ScreenScaler` al cambiar `CurrentCamera`, `UIAnimator` dirigido a `Surface` (sin `UIStroke` negro en `TextButton` invisible y compatible con `UIListLayout`), cuenta regresiva real `%.1fs` hasta limpiar texto y `export type HUDViewHandle` sin `: table`.
+- [x] `src/Client/UI/ScreenScaler.luau` (`DeviceSafeInsets`, `UIScale` reactivo a `ViewportSize` y `CurrentCamera`, limpieza `.Destroying`).
+- [x] **[FIX `REQ-M1-11` + Pulido `018`]** Cero cajas blancas, `UIListLayout` vertical sin doble escalado ni superposición, paleta limpia Obsidiana + Oro Celestial (`ART_DIRECTION.md §5`), `ResourceBar` con `Track`/`Sheen`/`GhostFill`/`100%`, `HotbarSlot` con relieve/nombre/`setSpell`.
+- [x] **[FIX `REQ-M1-12`]** Guard local en `PlayerGui`, reconexión `ViewportSize` en `ScreenScaler`, `UIAnimator` dirigido a `Surface`, cuenta regresiva segura `cooldownTokens` y `export type HUDViewHandle`.
+- [ ] **Verificación final en Studio MCP (`019`):** `selene`/`stylua`/`lune`/`rojo build` + `OVERLAPS = 0` + 3 capturas `M1_Polish_*` aprobadas por el Dueño.
 
 ## Criterio de Listo (Gate Completo)
 1. `python main.py --check` → 4/4 PASS.

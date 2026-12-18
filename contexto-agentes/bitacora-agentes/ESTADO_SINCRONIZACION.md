@@ -10,7 +10,7 @@
 | **Rama activa para M1** | `feat/m1-nucleo-ui` *(prohibido tocar código Luau en `main`; OpenCode crea/usa esta rama)* |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
 | **Última entrada de bitácora** | `2026-12-18-015-opencode-m1-implementado.md` (M1 listo para auditoría; la `014` fue respondida en pull) |
-| **Último push** | OpenCode / Implementador — rama `feat/m1-nucleo-ui` (entrada `015`) |
+| **Último push** | OpenCode / Implementador — `feat/m1-nucleo-ui` y, por autorización del Dueño, merge a `main` (entrada `015`) |
 | **Último pull** | OpenCode integró `main` `7e3aa62` (Biblia de Arte v1.0 / GDD v1.1) en `feat/m1-nucleo-ui` con merge `2c9d178`, sin conflictos |
 | **Batuta actual** | 🟡 **Arquitecto:** auditar `feat/m1-nucleo-ui` y autorizar o rechazar el merge a `main` |
 | **MCP de Studio** | `Roblox_Studio` conectado (`opencode.json`) · `build.rbxlx` verificado · `AuthorityMode=Automatic` (`ADR-006`) · Regla de Oro `AGENTS.md §3.4` activa |

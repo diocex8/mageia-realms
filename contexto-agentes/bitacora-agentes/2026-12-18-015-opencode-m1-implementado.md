@@ -45,3 +45,4 @@ ODD + ADR-004 + spec REQ-M1-01..10 + ADR-006. Los tests escritos por el Arquitec
 - **Impacto en M1:** ninguno. M1 es estructural con tokens neutros; la Biblia se aplica en M5 sobre `UITheme`/`ElementVFXProfile`/`Lighting`/`Workspace` sin reescribir el motor (`ADR-002`).
 - Gate tras el merge: `python main.py --check` → 4/4 `[PASS]`, `TODO VERDE (0 errores)`.
 - Sin nuevas dudas que bloqueen la auditoría del Arquitecto.
+- **Autorización del Dueño (2026-12-18):** pasar los cambios de esta rama a `main` para que el otro agente pueda hacer pull. Se ejecuta merge `--no-ff` a `main`; la auditoría formal del Arquitecto continúa sobre `main`.

@@ -1,8 +1,8 @@
-# PLANNING — Arquitectura Maestra, Sistemas de Roblox Studio y Flujo de Desarrollo (`Mageia Realms`)
+# PLANNING — Arquitectura Maestra, Sistemas de Roblox Studio y Flujo de Desarrollo (`Mageia Realms` v2.0)
 
-> **Fecha:** 06-Dic-2026 · **Estado:** Fase 0 (Fundación, Arquitectura, KB y Gates) completada
-> **Referente de Mecánicas (Etapa A):** *Elemental Battlegrounds* (combate mágico multijugador en arena, combos por elementos, drops de gemas/shards, progresión y desbloqueo de elementos).
-> **Evolución Visual (Etapa B):** Desacoplamiento total entre el motor de mecánicas (`Server`/`Client` controllers) y la capa de presentación (`UITheme.luau` + `ElementVFXProfile.luau`) para transformar el juego en una obra original sin reescribir el código de combate.
+> **Fecha:** 18-Dic-2026 · **Estado:** `F0`, `F0.5` y **`M1` CERRADOS** · **Activo:** **M2** (contrato ODD/TDD entregado en estado ROJO)
+> **Orquestación de 3 Agentes:** **Arquitecto** (diseño, specs, tests ADR-004, auditoría) · **OpenCode** (100% código `src/*.luau`, Rojo, Rokit, Studio MCP) · **Antigravity Pro + Blender MCP** (modelos 3D optimizados, Mesh VFX, animaciones IK y UI 2D esculpida `9-Slice` por render ortográfico, siguiendo `.agents/skills/blender-roblox-pipeline/SKILL.md`).
+> **Bucle Adictivo + Arte Propio:** Combina combate fluido desacoplado + bucle dopaminérgico rejugable (`gameplay-loop-retention/SKILL.md`) + `docs/GDD.md` v1.3 + `docs/ART_DIRECTION.md` v1.1.
 
 ---
 
@@ -170,17 +170,18 @@ Aunque trabajemos con agentes de IA, cada cambio cruza **8 roles con entregables
 
 ---
 
-## 6. Flujo Paso a Paso para Crear el Juego (Roadmap M0 → M6)
+## 6. Flujo Paso a Paso para Crear el Juego (Roadmap Actualizado `F0 → M7`)
 
-| Fase | Nombre | Qué se Construye | Criterio de Listo (Gate de Aceptación) |
-|---|---|---|---|
-| **F0** | **Bases, Arquitectura, KB y Gates** | `AGENTS.md`, `PLANNING.md`, `HANDOFF.md`, `kb/` completa (con 36 docs oficiales de Roblox e ideas organizadas), `.agents/skills/`, contratos Luau base y validador `main.py --check`. | `python main.py --check` 100% verde; `kb/wiki/INDEX.md` y `tickets/` operativos; commit inicial limpio. |
-| **M1** | **Núcleo UI/UX (`UITheme` + `UIAnimator` + `HUDView`)** | Sistema de escalado `ScreenScaler`, motor de animaciones `UIAnimator` (tweens simples), barra de vida/maná reactiva y hotbar de 5 hechizos con cooldown radial. | 3 Sub-tests en verde; HUD montado por código sin un solo color/fuente hardcodeado; prueba responsive 1080p y móvil. |
-| **M2** | **Motor de Combate Server-Authoritative** | `CombatService`, `HitboxService`, `StatusEffectService` (`Burn`, `Stun`, `Freeze`, `Knockback`), rate-limiter y validación estricta de `RemoteEvents`. | Sub-test 2 (Anti-Exploit) resiste payloads maliciosos (`NaN`, `huge`, spam, tipos inválidos) sin errores ni daño falso. |
-| **M3** | **Vertical Slice: 2 Elementos Completos (Réplica de Mecánicas)** | Implementación completa de **Fuego (`Fire`)** y **Rayo (`Lightning`)** (o Agua): proyectil, AoE, dash/movilidad, escudo y ultimate, con las 4 fases de VFX/SFX. | Combate fluido de principio a fin entre 2 jugadores/dummies en Studio; 0 lag de servidor; 4 fases sensoriales por hechizo. |
-| **M4** | **Persistencia (`DataStore`), Progresión y Selección de Elementos** | `PlayerDataService` con session-lock, drops de Shards/Experiencia en arena y modal animado `ElementSelectModal` para desbloquear/equipar elementos. | Guardado/carga resistente a desconexión rápida y fallo de red simulado; UI de selección con `Back` easing + `BlurEffect`. |
-| **M5** | **Giro de Identidad Propia (Art Direction Lock & Reskin)** | Definición de la Biblia de Arte definitiva en `docs/ART_DIRECTION.md`, generación de sprites definitivos en ForgeGUI con Style Lock y actualización de `UITheme` + `ElementVFXProfile`. | El juego conserva el 100% de la fluidez de combate de M3 pero luce y suena como una obra original, sin parecer plantilla ni copia visual. |
-| **M6** | **QA Multidispositivo, Optimización y Publicación** | Auditoría en Emulador Móvil/Consola, Network Simulator (200 ms ping), presupuesto de partículas/memoria y checklist de publicación. | 60 FPS estables en combate intenso, sin fugas de conexiones (`Destroying`), checklist de publicación completo. |
+| Fase | Nombre | Estado | Qué se Construye (Responsable) | Criterio de Listo (Gate de Aceptación) |
+|---|---|---|---|---|
+| **F0 / F0.5** | **Bases, Arquitectura, KB y Gates** | ✅ `DONE` | `AGENTS.md`, `PLANNING.md`, `kb/` (36 docs oficiales), `.agents/skills/` (41 skills), contratos Luau y validador `main.py`. | `python main.py --check` 4/4 PASS + Rokit/MCP operativos. |
+| **M1** | **Núcleo UI/UX (`ScreenScaler` + `HUDView`)** | ✅ `DONE` (`020`) | `ScreenScaleMath`, `ScreenScaler`, `ResourceBar`, `HotbarSlot`, `HUDView`, `UIAnimator`, `UITheme` Obsidiana/Oro. | Gate `6/6` verde, 38/38 OK, 8/8 Lune, `OVERLAPS = 0`, consola `null`. |
+| **M2** | **Motor de Combate Server-Authoritative + Defensa + Reacciones** | 🔥 `HACER` | **OpenCode:** `CombatRules` (puro en Lune: Maná/CD, **Diminishing Returns**, **Arcane Guard/Parry**, **Reacciones Elementales**), `StatusEffectService`, `HitboxService`, `CombatService` + `Init.server`. | `REQ-M2-01..10` + `m2_combat.spec.luau` 10/10 + Sub-test 2 anti-exploit 100% verde + Play Solo consola `null`. |
+| **M3** | **Vertical Slice Jugable + *Game Feel* (*Arcane Flow* + *Surge Boons*)** | ⏳ `BACKLOG` | **OpenCode:** `InputController` (IAS + teclas personalizables), `Free-Aim + Soft-Lock`, movilidad *Arcane Flow* (`Mana-Step`, `Slide`, `<2.5s` respawn), `VFXController` (4 fases + pool), `AudioController` (`±8%` pitch), 2 elementos (`Fire` + `Lightning`) + prototipo **Arcane Surge Boons** (3 cartas roguelite tipo *Megabonk* en Free Arena). | Combate adictivo entre 2 jugadores/dummies a 60 FPS, 0 lag de servidor, 4 fases sensoriales y bucle de cartas funcional. |
+| **M4** | **Persistencia (`ProfileStore`), Economía, `Relic Roll` y Catálogo V1** | ⏳ `BACKLOG` | **OpenCode:** `PlayerDataService` (`ProfileStore` + session-lock), `Essences` + `4 Tiered Runes`, `Rune Forge` (`5→1` + **Relic Trait Roll** con pity y probabilidades transparentes Roblox ToS), `Mastery Tree`, `Fusion Altar`, **Fail-Forward Daily Quests**, y expansión del catálogo V1 (`Fire`, `Water`, `Wind`, `Lightning` + 2 Fusiones). | Guardado/carga a prueba de desconexión, economía anti-exploit, probabilidades/pity auditados y 4 elementos + 2 fusiones jugables. |
+| **M5** | **Mundo, Onboarding (`Chamber of Origins`) y Modos PvPvE / Ranked** | ⏳ `BACKLOG` | **OpenCode + Antigravity/Blender:** *Continental Valley* + *Arcane Dojo* + **Cinemática de 3 Pilares (`Fire`/`Water`/`Wind`)**, colas **Ranked `1v1`/`2v2`** (stats igualados, sin *Surge Boons*), **Killstreak Bounties**, y fallback **PvPvE** (*Elemental Golems*, *Mana Anomalies*, ciclo `Day/Dusk/Night/Blood Moon`). | Onboarding `< 30 s` al primer hechizo, Ranked justo sin pay-to-win y servidores pequeños siempre con acción PvPvE. |
+| **M6** | **Arte Propio Pro (`Antigravity Pro + Blender MCP`) y Reskin Final** | ⏳ `BACKLOG` | **Antigravity Pro + Blender → OpenCode (`AssetManifest`):** **Barras Reliquia 9-Slice** (render ortográfico Blender), **Pantalla de Carga Arcana** (círculos concéntricos), iconos Style Lock *Hades*, **Mesh VFX** (`<= 20k tris`), **Animaciones IK R15** y ajuste de margen móvil portrait. | Checklist de `docs/ART_DIRECTION.md §10` al 100% sin reescribir lógica de combate (`ADR-002`). |
+| **M7** | **QA Multidispositivo, Optimización Extrema y Publicación RFY** | ⏳ `BACKLOG` | **OpenCode + Arquitecto:** Emulador PC/Móvil/Consola, Network Simulator `200 ms`, `MicroProfiler` 60 FPS estables, pooling/culling, telemetría RFY 28 días (D1/D7) y `roblox-publish-checklist`. | 60 FPS en móvil, 0 fugas `.Destroying`, 0 errores de red y checklist de publicación aprobado. |
 
 ---
 

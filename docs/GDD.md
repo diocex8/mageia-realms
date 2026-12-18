@@ -1,6 +1,6 @@
-# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.2)
+# GDD — Biblia de Diseño Maestra de `Mageia Realms` (v1.3)
 
-> **Estado:** Aprobada por el Dueño (Rondas 1–3 + Biblia de Arte `docs/ART_DIRECTION.md` v1.1 con HUD Esculpido, Pantalla de Carga Arcana y Cinemática de 3 Pilares) · **Fecha:** 2026-12-17
+> **Estado:** Aprobada por el Dueño (Rondas 1–3 + Biblia de Arte v1.1 + Bucle Adictivo "Efecto Megabonk" + Pipeline Antigravity Pro/Blender) · **Fecha:** 2026-12-18
 > **Idioma del juego (`AGENTS.md §3.5` / `ADR-004`):** Todo texto visible para el jugador (UI, menús, hechizos, elementos, monedas, notificaciones, tienda) es **100% en inglés**. Esta documentación interna se mantiene en español.
 > **Propósito:** Sucesor espiritual moderno de *Elemental Battlegrounds* en Roblox Studio — combate mágico aéreo y espacial con identidad visual propia, progresión profunda pero blindada contra explosión combinatoria, y diseño optimizado para el algoritmo RFY de 28 días de Roblox.
 
@@ -100,6 +100,14 @@
 3. **Stats RPG con Soft-Cap:** máximo **`+25–30%`** total en *Free Arena*; **stats igualados** en *Ranked `1v1`/`2v2`* (solo importan build, ramas y habilidad).
 4. **Arquitectura 100% Data-Driven:** cada Elemento, Fusión, Evolución y Rama vive en tablas congeladas (`ElementDefinitions`, `SpellDefinitions`, `MasteryDefinitions`, `ElementVFXProfile`, `AssetManifest`). El motor servidor no tiene excepciones hardcodeadas por elemento.
 
+### 4.3 Bucle de Rejugabilidad Adictiva ("Efecto *Megabonk*" + Retención RFY 28 Días)
+Para que `Mageia Realms` no sea solo "bonito" sino **imposible de soltar**, se integran 5 sistemas de dopamina limpios (`.agents/skills/gameplay-loop-retention/SKILL.md`):
+1. **`Arcane Surge Boons` (Dopamina Roguelite en Free Arena / PvPvE):** Cada 2 eliminaciones, racha de asistencias o *Mana Anomaly* destruida aparece una micro-barra rápida no bloqueante de **3 cartas aleatorias** (`Z/X/C`, rarezas `Common/Rare/Epic/Mythic` con animación y SFX de jackpot — ej. *"+18% Cast Speed 90s"*, *"Fireball splits into 2 sparks"*, *"Mana-Step resets on kill"*). Se pierden al morir (tensión de racha) y **jamás aplican en Ranked `1v1`/`2v2`**.
+2. **`Relic Trait Roll` en la Rune Forge (Emoción de Tirada Ética y Legal):** Además de la forja determinista `5→1`, el jugador puede gastar `Runes`/`Essences` en una **tirada con círculo mágico giratorio** para despertar *Relic Traits*, auras y modificadores cosméticos/tácticos (`<= ±10%` techo), siempre con **probabilidades exactas visibles + Pity Counter garantizado** (cumplimiento estricto de Roblox Paid Random Items).
+3. **Fricción Cero ("Una Pelea Más"):** Respawn **`<= 2.5 s`**, **Killstreak Bounties** (corona visible + multiplicador `1.2x → 2.0x` de `Essences`) y **Fail-Forward Daily Quests** (progresas incluso si pierdes: impactos, parries, reacciones).
+4. **Reacciones Elementales en Combate:** `Burn + Wind → Firestorm`, `Freeze + Lightning → Superconduct`, `Freeze + Heavy → Shatter` (recompensa la creatividad de builds Mix-and-Match con bonus acotado `<= +25%`).
+5. **Fallback PvPvE para Servidores Pequeños:** *Elemental Golems*, *Mana Anomaly Crystals* y jefes de *Blood Moon* en el Valle Continental para que siempre haya acción tipo horda y farmeo divertido aunque haya pocos jugadores conectados.
+
 ---
 
 ## 5. Catálogo de Lanzamiento (V1) y Cadencia LiveOps Quincenal
@@ -119,8 +127,7 @@
 ## 6. Pipeline Técnico de Producción (Acordado)
 - **Código (`src/` + Rojo + Lune + Selene + StyLua):** 100% Luau `--!strict` en inglés, texto in-game 100% inglés (`AGENTS.md §3.5`), lógica pura en `src/Shared/Logic/`, combate Server-Authoritative (`ADR-006`), Input IAS (`ADR-005`), Persistencia híbrida `ProfileStore + wrapper` (`ADR-005`).
 - **Studio MCP (`ADR-001` / `AGENTS.md §3.4`):** solo `Workspace`, `Lighting`, `SoundService`, prefabs `ReplicatedStorage/Assets/VFX`, playtest y `screen_capture`. Prohibido editar scripts vía MCP.
-- **Blender:** Mesh VFX (≤20.000 tris), piezas modulares low-poly destruibles del mapa, animaciones IK (1 pista por FBX).
-- **ForgeGUI + Blender 2D/3D (Style Lock):** 1 icono maestro aprobado → sprites PNG `512×512` transparentes (iconos de hechizos, emblemas, Runes, Essences), **marcos 9-Slice esculpidos** para barras/ranuras y **círculos mágicos monocromos `1024×1024`** para teñir por código. Nunca pantallas completas.
+- **Antigravity Pro + Blender MCP (`.agents/skills/blender-roblox-pipeline/SKILL.md`):** modelos 3D optimizados (`<= 5k–20k tris`, escala `0.28 m/stud`), **marcos 2D esculpidos 9-Slice por render ortográfico** (Barras Reliquia y Ranuras), círculos mágicos vectoriales/procedurales `1024×1024`, Mesh VFX y animaciones IK R15 (1 pista por FBX). ForgeGUI/IA Style Lock se reserva solo para volumen alto de iconos (`50+`).
 - **UI/UX Híbrida Esculpida:** Luau (`UITheme` + `UIAnimator` + `ScreenScaler`, 3 capas, movimiento simple) + overlays PNG 9-Slice esculpidos de `AssetManifest` (remates laterales, divisiones `25/50/75%`, cresta elemental, `HP / MaxHP`).
 
 ---

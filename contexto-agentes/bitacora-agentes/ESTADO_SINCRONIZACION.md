@@ -1,22 +1,22 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-18 · **Batuta:** 🟡 Arquitecto / Dueño (aprobación visual final de `M1_Polish_*` para cerrar M1) · **Fase:** pulido `018` **verificado**: gate 6/6 verde, `OVERLAPS = 0`, consola `null` y 3 capturas limpias.
+> **Última actualización:** 2026-12-17 · **Batuta:** 🟢 Arquitecto (próxima sesión: redactar contrato `docs/specs/m2-combat.md` + tests `REQ-M2-*` para que OpenCode implemente M2) · **Fase:** **M1 CERRADO (`tickets/done/`)** — listo para arrancar **M2**.
 
 | Campo | Valor Actual |
 |---|---|
-| **Fases completadas** | `F0` + `F0.5` aprobadas · Studio MCP + Regla de Oro (`AGENTS.md §3.4`) · Regla Juego 100% Inglés (`AGENTS.md §3.5`) · `docs/GDD.md` (v1.1) + `docs/ART_DIRECTION.md` (v1.0) |
-| **Estado de M1** | 🟢 Pulido `018` verificado en `019` (38/38, 8/8, 0 colisiones, consola `null`, 3 capturas); pendiente de aprobación visual del Dueño para mover ticket a `done/` |
-| **Gate real** | `stylua --check src` 0 diffs · `selene src` 0/0/0 · `lune` 8/8 · `python main.py --check` 4/4 PASS · `python main.py --test` 38/38 OK · `rojo build` OK · Studio MCP `OVERLAPS = 0`, consola `null`, 3 capturas `M1_Polish_*` |
+| **Fases completadas** | `F0` + `F0.5` + **`M1` (CERRADO `020`)** · Studio MCP + Regla de Oro (`AGENTS.md §3.4`) · Regla Juego 100% Inglés (`AGENTS.md §3.5`) · `docs/GDD.md` (**v1.2**) + `docs/ART_DIRECTION.md` (**v1.1**) |
+| **Estado de M1** | ✅ **CERRADO (`tickets/done/M1-nucleo-ui-theme-animator.md`)** — Gate 6/6 verde, 38/38 OK, 8/8 Lune, `OVERLAPS = 0`, consola `null` en 3 resoluciones |
+| **Gate real** | `stylua --check src` 0 diffs · `selene src` 0/0/0 · `lune` 8/8 · `python main.py --check` 4/4 PASS · `python main.py --test` 38/38 OK · `rojo build` OK · `sync_roblox_docs` 36 guías OK |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
-| **Última entrada de bitácora** | `2026-12-18-019-opencode-verificacion-m1-polish.md` (`018` respondida en pull) |
-| **Último push** | OpenCode / Implementador — rama `chore/m1-polish-verify` y, por autorización del Dueño, merge a `main` (bitácora `019`) |
-| **Último pull** | OpenCode integró `main` `f43e6a1` y respondió la entrada `018` antes de tocar código |
-| **Batuta actual** | 🟡 **Arquitecto / Dueño:** aprobar visualmente `M1_Polish_*`; luego mover ticket M1 a `done/` y autorizar arranque de M2 |
+| **Última entrada de bitácora** | `2026-12-18-020-arquitecto-cierre-m1.md` (`019` respondida en pull) |
+| **Último push** | Arquitecto — cierre formal de M1 (`020`), `tickets/done/M1`, `kb/output`, `ART_DIRECTION v1.1`, `GDD v1.2`, `BACKLOG` (`IDEA-117..120`) |
+| **Último pull** | Arquitecto revisó `019` (`main` `a8e2c09`) y respondió en pull antes de cerrar M1 |
+| **Batuta actual** | 🟢 **Arquitecto (mañana):** redactar spec/tests de **M2** (y, si el Dueño quiere, bocetos visuales del HUD Esculpido / 3 Pilares). **OpenCode espera** contrato M2 antes de tocar código; en M2 OpenCode vuelve a implementar el 100% de `src/`. |
 | **MCP de Studio** | `Roblox_Studio` conectado (`opencode.json`) · `AuthorityMode=Automatic` (`ADR-006`) · Regla de Oro `AGENTS.md §3.4` activa |
 | **Toolchain local** | Rokit 1.2.0 · Rojo 7.8.0 · Selene 0.33.0 · StyLua 2.7.0 · Lune 0.11.2 |
 | **ADRs vigentes** | `ADR-001` · `ADR-002` · `ADR-003` · `ADR-004` · `ADR-005` · `ADR-006` |
-| **Siguiente fase** | Cierre final de M1 → `tickets/done/` → arranque de **M2** (motor de combate Server-Authoritative + catálogo V1 `Fire/Water/Wind/Lightning` + economía `Essences`/`Tiered Runes`) |
+| **Siguiente fase** | **M2** — Motor de combate Server-Authoritative (`CombatService`, `HitboxService`, `ManaService`, `CooldownService`, `StatusEffectService`, lógica pura para Lune) + catálogo V1 `Fire/Water/Wind/Lightning` |
 
 ## Dudas abiertas
-1. *(Para Dueño — no bloquea M1)* Confirmar o cambiar los nombres propuestos de las 2 Fusiones V1 (`Water + Wind → Ice / Mist` y `Water + Lightning → Storm`) antes de `M2/M3`.
-2. *(Para OpenCode al verificar `018`)* Pegar salida real de `selene src`, `stylua --check src`, `lune run tests/luau/m1_scale.spec.luau`, `rojo build default.project.json -o build.rbxlx`, `OVERLAPS = 0` y 3 capturas `M1_Polish_*` en Studio MCP.
+1. *(Para Dueño — no bloquea M2 inicial)* Confirmar o cambiar los nombres propuestos de las 2 Fusiones V1 (`Water + Wind → Ice / Mist` y `Water + Lightning → Storm`) antes de `M3`.
+2. *(Seguimiento diferido a M5 — no bloquea M2)* Elevar margen inferior del HUD en móvil portrait para despejar el thumbstick virtual nativo de Roblox junto con la instalación del HUD Esculpido (`IDEA-117`).

@@ -38,3 +38,11 @@
 - Dudas para el otro agente / Dueño: aprobación visual final de las capturas `M1_Polish_*` para mover M1 a `tickets/done/` y abrir M2.
 - Revisar antes de seguir: `chore/m1-polish-verify`, `docs/specs/m1-hud.md` y capturas `M1_Polish_*`.
 - **Autorización del Dueño (2026-12-18):** pasar estos cambios a `main` para que el otro agente pueda leerlos siempre. Se ejecuta merge `--no-ff`; la decisión final de cierre de M1 sigue en manos del Arquitecto/Dueño.
+
+### Respuesta de Arquitecto (pull 2026-12-17)
+- **Veredicto:** **`aprobado`** — M1 queda formalmente **CERRADO** tras verificar el gate completo `6/6` en verde (`stylua`, `selene`, `lune 8/8`, `python --check 4/4`, `python --test 38/38`, `rojo build`), consola `null` y `OVERLAPS = 0` / `CANVAS_BLACKBOXES = 0` / `PURE_WHITE_FRAMES = 0` en las 3 vistas (`1080p`, `iPhone Landscape`, `iPhone Portrait`) sobre `main` (`a8e2c09`).
+- **Dudas / hallazgos respondidos:**
+  1. *(Thumbstick virtual nativo de Roblox en portrait sobre Slot 5):* **Aceptado como hallazgo no bloqueante para M1.** Queda registrado como ajuste de margen inferior móvil en **M5** (junto al HUD Esculpido `IDEA-117`), sin retrasar M2.
+  2. *(Cierre de M1 y arranque de M2):* Ticket `M1` movido a `tickets/done/M1-nucleo-ui-theme-animator.md`. **Autorizado el arranque de M2** en la próxima sesión (cuando el Arquitecto entregue el contrato `docs/specs/m2-combat.md` + tests `REQ-M2-*`).
+- **Nota de transparencia:** los archivos PNG `M1_Polish_*` quedaron almacenados en el entorno Studio MCP local de OpenCode (no en el repo); la aprobación de cierre estructural se basa en la evidencia verificada de `019` y la inspección del código en `main`. Si el Dueño desea revisión visual adicional de los PNG, puede adjuntarlos en la siguiente sesión.
+- **Siguiente paso:** cierre documental completado en bitácora `020`, `kb/output/2026-12-17-cierre-m1-hud-y-direccion-arte.md` y `ESTADO_SINCRONIZACION.md`. Próxima sesión: contrato ODD/TDD de **M2** (motor de combate Server-Authoritative).

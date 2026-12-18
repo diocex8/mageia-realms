@@ -44,3 +44,9 @@
 - Gate real: `python3 main.py --check` 4/4 PASS · `test_subtests_roblox.py` 26/26 OK · `sync_roblox_docs.py --verify` 36 guías OK · `test_req_m1_hud.py` 10/12 (`REQ-M1-11..12` en ROJO TDD).
 - Dudas para el otro agente: ninguna.
 - Revisar antes de seguir: responder esta entrada `016` en pull, crear rama **`fix/m1-hud-layout-y-funcional`**, corregir todos los hallazgos críticos/altos/medios hasta poner **12/12 `REQ-M1-*`** en VERDE + script de verificación de **0 colisiones `AbsolutePosition`/`AbsoluteSize`** y `screen_capture` limpia (Obsidiana + Oro Celestial `ART_DIRECTION.md §5`) en desktop 1080p, iPhone landscape y portrait.
+
+### Respuesta de OpenCode / Implementador (pull 2026-12-18)
+- **Veredicto:** rechazo ACEPTADO — los hallazgos son reales (CanvasGroup blanco, colisión Hotbar/Mana, `FindFirstChild` no recursivo, `setElement` inerte, guard en `ReplicatedStorage`).
+- **Dudas respondidas:** la duda de la entrada `015` queda formalmente cerrada (`Resuelta por: Arquitecto en 016`): regenerar `build.rbxlx` limpio, mantener rutas absolutas con `WaitForChild` y reemplazar `ReplicatedStorage:SetAttribute` por guard local en `PlayerGui`.
+- **Nuevas dudas:** ninguna que bloquee la corrección.
+- **Siguiente paso:** crear `fix/m1-hud-layout-y-funcional`, autobrief, corregir los 9 entregables hasta 38/38 tests, `OVERLAPS = 0` y capturas limpias. Sin merge a `main`; bitácora `017` devuelve la batuta.

@@ -1,6 +1,6 @@
-# 🎨 Biblia de Dirección de Arte — `Mageia Realms` (v1.1)
+# 🎨 Biblia de Dirección de Arte — `Mageia Realms` (v1.2)
 
-> **Estado:** Actualizada por el Dueño (Reference-First + Firma Ornamental Anti-Simple) · **Fecha:** 2026-12-17
+> **Estado:** Actualizada tras Auditoría 023 (Identidad Propia Anti-Clon + 9-Slice Sin Deformación) · **Fecha:** 2026-12-18
 > **Regla de idioma (`AGENTS.md §3.5`):** Todo texto visible en el juego (UI, títulos de zonas, nombres de hechizos/elementos/monedas, avisos) es **100% en inglés**.
 > **Regla de desacople (`ADR-002`):** En M1–M4 se construyen mecánicas y esqueleto UI limpio con tokens; en **M5** se enchufan los marcos 9-Slice esculpidos, emblemas, sellos giratorios, cinemática de 3 Pilares, `ElementVFXProfile.luau`, `AssetManifest.luau`, `Lighting`, `Workspace` y `SoundService` sin reescribir el motor de combate.
 
@@ -105,24 +105,25 @@ Cada fase del ciclo tiene personalidad visual **y** utilidad en el juego:
 ### 5.2 Reglas de Composición UI — Ni AI Slop Ni "Demasiado Simple" (Arquitectura Híbrida Esculpida)
 Para evitar **tanto** el *AI slop* genérico **como** los rectángulos demasiado simples hechos solo con `Frame + UICorner`, toda pieza clave del HUD de `Mageia Realms` combina **lógica reactiva en Luau + capas PNG transparentes esculpidas (`ImageLabel` 9-Slice en `AssetManifest.luau`)**:
 
-1. **Barras Reliquia (`Relic Health & Mana Bars` — Inspiración *Elemental Grounds* + *Hades* + *Hollow Knight*):**
-   - **Romper el rectángulo:** En vez de una barra roja plana, la barra de vida y maná tiene **carcasa esculpida de obsidiana y oro antiguo** (`ScaleType = Slice` / 9-Slice) con **remates laterales en punta de lanza/ala rúnica** que sobresalen suavemente del borde.
-   - **Divisiones rúnicas tácticas (`25% / 50% / 75%`):** 3 muescas verticales grabadas en oro oscuro sobre la barra (inspiración directa *Elemental Grounds*) que dan personalidad forjada **y** lectura instantánea de porcentaje de vida en medio del combate.
-   - **Sello/Cresta Elemental viva (izquierda de las barras):** Un pequeño **medallón octogonal/astrolábico** anclado al costado izquierdo de las barras que muestra el símbolo de tu elemento activo (y vibra/brilla cuando tu Ultimate o Maestría está cargada, principio diegético de *Hollow Knight*/*Hades*).
-   - **Profundidad interior real:** Sombra interna (*inset shadow*) alrededor del líquido, gradiente lumínico vivo, barra fantasma blanca al recibir golpe, pulso carmesí suave bajo `25% HP` y lectura clara **`HP / MaxHP`** (`720 / 720`, no solo `%`).
+1. **Barras Reliquia (`Relic Health & Mana Bars` — Evolución Propia, sin copiar 1:1 a *Elemental Grounds*):**
+   - **Romper el rectángulo con silueta esbelta:** Carcasa esculpida en Blender (`relic_bar_frame_9slice.png`, `1024×256`, `ScaleType = Slice`) con **interior 100% hueco y limpio** (cero divisiones horneadas dentro del `SliceCenter`, para que nunca se estiren al cambiar de ancho entre HP/MP o resoluciones) y remates laterales compactos (`<= 14%` del ancho total por lado) en obsidiana forjada, oro antiguo y gema cian.
+   - **Divisiones rúnicas tácticas separadas (`25% / 50% / 75%`):** Exportadas como micro-asset independiente (`relic_bar_divider_tick.png`, `32×128`) que Luau posiciona en `UDim2.fromScale(0.25 / 0.50 / 0.75, 0.5)` con grosor constante en cualquier pantalla.
+   - **Medallón Astrolábico Esculpido (anclado a la izquierda de las barras):** Asset propio de Blender (`relic_crest_medallion.png`, `256×256` RGBA con hueco central) que fusiona la barra de Vida y Maná en una sola pieza asimétrica irreconocible como clon, sosteniendo el glifo del elemento activo y pulsando cuando la Ultimate está cargada.
+   - **Profundidad interior y tipografía de juego (jamás Segoe UI / Georgia web):** Sombra interna (*inset shadow*), gradiente lumínico vivo, barra fantasma blanca al recibir golpe, pulso carmesí suave bajo `25% HP` y lectura clara **`HP / MaxHP`** con `Enum.Font` / `FontFace` de Roblox calibrados en `UITheme.luau`.
 2. **Hotbar de 5 Hechizos + Slot Rápido de Movilidad (`Dash`):**
-   - Ranuras cuadradas con **marco tallado en obsidiana + esquina en rombo dorado** (overlay 9-Slice transparente) que se tiñe dinámicamente con el elemento del hechizo equipado.
-   - **Insignia de tecla en medallón circular/rombo** rompiendo ligeramente la esquina superior izquierda (`ClipsDescendants = false`), icono pintado a mano estilo *Hades* dentro, nombre breve en la base y **micro-ranura lateral de `Mana-Step (Q)`** + leyenda sutil abajo a la derecha (`Q DASH · F PARRY`).
+   - Ranuras cuadradas con **marco tallado en obsidiana + esquina en rombo dorado** (`relic_slot_frame.png`, `512×512` 9-Slice) que se tiñe dinámicamente con el elemento del hechizo equipado.
+   - **Insignia de tecla en medallón circular/rombo** rompiendo ligeramente la esquina superior izquierda (`ClipsDescendants = false`), icono pintado a mano estilo *Hades* dentro (jamás polígonos planos), nombre breve en la base y **micro-ranura lateral de `Mana-Step (Q)`** + leyenda sutil abajo a la derecha (`Q DASH · F PARRY`).
    - **Dock lateral limpio (izquierda):** máximo 3 iconos esculpidos (`GRIMOIRE`, `ALTAR`, `SHOP`) + monedas abajo a la izquierda (`Essences` + `Runes`) siguiendo el silencio visual de *Wukong*.
 3. **Cero saturación y movimiento controlado (`UIAnimator.luau`):**
    - Máximo **1 color de acento elemental activo** por ranura; el resto es Obsidiana + Oro Celestial.
    - Hover `1.04–1.06` (`0.12s`), Press `0.95` (`0.08s`) + 1 SFX de piedra/cristal/oro; `Back` + `BlurEffect <= 12` reservado solo a modales principales.
 
-### 5.3 Pantalla de Carga Arcana (`Arcane Loading Screen` — Inspiración *Voxel Element Arena* en Estilo Propio)
-- **Fondo:** Obsidiana profunda (`#0B0E15`) con polvo de `Essences` ascendiendo suavemente y viñeta radial.
-- **Centro vivo:** **3 anillos concéntricos de círculos mágicos geométricos** (Oro Celestial, Cristal Rúnico y Ámbar Solar — estilo *Mageia Realms* nítido, **NO pixel/voxel**) girando lentamente en direcciones alternas (`+12°/s`, `-18°/s`, `+26°/s`) detrás del logotipo esculpido **`MAGEIA REALMS`**.
-- **Periferia (4 esquinas):** Los **4 sellos base V1** (`Fire`, `Water`, `Wind`, `Lightning`) a baja opacidad (`0.18–0.28`) girando muy despacio para transmitir de inmediato la identidad elemental del juego.
-- **Pie:** Barra de carga esculpida en obsidiana y oro (`0% → 100%`) con subtítulo en inglés (`AWAKENING CONTINENTAL VALLEY...`).
+### 5.3 Pantalla de Carga Arcana Original (`Astrolabe Awakening` — Identidad Propia, NO clon de *Voxel Element Arena*)
+- **Regla anti-clon (Decisión Dueño + Auditoría 023):** Descartamos copiar el esquema "fondo negro plano + círculos en las 4 esquinas + título gigante encima del círculo" de *Voxel Element Arena*.
+- **Fondo atmosférico vivo:** Escena o arte en penumbra del **Valle Continental** (neblina dorada/índigo + silueta lejana de un arco celestial + polvo sutil de `Essences` ascendiendo), con viñeta suave para máxima lectura editorial estilo *Black Myth: Wukong* × *Elden Ring*.
+- **Astrolabio Reactivo al `%` de Carga:** Los anillos esculpidos de Blender (`arcane_loading_ring_outer.png` + `arcane_loading_ring_inner.png`, tintables por `ImageColor3`) giran en contrarrotación **descentrados o como sello editorial de fondo sutil**, y a medida que el progreso cruza `25% → 50% → 75% → 100%`, **encienden secuencialmente los 4 nodos cardinales (`Fire → Water → Wind → Lightning`)**.
+- **Composición limpia (orden editorial):** Logotipo esculpido **`MAGEIA REALMS`** con respiración negativa real (sin apilarlo encima de trazos ruidosos), **un lore-tip táctico de 1 línea** en la esquina inferior izquierda (ej. *"Parry within 0.28s to deflect incoming spells with zero damage."*) y una **barra reliquia delgada** al pie (`AWAKENING CONTINENTAL VALLEY...`).
+- **Doble uso de los anillos de Blender:** Los mismos PNG `#FFFFFF` puros se reutilizan en combate 3D proyectados bajo el mago al lanzar Ultimates y sobre los 3 Pilares de `Chamber of Origins`.
 
 ### 5.4 Cinemática de Bienvenida — `Chamber of Origins` (3 Pilares Elementales para Jugadores Nuevos)
 - **Reemplaza al menú plano inicial:** La primera vez que un jugador entra al juego, una cinemática corta e inmersiva (`~4–5 s`, cámara fluida `TweenService` entrando a un santuario de mármol celestial y oro iluminado por haces de luz desde una cúpula astrolábica) revela **3 Pilares Monumentales** frente al avatar:

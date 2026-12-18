@@ -28,3 +28,7 @@ sourcemap.json
 
 # Obsidian local workspace state (kb/ y .agents/ SÍ se versionan en git)
 .obsidian/
+
+# Blender automatic backup files (mantener solo los .blend fuente)
+*.blend1
+*.blend2

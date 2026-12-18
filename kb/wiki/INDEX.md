@@ -11,7 +11,8 @@
 - [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
 - [[wiki/metodologias-adoptadas]] — Autobrief obligatorio, ODD (Output-Driven Development), TDD, ADRs, BDD-lite, Reference-First y cadena operativa de una tarea.
 - [[wiki/estrategia-crecimiento-roblox]] — Algoritmo RFY (28 días), benchmarks P50/P90/P99 de Roblox, ganchos orgánicos, LiveOps quincenal y monetización sana.
-- [[docs/GDD]] (en `docs/`) — Biblia de Diseño Maestra v0.9 (Arcane Paradise 80/20, Arcane Flow, Esencias + Runas por 4 grados, Maestría y Fusiones bifurcadas).
+- [[docs/GDD]] (en `docs/`) — Biblia de Diseño Maestra v1.1 (Juego 100% inglés, Valle Continental, Arcane Flow, `Essences` + `Tiered Runes`, Maestría no lineal y Fusiones bifurcadas).
+- [[docs/ART_DIRECTION]] (en `docs/`) — Biblia de Dirección de Arte v1.0 (Reference-First: Hollow Knight, Wukong, Shield Hero, SAO, Sekiro, Elden Ring, HxH, Hades; Valle Continental 80/20 Magitec; Ciclo + `Blood Moon`; Siluetas V1 y ForgeGUI Style Lock).
 - [[wiki/errores-conocidos]] — Trampas heredadas de `auto-cotization` y `std agent` + trampas específicas de Roblox Studio, Luau, RemoteEvents, UI Scaling y DataStores.
 
 ## Documentación Oficial de Roblox (`kb/docs/roblox/`)

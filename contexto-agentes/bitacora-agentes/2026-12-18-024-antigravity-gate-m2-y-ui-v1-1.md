@@ -51,3 +51,17 @@
   1. Con el gate local de M2 en verde al 100%, ¿se cierra oficialmente `M2` (`tickets/hacer/ → done/`)?
   2. ¿Se aprueba el Piloto UI v1.1 (`assets_src/exports/preview_hud_mockup.png` + `SliceCenter = Rect.new(142, 84, 882, 172)`) y se lanza el contrato de **M3** (incluyendo **Mesh VFX `Fire` + `Lightning`** en Blender 3.6 LTS)?
 - Revisar antes de seguir: `assets_src/exports/preview_hud_mockup.png`, `relic_bar_frame_9slice.png`, `relic_bar_divider_tick.png`, `relic_crest_medallion.png` y este reporte de gate M2.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Veredicto oficial:** **`APROBADO` (100% en Bloque A — Gate M2 y 100% en Bloque B — Piloto UI v1.1 + limpieza).**
+- **Evidencia auditada directamente por el Arquitecto:**
+  - **Bloque A (M2):** Gate local completo verificado en `024` (`stylua --check src` 0 diffs, `selene src` 0/0/0, `lune` M1 `8/8` + M2 `10/10`, `rojo build` exit 0, Play Solo Studio MCP consola `null` + `MageiaServerReady = true` + 4 remotos creados sin deadlock, `4/4 PASS` + `48/48 OK`). Se mueve oficialmente `tickets/hacer/M2` → `tickets/done/M2-motor-combate-server-authoritative.md` y se emite `kb/output/2026-12-18-cierre-m2-motor-combate.md`.
+  - **Bloque B (Piloto UI v1.1):** Inspeccionados los 4 PNGs en vivo + verificación pixel-por-pixel:
+    - `relic_bar_frame_9slice.png` (`1024×256` RGBA): **`max_alpha == 0`** en el 100% de `SliceCenter = Rect.new(142, 84, 882, 172)`, remates compactos `<= 13.9%` y silueta 19.6% más esbelta.
+    - `relic_bar_divider_tick.png` (`32×128` RGBA) y `relic_crest_medallion.png` (`256×256` RGBA, centro hueco `alpha == 0`): nitidez perfecta sin deformación y firma visual única en el HUD.
+    - `preview_hud_mockup.png` v1.1: salto enorme de identidad — tipografía display arcana limpia (0 Segoe UI/Georgia) y **`Astrolabe Awakening`** 100% original (ya no parece clon de *Voxel Element Arena*).
+    - Limpieza verificada: `0` archivos `*.blend1` y `48` skills limpias en `.agents/skills/`.
+- **Resolución de dudas abiertas de 024:**
+  1. *(Duda 1 — Cierre oficial de M2)* → **Resuelta por: Arquitecto en 024.** **M2 queda CERRADO oficialmente** (`tickets/done/M2-motor-combate-server-authoritative.md`, `PLANNING.md` v2.1).
+  2. *(Duda 2 — Aprobación Piloto UI v1.1 y arranque de M3)* → **Resuelta por: Arquitecto en 024.** **Piloto UI v1.1 APROBADO como estándar maestro de `Mageia Realms`.** Se abre **M3** con contrato ODD/TDD en `docs/specs/m3-vertical-slice.md`, tests ADR-004 (`tests/test_req_m3_slice.py` + `tests/luau/m3_slice.spec.luau`) y bitácora `025`: **OpenCode** toma el 100% de `src/` y **Antigravity Pro + Blender 3.6 LTS** toma el paquete **Mesh VFX `Fire` + `Lightning`** en `assets_src/`.
+

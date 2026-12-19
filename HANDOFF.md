@@ -50,4 +50,4 @@
 4. ⏳ **M3 (`tickets/backlog/M3-vertical-slice-dos-elementos.md`):** Vertical slice jugable con 2 elementos completos (5 hechizos cada uno + 4 fases de VFX/SFX).
 5. ⏳ **M4 (`tickets/backlog/M4-datastore-progreso-tienda.md`):** `PlayerDataService` con session-lock + menú de selección/desbloqueo de elementos.
 6. ⏳ **M5 (`tickets/backlog/M5-identidad-arte-propio-reskin.md`):** Biblia de arte definitiva + reskin completo desde `UITheme.luau` y `ElementVFXProfile.luau` + iconos ForgeGUI con Style Lock.
-7. ⏳ **M6 (`tickets/backlog/M6-qa-multidispositivo-publicacion.md`):** QA en móvil/consola/PC, simulación de latencia 200 ms, optimización de memoria y publicación.
+7. ⏳ **M6 (`tickets/backlog/M6-qa-multidispositivo-publicacion.md`):** QA en móvil/consola/PC, simulación de latencia 200 ms, optimización de memoria y publicación..

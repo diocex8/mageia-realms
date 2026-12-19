@@ -100,10 +100,7 @@ local function onEconomySync(payload: any): ()
 end
 
 local function buildChrome(surface: Frame): ()
-	local pad, divider = Instance.new("UIPadding"), Instance.new("Frame")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
-	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.05, 0), UDim.new(0.05, 0), surface
-	ModalKit.styleSurface(surface, UITheme.DivineGold)
+	local divider = Instance.new("Frame")
 	local title = ModalKit.makeLabel(surface, "Title", 18)
 	title.Size, title.FontFace = UDim2.fromScale(0.82, 0.11), UITheme.FontDisplay
 	title.TextColor3, title.Text = UITheme.DivineGold, "RUNE FORGE & RELIC ALTAR"
@@ -126,13 +123,8 @@ function RuneForgeModal.mount(screenGui: ScreenGui): CanvasGroup
 	if modalGroup then
 		RuneForgeModal.destroy()
 	end
-	local panel, surface = Instance.new("CanvasGroup"), Instance.new("Frame")
-	panel.Name, panel.AnchorPoint, panel.ZIndex = "RuneForgeModal", Vector2.new(0.5, 0.5), 12
-	panel.Position, panel.Size, panel.Visible = UDim2.fromScale(0.5, 0.455), UDim2.fromScale(0.46, 0.48), false
-	panel.BackgroundTransparency, panel.BorderSizePixel, panel.Parent = 1, 0, screenGui
-	ModalKit.constrain(panel, Vector2.new(500, 320), Vector2.new(680, 420))
-	surface.Name, surface.Size, surface.Active = "Surface", UDim2.fromScale(1, 1), true
-	surface.BackgroundColor3, surface.BorderSizePixel, surface.Parent = UITheme.SheenLight, 0, panel
+	local bounds = { Vector2.new(500, 320), Vector2.new(680, 420) }
+	local panel, surface = ModalKit.createShell(screenGui, "RuneForgeModal", UDim2.fromScale(0.46, 0.48), bounds)
 	buildChrome(surface)
 	buildRarityCards(surface)
 	buildPitySection(surface)

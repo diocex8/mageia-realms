@@ -2,6 +2,33 @@
   "name": "MageiaRealms",
   "tree": {
     "$className": "DataModel",
+    "Workspace": {
+      "$className": "Workspace",
+      "$ignoreUnknownInstances": true,
+      "Baseplate": {
+        "$className": "Part",
+        "$properties": {
+          "Anchored": true,
+          "Locked": true,
+          "Size": [512, 16, 512],
+          "CFrame": [0, -8, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Color": [0.16, 0.18, 0.23],
+          "Material": "Slate"
+        }
+      },
+      "SpawnLocation": {
+        "$className": "SpawnLocation",
+        "$properties": {
+          "Anchored": true,
+          "Size": [12, 1, 12],
+          "CFrame": [0, 0.5, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+          "Color": [0.22, 0.26, 0.34],
+          "Material": "SmoothPlastic",
+          "Duration": 0,
+          "Neutral": true
+        }
+      }
+    },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Shared": { "$path": "src/Shared" },

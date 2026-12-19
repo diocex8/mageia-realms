@@ -183,25 +183,26 @@ function ModalKit.addButton(parent: GuiObject, spec: ButtonSpec, cleanups: { () 
 	return button
 end
 
-function ModalKit.createShell(
-	screenGui: ScreenGui,
-	name: string,
-	size: UDim2,
-	bounds: { Vector2 }
-): (CanvasGroup, Frame)
+local function makeBlocker(parent: GuiObject, name: string, zIndex: number, bgTrans: number): TextButton
+	local btn = Instance.new("TextButton")
+	btn.Name, btn.Text, btn.AutoButtonColor = name, "", false
+	btn.Selectable, btn.Active, btn.ZIndex = false, true, zIndex
+	btn.Size, btn.BorderSizePixel = UDim2.fromScale(1, 1), 0
+	btn.BackgroundColor3, btn.BackgroundTransparency, btn.Parent = UITheme.SheenLight, bgTrans, parent
+	return btn
+end
+
+function ModalKit.createShell(screenGui: ScreenGui, name: string, size: UDim2, bounds: { Vector2 }): (CanvasGroup, Frame)
 	local root = Instance.new("CanvasGroup")
 	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 12
 	root.Position, root.Size = UDim2.fromScale(0.5, 0.455), size
 	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
 	ModalKit.constrain(root, bounds[1], bounds[2])
-	local surface = Instance.new("TextButton")
-	surface.Name, surface.Text, surface.AutoButtonColor = "Surface", "", false
-	surface.Selectable, surface.Active, surface.Size = false, true, UDim2.fromScale(1, 1)
-	surface.BackgroundColor3, surface.BorderSizePixel, surface.Parent = UITheme.SheenLight, 0, root
+	makeBlocker(root, "ClickShield", 1, 1)
+	local surface = makeBlocker(root, "Surface", 2, 0)
 	ModalKit.styleSurface(surface, UITheme.DivineGold)
 	local content = Instance.new("Frame")
-	content.Name, content.BackgroundTransparency = "Content", 1
-	content.Size, content.Parent = UDim2.fromScale(1, 1), surface
+	content.Name, content.BackgroundTransparency, content.Size, content.Parent = "Content", 1, UDim2.fromScale(1, 1), surface
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.03, 0), UDim.new(0.03, 0)
 	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.04, 0), UDim.new(0.04, 0), content

@@ -4,6 +4,7 @@ local UITheme = require(game.ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(game.ReplicatedStorage.Shared.UIAnimator)
 local AssetManifest = require(game.ReplicatedStorage.Shared.AssetManifest)
 local SpellDefinitions = require(game.ReplicatedStorage.Shared.SpellDefinitions)
+local RelicSkinDecorator = require(script.Parent.RelicSkinDecorator)
 
 local HotbarSlot = {}
 local cooldownTokens = setmetatable({}, { __mode = "k" })
@@ -166,6 +167,7 @@ function HotbarSlot.new(parent: GuiObject, slotIndex: number, spellId: string): 
 	createContent(surface, palette)
 	createCooldown(surface)
 	HotbarSlot.setSpell(group, spellId)
+	RelicSkinDecorator.applySlotSkin(group)
 	local btn = createBadgeAndButton(group, slotIndex)
 	group.Destroying:Once(UIAnimator.bindInteractiveButton(btn, UITheme.SheenLight, nil, surface))
 	return group

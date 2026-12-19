@@ -1,5 +1,5 @@
 --!strict
--- Bootstrap cliente: monta HUD, VFXController e InputController sobre un ScreenGui limpio.
+-- Bootstrap cliente: monta HUD, VFX, Audio, Input, DojoDebugOverlay e ImpactJuice.
 local Players = game:GetService("Players")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -11,7 +11,9 @@ end
 
 local ScreenScaler = require(player.PlayerScripts.Client.UI.ScreenScaler)
 local HUDView = require(player.PlayerScripts.Client.UI.HUDView)
+local DojoDebugOverlay = require(player.PlayerScripts.Client.UI.DojoDebugOverlay)
 local VFXController = require(player.PlayerScripts.Client.VFXController)
+local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
 local InputController = require(player.PlayerScripts.Client.InputController)
 
 local screenGui = Instance.new("ScreenGui")
@@ -22,5 +24,7 @@ screenGui.Parent = playerGui
 
 ScreenScaler.attach(screenGui)
 local hud = HUDView.mount(screenGui, "Fire")
+DojoDebugOverlay.init(screenGui)
 VFXController.init()
+ImpactJuiceController.init()
 InputController.init(hud)

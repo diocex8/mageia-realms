@@ -2,6 +2,7 @@
 -- Barra líquida divina para Health / Mana: carcasa Obsidiana + Oro, track interno, brillo y barra fantasma.
 local UITheme = require(game.ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(game.ReplicatedStorage.Shared.UIAnimator)
+local RelicSkinDecorator = require(script.Parent.RelicSkinDecorator)
 
 local ResourceBar = {}
 local lastRatios = setmetatable({}, { __mode = "k" })
@@ -163,6 +164,7 @@ function ResourceBar.new(parent: GuiObject, labelText: string, fillColor: Color3
 	createFill(track, "Fill", fillColor, 3)
 	createTitleLabel(surface, labelText)
 	createValueLabel(surface)
+	RelicSkinDecorator.applyBarSkin(group, labelText == "Health")
 	lastRatios[group] = 1
 
 	group.Destroying:Once(function()

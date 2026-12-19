@@ -1,5 +1,5 @@
 --!strict
--- Punto de entrada del servidor: inicializa remotos, combate y Surge Boons (M3).
+-- Punto de entrada del servidor: inicializa remotos, combate, profundidad M4 y Surge Boons.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -11,6 +11,8 @@ ServerScriptService:SetAttribute("MageiaServerReady", true)
 
 local SpellRequestService = require(ServerScriptService.Server.SpellRequestService)
 local CombatService = require(ServerScriptService.Server.CombatService)
+local CombatDepthService = require(ServerScriptService.Server.CombatDepthService)
+local TrainingDummyService = require(ServerScriptService.Server.TrainingDummyService)
 local SurgeBoonService = require(ServerScriptService.Server.SurgeBoonService)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
@@ -29,6 +31,9 @@ local function initializeRemotes(): ()
 		"CombatStateSync",
 		"SurgeBoonOffer",
 		"SurgeBoonSelect",
+		"BasicAttackRequest",
+		"EvasiveRequest",
+		"DummyTelemetrySync",
 	}
 	for _, name in remoteNames do
 		ensureRemote(container, "RemoteEvent", name)
@@ -38,5 +43,7 @@ end
 
 initializeRemotes()
 CombatService.init()
+CombatDepthService.init()
+TrainingDummyService.init()
 SurgeBoonService.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

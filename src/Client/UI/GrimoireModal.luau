@@ -56,33 +56,6 @@ local function refreshElementView(): ()
 	end
 end
 
-local function buildElementSidebar(surface: Frame): ()
-	local rail = Instance.new("Frame")
-	rail.Name, rail.BackgroundTransparency = "ElementRail", 1
-	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
-	for index, element in ELEMENTS do
-		local palette = UITheme.getElementPalette(element)
-		local btn = ModalKit.addButton(rail, {
-			text = string.upper(element),
-			x = 0,
-			y = (index - 1) * 0.143,
-			width = 1,
-			height = 0.126,
-			accent = palette.Primary,
-			onClick = function()
-				selectedElement = element
-				refreshElementView()
-			end,
-		}, buttonCleanups)
-		ModalKit.addDiamond(btn, palette.Primary, UDim2.fromScale(0.11, 0.5), 0.34)
-		local indicator = Instance.new("Frame")
-		indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
-		indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
-		indicator.Visible, indicator.Parent = element == selectedElement, btn
-		tabBars[element] = indicator
-	end
-end
-
 local function selectBranch(branchId: string): ()
 	for id, stroke in branchStrokes do
 		if id == branchId then
@@ -92,6 +65,13 @@ local function selectBranch(branchId: string): ()
 		end
 	end
 	fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
+end
+
+local function onEquipClick(): ()
+	fireRemote("SelectElementRequest", { elementId = selectedElement })
+	if onEquipCallback then
+		onEquipCallback(selectedElement)
+	end
 end
 
 local function buildBranchPanel(surface: Frame): ()
@@ -115,12 +95,7 @@ local function buildBranchPanel(surface: Frame): ()
 		width = 0.88,
 		height = 0.16,
 		accent = UITheme.DivineGold,
-		onClick = function()
-			fireRemote("SelectElementRequest", { elementId = selectedElement })
-			if onEquipCallback then
-				onEquipCallback(selectedElement)
-			end
-		end,
+		onClick = onEquipClick,
 	}, buttonCleanups)
 	local cap = eq:FindFirstChild("Caption")
 	if cap and cap:IsA("TextLabel") then
@@ -130,8 +105,8 @@ end
 
 local function buildChrome(surface: Frame): ()
 	local title = ModalKit.makeLabel(surface, "Title", 20)
-	title.Size, title.FontFace, title.TextColor3 = UDim2.fromScale(0.52, 0.09), UITheme.FontDisplay, UITheme.DivineGold
-	title.Text = "ARCANE GRIMOIRE"
+	title.Size, title.FontFace = UDim2.fromScale(0.52, 0.09), UITheme.FontDisplay
+	title.TextColor3, title.Text = UITheme.DivineGold, "ARCANE GRIMOIRE"
 	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 12)
 	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
 	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
@@ -178,14 +153,13 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	end
 	onEquipCallback = onEquip
 	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
-	local root, surface = ModalKit.createShell(
-		screenGui,
-		"GrimoireModal",
-		UDim2.fromScale(0.72, 0.64),
-		{ Vector2.new(650, 400), Vector2.new(960, 580) }
-	)
+	local bounds = { Vector2.new(650, 400), Vector2.new(960, 580) }
+	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.72, 0.64), bounds)
 	buildChrome(surface)
-	buildElementSidebar(surface)
+	tabBars = GrimoireBodyView.buildSidebar(surface, ELEMENTS, function(elem: string)
+		selectedElement = elem
+		refreshElementView()
+	end, buttonCleanups)
 	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
 	buildBranchPanel(surface)
 	refreshElementView()

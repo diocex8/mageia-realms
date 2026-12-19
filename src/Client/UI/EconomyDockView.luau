@@ -86,7 +86,8 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 	ModalKit.addDiamond(btn, glyph, UDim2.fromScale(0.14, 0.5), 0.22)
 	local caption = ModalKit.makeLabel(btn, "Label", 11)
 	caption.Position, caption.Size = UDim2.fromScale(0.26, 0.16), UDim2.fromScale(0.68, 0.68)
-	caption.FontFace, caption.TextXAlignment, caption.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, labelText
+	caption.FontFace, caption.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
+	caption.Text = labelText
 	if isAccent then
 		caption.TextColor3 = UITheme.DivineGold
 	end

@@ -178,7 +178,7 @@ function ModalKit.addButton(parent: GuiObject, spec: ButtonSpec, cleanups: { () 
 	caption.Position, caption.Size = UDim2.fromScale(0.06, 0.12), UDim2.fromScale(0.88, 0.76)
 	caption.FontFace, caption.Text = UITheme.FontDisplay, spec.text
 	caption.TextColor3, caption.TextXAlignment = spec.accent, Enum.TextXAlignment.Center
-	cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(button, spec.accent, spec.onClick)
+	cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(button, UITheme.SheenLight, spec.onClick)
 	return button
 end
 

@@ -16,6 +16,7 @@ type BindingContext = {
 	scale: UIScale,
 	stroke: UIStroke,
 	baseColor: Color3,
+	baseThickness: number,
 	accentColor: Color3,
 	onClick: (() -> ())?,
 	isHovered: boolean,
@@ -40,7 +41,7 @@ local function ensureStroke(target: GuiObject): UIStroke
 	end
 	local stroke = Instance.new("UIStroke")
 	stroke.Name = "AnimStroke"
-	stroke.Thickness = 1.6
+	stroke.Thickness = 1.5
 	stroke.LineJoinMode = Enum.LineJoinMode.Bevel
 	stroke.Parent = target
 	return stroke
@@ -59,9 +60,11 @@ local function setHoverVisual(context: BindingContext, active: boolean): ()
 	if active then
 		tweenScale(context.scale, 1.04, HOVER_INFO)
 		context.stroke.Color = context.accentColor
+		context.stroke.Thickness = context.baseThickness + 0.8
 	else
 		tweenScale(context.scale, 1, RELEASE_INFO)
 		context.stroke.Color = context.baseColor
+		context.stroke.Thickness = context.baseThickness
 	end
 end
 
@@ -111,6 +114,7 @@ local function createContext(
 		scale = ensureScale(target),
 		stroke = stroke,
 		baseColor = stroke.Color,
+		baseThickness = stroke.Thickness,
 		accentColor = accentColor,
 		onClick = onClick,
 		isHovered = false,
@@ -128,13 +132,11 @@ function UIAnimator.bindInteractiveButton(
 	local context = createContext(button, target, accentColor, onClick)
 	bindPointer(context)
 	bindGamepad(context)
-
 	local function cleanup()
 		for _, connection in context.connections do
 			connection:Disconnect()
 		end
 	end
-
 	target.Destroying:Once(cleanup)
 	return cleanup
 end

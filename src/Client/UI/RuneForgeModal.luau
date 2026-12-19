@@ -105,8 +105,9 @@ local function buildChrome(surface: Frame): ()
 	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.05, 0), UDim.new(0.05, 0), surface
 	ModalKit.styleSurface(surface, UITheme.DivineGold)
 	local title = ModalKit.makeLabel(surface, "Title", 18)
-	title.Size, title.FontFace, title.TextColor3 = UDim2.fromScale(0.82, 0.11), UITheme.FontDisplay, UITheme.DivineGold
-	title.Text, divider.BackgroundColor3 = "RUNE FORGE & RELIC ALTAR", UITheme.DivineGoldDark
+	title.Size, title.FontFace = UDim2.fromScale(0.82, 0.11), UITheme.FontDisplay
+	title.TextColor3, title.Text = UITheme.DivineGold, "RUNE FORGE & RELIC ALTAR"
+	divider.BackgroundColor3 = UITheme.DivineGoldDark
 	divider.Position, divider.Size, divider.BorderSizePixel, divider.Parent =
 		UDim2.fromScale(0, 0.145), UDim2.fromScale(1, 0.005), 0, surface
 	addBtn(surface, { "X", 0.88, 0.005, 0.12, 0.10, 13, UITheme.DivineGold }, function()

@@ -1,5 +1,5 @@
 --!strict
--- Sub-vistas del Arcane Grimoire: Cámara de Maestría + Preview de 5 Hechizos + 3 Tarjetas de Rama.
+-- Sub-vistas del Arcane Grimoire: Sidebar 7 elementos, Cámara Maestría, 5 Hechizos y 3 Ramas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -30,6 +30,48 @@ local function branchAccent(key: string): Color3
 		return UITheme.RunicCrystal
 	end
 	return UITheme.DivineGold
+end
+
+local function decorateTab(btn: TextButton, accent: Color3, isFirst: boolean): Frame
+	local cap = btn:FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		cap.Position, cap.Size = UDim2.fromScale(0.24, 0.12), UDim2.fromScale(0.70, 0.76)
+		cap.TextXAlignment = Enum.TextXAlignment.Left
+	end
+	ModalKit.addDiamond(btn, accent, UDim2.fromScale(0.12, 0.5), 0.34)
+	local indicator = Instance.new("Frame")
+	indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
+	indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
+	indicator.Visible, indicator.Parent = isFirst, btn
+	return indicator
+end
+
+function GrimoireBodyView.buildSidebar(
+	surface: Frame,
+	elements: { string },
+	onPick: (string) -> (),
+	cleanups: { () -> () }
+): { [string]: Frame }
+	local tabBars: { [string]: Frame } = {}
+	local rail = Instance.new("Frame")
+	rail.Name, rail.BackgroundTransparency = "ElementRail", 1
+	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
+	for index, element in elements do
+		local palette = UITheme.getElementPalette(element)
+		local btn = ModalKit.addButton(rail, {
+			text = string.upper(element),
+			x = 0,
+			y = (index - 1) * 0.143,
+			width = 1,
+			height = 0.126,
+			accent = palette.Primary,
+			onClick = function()
+				onPick(element)
+			end,
+		}, cleanups)
+		tabBars[element] = decorateTab(btn, palette.Primary, index == 1)
+	end
+	return tabBars
 end
 
 local function buildCrestBox(col: Frame): (TextLabel, TextLabel, Frame)
@@ -95,7 +137,7 @@ function GrimoireBodyView.buildBranchCard(
 	stat.TextXAlignment, stat.Text = Enum.TextXAlignment.Center, branch.Stat
 	local fill = ModalKit.makeBar(card, UDim2.fromScale(0.12, 0.82), UDim2.fromScale(0.76, 0.07), accent)
 	fill.Size = UDim2.fromScale(branch.Fill, 1)
-	local cleanup = UIAnimator.bindInteractiveButton(card, accent, function()
+	local cleanup = UIAnimator.bindInteractiveButton(card, UITheme.SheenLight, function()
 		onSelect(branch.Id)
 	end)
 	return card:FindFirstChildOfClass("UIStroke"), cleanup

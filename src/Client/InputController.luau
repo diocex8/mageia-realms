@@ -1,5 +1,5 @@
 --!strict
--- Entrada cliente con ContextActionService (1..5, Q ManaStep, F Guard) y predicción local.
+-- Entrada cliente con ContextActionService (1..5, Q ManaStep, F Guard) + clicks en Hotbar.
 local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,22 +12,14 @@ local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
 local HUDView = require(script.Parent.UI.HUDView)
 local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
-
 local InputController = {}
 
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
-
-local hudHandle: any = nil
-local castRemote: RemoteEvent? = nil
+local hudHandle: any, castRemote: RemoteEvent? = nil, nil
 local connections: { RBXScriptConnection } = {}
-local currentMana = 100
-local maxMana = 100
-local cooldownEnds: { [string]: number } = {}
-local activeStatuses: { [string]: any } = {}
-local manaStepReadyAt = 0
-local castCounter = 0
-local initialized = false
+local cooldownEnds: { [string]: number }, activeStatuses: { [string]: any } = {}, {}
+local currentMana, maxMana, manaStepReadyAt, castCounter, initialized = 100, 100, 0, 0, false
 
 local function getSpellIdForSlot(slotIndex: number): string?
 	local element = "Fire"
@@ -45,12 +37,11 @@ end
 local function getOriginAndAim(): (Vector3, Vector3)
 	local player = Players.LocalPlayer
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local origin = Vector3.zero
+	local origin, aim = Vector3.zero, Vector3.new(0, 0, -1)
 	if root and root:IsA("BasePart") then
 		origin = root.Position
 	end
 	local camera = Workspace.CurrentCamera
-	local aim = Vector3.new(0, 0, -1)
 	if camera and camera.CFrame.LookVector.Magnitude > 1e-4 then
 		aim = camera.CFrame.LookVector.Unit
 	end
@@ -146,43 +137,47 @@ local function onStateSync(snapshot: any): ()
 	end
 end
 
-local function bindSlotAction(slotIndex: number, keyCode: Enum.KeyCode): ()
-	ContextActionService:BindAction(ACTION_SPELLS[slotIndex], function(_, state)
+local function bindPress(actionName: string, callback: () -> (), keyA: Enum.KeyCode, keyB: Enum.KeyCode?): ()
+	local function handler(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 		if state == Enum.UserInputState.Begin then
-			tryCastSlot(slotIndex)
+			callback()
 		end
 		return Enum.ContextActionResult.Pass
-	end, true, keyCode)
+	end
+	if keyB then
+		ContextActionService:BindAction(actionName, handler, true, keyA, keyB)
+	else
+		ContextActionService:BindAction(actionName, handler, true, keyA)
+	end
+end
+
+local function bindHotbarClicks(): ()
+	if not hudHandle or typeof(hudHandle.Slots) ~= "table" then
+		return
+	end
+	for index = 1, 5 do
+		local slot = hudHandle.Slots[index]
+		local btn = slot and slot:FindFirstChild("Button")
+		if btn and btn:IsA("GuiButton") then
+			connections[#connections + 1] = btn.Activated:Connect(function()
+				tryCastSlot(index)
+			end)
+		end
+	end
 end
 
 local function bindActionControls(): ()
 	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
 	for index = 1, 5 do
-		bindSlotAction(index, keys[index])
+		bindPress(ACTION_SPELLS[index], function()
+			tryCastSlot(index)
+		end, keys[index], nil)
 	end
-	ContextActionService:BindAction(ACTION_MANA_STEP, function(_, state)
-		if state == Enum.UserInputState.Begin then
-			tryManaStep()
-		end
-		return Enum.ContextActionResult.Pass
-	end, true, Enum.KeyCode.Q, Enum.KeyCode.ButtonL2)
-	ContextActionService:BindAction(ACTION_GUARD, function(_, state)
-		if state == Enum.UserInputState.Begin then
-			tryCastSlot(4)
-		end
-		return Enum.ContextActionResult.Pass
-	end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
-	if hudHandle and typeof(hudHandle.Slots) == "table" then
-		for index = 1, 5 do
-			local slot = hudHandle.Slots[index]
-			local btn = slot and slot:FindFirstChild("Button")
-			if btn and btn:IsA("GuiButton") then
-				connections[#connections + 1] = btn.Activated:Connect(function()
-					tryCastSlot(index)
-				end)
-			end
-		end
-	end
+	bindPress(ACTION_MANA_STEP, tryManaStep, Enum.KeyCode.Q, Enum.KeyCode.ButtonL2)
+	bindPress(ACTION_GUARD, function()
+		tryCastSlot(4)
+	end, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
+	bindHotbarClicks()
 end
 
 function InputController.init(hudController: any): ()

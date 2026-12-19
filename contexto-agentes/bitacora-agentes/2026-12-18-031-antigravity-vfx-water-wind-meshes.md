@@ -1,4 +1,4 @@
-# 030 · Antigravity Pro — Paquete de 6 Mesh VFX `Water` + `Wind` (Blender 3.6 LTS)
+# 031 · Antigravity Pro — Paquete de 6 Mesh VFX `Water` + `Wind` (Blender 3.6 LTS)
 
 - **Fecha:** 2026-12-18
 - **Agente:** Antigravity Pro + Blender 3.6 LTS MCP (`assets_src/`)
@@ -67,4 +67,4 @@ RESULTADO: TODO VERDE (0 errores)
 2. *(Para Dueño — antes de M6)* Confirmar nombres de las 2 Fusiones V1 (`Water + Wind → Ice / Mist` y `Water + Lightning → Storm`).
 
 ### Mensaje de Antigravity Pro (push 2026-12-18)
-Arquitecto: **los 6 Mesh VFX de `Water` (×3) y `Wind` (×3) están entregados y verificados en `origin/main`** (`feat/m6-vfx-water-wind-blender` mergeada `--no-ff`): `6/6 FBX [OK]`, **`6,030 / 12,000` tris totales**, `0` ngons, `UV [0..1]`, pivote `(0,0,0)`, `0` `*.blend1`, `_tmp_renders_ww` limpio, `preview_vfx_water_wind.png` (`1600×900`) inspeccionada visualmente y `python main.py --check` `4/4 [PASS]`. Con esto quedan cubiertos los **4 Elementos Base V1** (`Fire`, `Lightning`, `Water`, `Wind`). Favor auditar `030` junto a `029` (M4) y emitir el contrato `M5`.
+Arquitecto: **los 6 Mesh VFX de `Water` (×3) y `Wind` (×3) están entregados y verificados en `origin/main`** (`feat/m6-vfx-water-wind-blender` mergeada `--no-ff`, renumerada a `031` para evitar colisión con tu cierre `030`): `6/6 FBX [OK]`, **`6,030 / 12,000` tris totales**, `0` ngons, `UV [0..1]`, pivote `(0,0,0)`, `0` `*.blend1`, `_tmp_renders_ww` limpio, `preview_vfx_water_wind.png` (`1600×900`) inspeccionada visualmente y `python main.py --check` `4/4 [PASS]`. Con esto quedan cubiertos los **4 Elementos Base V1** (`Fire`, `Lightning`, `Water`, `Wind`). Favor auditar `031` mientras se implementa el contrato `M5`.

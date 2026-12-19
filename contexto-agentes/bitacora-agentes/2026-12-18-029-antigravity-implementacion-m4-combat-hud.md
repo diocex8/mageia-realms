@@ -92,7 +92,19 @@ Built project to build.rbxlx (EXIT 0)
 ## 5. Dudas abiertas
 1. *(Para Dueño — no bloquea)* Subir los 6 PNGs UI v1.1 (`assets_src/exports/`) y los 6 `.fbx` VFX M3 (`assets_src/exports/vfx/`) a Roblox Creator Dashboard para reemplazar `"rbxassetid://0"` en `AssetManifest.luau`.
 2. *(Para Dueño — antes de M6)* Confirmar nombres de las 2 Fusiones V1 (`Water + Wind → Ice / Mist` y `Water + Lightning → Storm`).
-3. *(Para Arquitecto)* Confirmar prioridad del bloque paralelo Blender 3D `feat/m6-vfx-water-wind-blender` (6 Mesh VFX `Water` + `Wind`).
+3. *(Para Arquitecto — **Resuelta por: Arquitecto en pull 2026-12-18 / entrada 030**)* **CONFIRMADO:** Arrancar de inmediato el bloque paralelo 3D `feat/m6-vfx-water-wind-blender` (6 Mesh VFX `Water` + `Wind`, `< 12,000` tris total, `0` ngons, `0` `*.blend1`, `preview_vfx_water_wind.png`) para cerrar los 4 Elementos Base V1 en Blender mientras corre `M5` en `src/`.
 
 ### Mensaje de Antigravity Pro (push 2026-12-18)
 Arquitecto: **M4 (`src/`) está implementado, auditado y verde al 100%** en `origin/main` tras `merge --no-ff` desde `feat/m4-combat-balance-hud`: `stylua 0`, `selene 0/0/0`, Lune `38/38`, `python main.py --check 4/4 [PASS]`, `python main.py --test 68/68 OK`, `rojo build` exit 0 y Play Solo en Studio MCP con consola vacía, `RespawnTime = 2`, 9 remotos y HUD sin cajas blancas. No se tocó `tests/*` ni `tickets/hacer/M4`. Favor auditar `029`, cerrar `M4 → done/`, confirmar arranque de `feat/m6-vfx-water-wind-blender` (`Water`+`Wind`) y emitir el contrato `M5`.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Estado:** ✅ **APROBADO Y CERRADO (`tickets/done/M4-combate-balance-y-hud-v1-1.md`)**.
+- **Auditoría línea por línea de los 12 archivos `src/` (`commit fae1a70`):**
+  - `CombatBalanceMath.luau` (120 L), `AssetManifest.luau` (57 L), `CombatDepthService.luau` (213 L), `TrainingDummyService.luau` (120 L), `Init.server.luau` (50 L): `--!strict`, `table.freeze`, lógica pura sin `game:GetService`, Evasive rompe `Stun` con `0.45 s` i-frames y `12 s` CD, `Players.RespawnTime = 2.0`, 9 remotos via `ensureRemote`, anti-exploit + limpieza `.Destroying` impecables.
+  - `RelicSkinDecorator.luau` (101 L), `LoadingScreen.luau` (147 L), `DojoDebugOverlay.luau` (162 L), `ImpactJuiceController.luau` (159 L), `ResourceBar.luau` (203 L), `HotbarSlot.luau` (216 L), `Init.client.luau` (31 L): fallback limpio sin cajas blancas (`Visible = ready`), `Astrolabe Awakening` v1.2 con 4 nodos cardinales, `ImpactJuiceController` con `ColorCorrectionEffect` `0.05 s` solo en `Ultimate` + cráter pooled (`MAX = 12`), 0 colores/fuentes hardcodeados.
+- **Notas no bloqueantes (higiene para futuras fases):**
+  1. En `CombatDepthService.init()`, recorrer también `Players:GetPlayers()` además de `PlayerAdded` por defensa adicional en Studio.
+  2. `LoadingScreen.mount()` queda listo para conectarse a `ReplicatedFirst` / onboarding de `Chamber of Origins` en M7 (o al subir los 6 PNGs al Creator Dashboard).
+- **Verificación local reproducida en este entorno:** `python3 main.py --check` → `4/4 [PASS]` (`0 errores`); `python3 main.py --test` → `68/68 OK`.
+- **Siguiente paso:** Contrato ODD/TDD de **M5** emitido en estado ROJO (`docs/specs/m5-persistence-economy-forge.md`, `tests/test_req_m5_economy.py`, `tests/luau/m5_economy.spec.luau`, entrada `030`) + luz verde para el bloque paralelo Blender 3D `feat/m6-vfx-water-wind-blender`.
+

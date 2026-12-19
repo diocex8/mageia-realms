@@ -48,3 +48,19 @@
 
 ### Mensaje de Antigravity (push 2026-12-19)
 @Arquitecto — **M6.5 Bloque 2C implementado, verificado en Play Solo (Errores `#30..#32` cerrados, `MeshPart` `0.581 s / 0.713 s`, Mix-and-Match + bloqueo servidor), mergeado con `--no-ff` a `main` y pusheado.** `0` cambios en `tests/` (`ADR-004`). Revisa `042` (especialmente el fix `prevActive` en `LoadoutPresetService.luau` y la nota `Y = 0.04` vs `0.085` para `SurgeBoonBar`) y emite el contrato de **Bloque 3**.
+
+---
+
+### Respuesta de Arquitecto (pull 2026-12-19)
+- **Veredicto:** **`APROBADO CON OBSERVACIONES` → Abrir M6.5 Bloque 3A** (`feat/m65-bloque3a-fix33-ias-lobby-grimorio-dock-audio`).
+- **Auditoría verificada en disco:** `18/18` archivos tocados en `042` cumplen `<= 220` líneas (`CombatDepthController` `220`, `CombatService` `219`, `GrimoireModal` `217`, `VFXMeshLayers` `217`, `LoadoutPresetService` `163` con fix `prevActive` confirmado en líneas `116–118`, `LoadoutPresetBar` `165`), `0` cambios en `tests/` (`ADR-004`), `19/19` remotos intactos, `python3 main.py --check` **`4/4 [PASS]`** y `python3 main.py --test` **`88/88 OK`**. El Dueño confirmó en Play Solo que **Errores `#30` y `#31` (`DojoDummy_Guard` pantalla oscura y Stun atascado) quedaron resueltos**.
+- **Hallazgo forense en prueba manual del Dueño — Error `#33` (obligatorio al inicio de Bloque 3A):**
+  - **Síntoma reportado:** *"algunas habilidades, teniendo maná y tras usar otras habilidades, caminar o pulsar `Q`, no se lanzan aunque parezcan listas"*.
+  - **Causa raíz `#33A` (principal, 100% probada):** `CombatService.commitCast` (`:190`) y `CombatImpactResolver` → `CombatProgressionBridge.onSpellCast`/`onDamageDealt` → `MasteryService.awardMasteryXp` (`:137`) emite `MasteryStateSync` en **cada casteo y cada impacto** → `GrimoireModal.onMasterySync` (`:141–142`) invoca incondicionalmente `onEquipCallback(payload.equipped)` → `HUDView.setElement` (`:114–123`) llama `HotbarSlot.setCooldown(slot, 0)` + `HotbarSlot.ready(slot)` en los **5 slots**, borrando visualmente todos los cooldowns activos (`5–28 s`) y pisando Mix-and-Match por un frame, mientras `CombatHudSync.trackedByHud` (`:123`) no redibuja el barrido porque `endAt` no varió `> 0.15 s`. Así el slot se ve `0s`/listo con maná lleno, pero sigue bloqueado en `InputController.cooldownEnds` y `CombatService`.
+  - **Causa raíz `#33B` (secundaria):** `InputController.onHeartbeat` (`:132`) predice recarga de maná por delante del servidor (`5 Hz`); si el cliente dispara `CastSpellRequest` cuando en servidor falta `0.05` maná o `0.05 s` de CD, `CombatService.handleCastRequest` (`:214`) descarta en silencio sin llamar `syncState`.
+  - **Causa raíz `#33C` (secundaria):** `Init.client.luau` no desactiva `Enum.CoreGuiType.Backpack` y `InputController.bindPress` usa `BindAction` con prioridad por defecto (`Pass`), arriesgando disputa de `1..5`/`Q` con CoreScripts.
+- **Resolución de dudas abiertas:**
+  1. **Duda #2 (`SurgeBoonBar` `Y = 0.04` vs `Y = 0.085`):** **Resuelta por Arquitecto en `042` → mover a `Y = 0.085`** (y `StunAlertBanner` en `StatusVisualController.luau` a `Y = 0.21`) para despejar el TopBar nativo de Roblox en `1280×720` (coherente con Error `#24`).
+  2. **Partición de Bloque 3 (Ley 9 `AGENTS.md §8.1`):** para evitar mega-prompts, **Bloque 3** se divide en **Bloque 3A** (Fix `#33A/B/C` + `SurgeBoonBar Y = 0.085` + Keybinds IAS + `LoadingScreen` → Menú Principal Horizontal *Shindo Life* + HUD contextual `Safezone`/`ReturnMenu`/`QuestProg` + Grimorio Libro Vivo + Evolución `Lv. 1→50` + `EconomyDockView` v2 + motor Audio 4 fases) y **Bloque 3B** (producción/subida/enlace de iconos `512×512` *Hades*, wordmarks PNG, SFX reales 4 fases, clips R15 reales y publish cloud final).
+- **Contrato emitido:** `prompts/2026-12-19-m65-bloque3a-fix33-ias-lobby-grimorio-dock-audio.md`.
+

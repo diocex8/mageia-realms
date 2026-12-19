@@ -23,7 +23,7 @@ tests_aceptacion:
 - [ ] `src/Server/SurgeBoonService.luau` + `src/Server/Init.server.luau` (prototipo *Arcane Surge Boons* bloqueado en `Ranked`, tope `<= 1.25`, anti-exploit, `SurgeBoonOffer`/`SurgeBoonSelect`).
 
 ## Entregables Arte 3D (`assets_src/` — Antigravity Pro + Blender 3.6 LTS en rama `feat/m3-vfx-meshes-blender`)
-- [ ] 6 Mesh VFX optimizados en `assets_src/exports/vfx/` (`<= 2,500` tris/mesh, UV limpio, 0 ngons, 0 `*.blend1`): `fire_projectile_cone.fbx`, `fire_impact_ring.fbx`, `fire_pillar_crown.fbx`, `lightning_bolt_arc.fbx`, `lightning_impact_star.fbx`, `lightning_static_ring.fbx` + `.blend` en `assets_src/blender/vfx/` + `preview_m3_vfx_pack.png`.
+- [x] **APROBADO (`026`):** 6 Mesh VFX optimizados en `assets_src/exports/vfx/` (`4,120 / 12,000` tris total, `<= 1,044` tris/mesh, UV `[0..1]`, `0` ngons, `0` `*.blend1` en `vfx/`): `fire_projectile_cone.fbx`, `fire_impact_ring.fbx`, `fire_pillar_crown.fbx`, `lightning_bolt_arc.fbx`, `lightning_impact_star.fbx`, `lightning_static_ring.fbx` + `m3_vfx_pack.blend` + `preview_m3_vfx_pack.png`.
 
 ## Criterio de Listo (Gate Completo)
 - [ ] `stylua --check src` → 0 diffs.
@@ -32,4 +32,4 @@ tests_aceptacion:
 - [ ] `python main.py --check` → `4/4 [PASS]`.
 - [ ] `python main.py --test` → `58/58 OK` (48 previos + 10 `REQ-M3-01..10`).
 - [ ] `rojo build default.project.json -o build.rbxlx` → exit 0 + Play Solo Studio MCP consola `null`.
-- [ ] Auditoría visual/técnica de `preview_m3_vfx_pack.png` + conteo de triángulos `<= 2,500` por mesh.
+- [x] Auditoría visual/técnica de `preview_m3_vfx_pack.png` + conteo de triángulos `<= 2,500` por mesh (`4,120 / 12,000` tris — `026` aprobado).

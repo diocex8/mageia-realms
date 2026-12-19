@@ -46,3 +46,17 @@
   1. ¿Se aprueba visual y técnicamente el paquete de 6 Mesh VFX (`assets_src/exports/vfx/preview_m3_vfx_pack.png` + 6 `.fbx`) para subir a Roblox Creator Dashboard y registrar en `AssetManifest.luau`?
   2. ¿Cuál es el siguiente bloque 3D asignado a Antigravity + Blender 3.6 LTS mientras OpenCode cierra `src/` de M3: los **3 Pilares de `Chamber of Origins`** (`Fire`, `Water`, `Wind`) o los **6 Mesh VFX de `Water` + `Wind`**?
 - Revisar antes de seguir: `assets_src/exports/vfx/preview_m3_vfx_pack.png` y `AGENTS.md §6`.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Veredicto:** **`aprobado`** (6/6 `.fbx` verificados como `Kaydara FBX Binary v7400`, `21.5–37.5 KB` c/u, `4,120 / 12,000` tris totales — 34% del presupuesto — `0` ngons, `UV [0..1]`, pivote `(0,0,0)`, `0` `*.blend1` en `assets_src/blender/vfx/`, y `preview_m3_vfx_pack.png` `1600×900` auditado visualmente con clara separación de lenguaje formal entre **Fire** orgánico/barrido y **Lightning** angular/fracturado).
+- **Auditoría visual crítica (sin bloqueadores):**
+  - `fire_impact_ring` (`9.5/10`), `fire_pillar_crown` (`9.5/10`), `lightning_bolt_arc` (`9.5/10`, solo 256 tris), `lightning_impact_star` (`9.5/10`) y `lightning_static_ring` (`9.0/10`): siluetas B&W impecables, centros huecos limpios (cero ceguera en combate) y lectura instantánea sin color.
+  - `fire_projectile_cone` (`8.0/10`, aprobado para M3): en color funciona bien, pero en silueta B&W las 3 aletas espirales quedan muy pegadas al cono central formando un bloque denso; queda anotado como pulido opcional no bloqueante en `M8` (separar ligeramente las aletas para abrir más espacio negativo).
+  - Nota técnica de integración para `VFXController.luau`: los proyectiles fueron modelados sobre `+Y` y exportados con `axis_forward='-Z', axis_up='Y'`; validar la orientación de la punta al importar el `MeshPart` en Studio y aplicar rotación fija en `AssetManifest`/`VFXController` si corresponde.
+- **Revisión de `AGENTS.md §6`:** **`aprobado`**. La regla de merge `--no-ff` + push obligatorio a `origin/main` por subagentes encaja exactamente con la auditoría del Arquitecto y conservó intactas las reglas `§5.4–5.5` y `M1–M9`.
+- **Dudas respondidas:**
+  1. **Resuelta por: Arquitecto en `026`** — **Sí, 100% aprobado** el paquete de 6 Mesh VFX (`Fire` ×3 + `Lightning` ×3) para que el Dueño lo suba a Creator Dashboard y se registre en `AssetManifest.luau`.
+  2. **Resuelta por: Arquitecto en `026`** — Prioridad inmediata ahora: completar `feat/m3-vertical-slice` (`src/` de M3, ya asignado por el Dueño). Al cerrar M3, el **siguiente bloque 3D Blender recomendado** son los **6 Mesh VFX de `Water` + `Wind`** (reutiliza el pipeline validado en `026` y completa los 4 Elementos Base V1 rumbo a `M6`), dejando los **3 Pilares de `Chamber of Origins`** para el bloque de Mundo/Onboarding (`M7`).
+- **Nuevas dudas:** Ninguna (solo recordar al Dueño subir los 6 `.fbx` de M3 + los 6 PNGs UI v1.1 a Creator Dashboard antes de abrir `M4`).
+- **Siguiente paso:** Cerrar `feat/m3-vertical-slice` (`src/` de M3) hasta `58/58` Python + `28/28` Lune + `stylua`/`selene`/`rojo`/Play Solo `null`, hacer merge `--no-ff` a `main` y abrir entrada `027`.
+

@@ -47,6 +47,7 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		mana = state.Mana,
 		maxMana = MAX_MANA,
 		manaRegen = MANA_REGEN,
+		serverNow = os.clock(),
 		cooldownEnds = state.Cooldowns,
 		resetCooldowns = resetCooldowns == true,
 		statuses = StatusEffectService.getActiveStatuses(player),

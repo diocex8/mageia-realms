@@ -41,18 +41,54 @@ function CombatHudSync.updateMana(hudHandle: any, ratio: number): ()
 	end
 end
 
+type TrackedCooldown = { spellId: string, endAt: number }
+local trackedByHud = setmetatable({}, { __mode = "k" })
+
+function CombatHudSync.resolveCooldowns(rawEnds: { [string]: number }, serverNow: any): { [string]: number }
+	local localNow = os.clock()
+	local hasClock = typeof(serverNow) == "number" and serverNow == serverNow
+	local resolved: { [string]: number } = {}
+	for spellId, rawEnd in rawEnds do
+		if typeof(spellId) == "string" and typeof(rawEnd) == "number" and rawEnd == rawEnd then
+			local remaining = hasClock and (rawEnd - serverNow) or (rawEnd - localNow)
+			if remaining > 0 then
+				resolved[spellId] = localNow + remaining
+			end
+		end
+	end
+	return resolved
+end
+
+local function getTrackedSlots(hudHandle: any): { [number]: TrackedCooldown }
+	local slots = trackedByHud[hudHandle]
+	if not slots then
+		slots = {}
+		trackedByHud[hudHandle] = slots
+	end
+	return slots
+end
+
 function CombatHudSync.syncCooldowns(hudHandle: any, cooldownEnds: { [string]: number }, resetAll: boolean): ()
 	if not hudHandle then
 		return
 	end
-	local now = os.clock()
+	local now, tracked = os.clock(), getTrackedSlots(hudHandle)
 	for slotIndex = 1, 5 do
 		local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
-		local remaining = (spellId and cooldownEnds[spellId] or 0) - now
-		if remaining > 0 then
-			HUDView.triggerCooldown(hudHandle, slotIndex, remaining)
-		elseif resetAll then
-			HUDView.triggerCooldown(hudHandle, slotIndex, 0)
+		local endAt = (spellId and cooldownEnds[spellId]) or 0
+		local remaining = endAt - now
+		local prev = tracked[slotIndex]
+		if remaining > 0.05 and spellId then
+			local changed = not prev or prev.spellId ~= spellId or math.abs(prev.endAt - endAt) > 0.15
+			if changed then
+				local def = SpellDefinitions[spellId]
+				local total = def and def.Cooldown or remaining
+				tracked[slotIndex] = { spellId = spellId, endAt = endAt }
+				HUDView.triggerCooldown(hudHandle, slotIndex, remaining, total)
+			end
+		elseif resetAll or prev ~= nil then
+			tracked[slotIndex] = nil
+			HUDView.triggerCooldown(hudHandle, slotIndex, 0, 0)
 		end
 	end
 end

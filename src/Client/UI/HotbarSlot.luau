@@ -14,40 +14,32 @@ type ElementPalette = { Primary: Color3, SecondaryGlow: Color3, DarkShade: Color
 local function styleNode(node: GuiObject, radius: number?, strokeColor: Color3?): UIStroke?
 	if radius then
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(radius, 0)
-		corner.Parent = node
+		corner.CornerRadius, corner.Parent = UDim.new(radius, 0), node
 	end
-	if strokeColor then
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = UITheme.StrokeThickness
-		stroke.Color = strokeColor
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = node
-		return stroke
+	if not strokeColor then
+		return nil
 	end
-	return nil
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness, stroke.Color = UITheme.StrokeThickness, strokeColor
+	stroke.ApplyStrokeMode, stroke.Parent = Enum.ApplyStrokeMode.Border, node
+	return stroke
 end
 
 local function addGradient(parent: Instance, name: string, rotation: number, colors: ColorSequence): ()
 	local grad = Instance.new("UIGradient")
-	grad.Name = name
-	grad.Rotation = rotation
-	grad.Color = colors
-	grad.Parent = parent
+	grad.Name, grad.Rotation, grad.Color, grad.Parent = name, rotation, colors, parent
 end
 
 local function makeBox(parent: GuiObject, name: string, size: UDim2, pos: UDim2): Frame
 	local frame = Instance.new("Frame")
-	frame.Name, frame.BorderSizePixel, frame.Size, frame.Position = name, 0, size, pos
-	frame.Parent = parent
+	frame.Name, frame.BorderSizePixel, frame.Size, frame.Position, frame.Parent = name, 0, size, pos, parent
 	return frame
 end
 
 local function makeLabel(parent: GuiObject, name: string, size: UDim2, pos: UDim2): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name, label.BorderSizePixel, label.Size, label.Position = name, 0, size, pos
-	label.BackgroundTransparency, label.TextScaled = 1, true
-	label.Parent = parent
+	label.BackgroundTransparency, label.TextScaled, label.Parent = 1, true, parent
 	return label
 end
 
@@ -56,8 +48,7 @@ local function createSurface(parent: GuiObject, palette: ElementPalette): Frame
 	shadow.BackgroundColor3, shadow.BackgroundTransparency, shadow.ZIndex = UITheme.ShadowTint, 0.45, 0
 	styleNode(shadow, UITheme.SlotCornerRadius, nil)
 	local surface = makeBox(parent, "Surface", UDim2.fromScale(0.86, 0.8), UDim2.fromScale(0.5, 0.54))
-	surface.AnchorPoint = Vector2.new(0.5, 0.5)
-	surface.BackgroundColor3, surface.ZIndex = UITheme.SheenLight, 1
+	surface.AnchorPoint, surface.BackgroundColor3, surface.ZIndex = Vector2.new(0.5, 0.5), UITheme.SheenLight, 1
 	local stroke = styleNode(surface, UITheme.SlotCornerRadius, UITheme.TextMuted)
 	addGradient(surface, "SurfaceGradient", 135, ColorSequence.new(UITheme.SurfaceElevated, palette.DarkShade))
 	if stroke then
@@ -75,15 +66,13 @@ local function createContent(surface: Frame, palette: ElementPalette): ()
 	styleNode(accent, 0.5, nil)
 	local icon = Instance.new("ImageLabel")
 	icon.Name, icon.Size, icon.Position = "Icon", UDim2.fromScale(0.74, 0.74), UDim2.fromScale(0.13, 0.1)
-	icon.BackgroundTransparency, icon.ZIndex = 1, 3
-	icon.Parent = surface
+	icon.BackgroundTransparency, icon.ZIndex, icon.Parent = 1, 3, surface
 	local nameLabel = makeLabel(surface, "SpellName", UDim2.fromScale(0.84, 0.54), UDim2.fromScale(0.08, 0.2))
 	nameLabel.TextWrapped, nameLabel.FontFace, nameLabel.ZIndex = true, UITheme.FontLabel, 3
 	nameLabel.TextColor3, nameLabel.TextStrokeColor3 = UITheme.TextPrimary, UITheme.BackgroundDeep
 	nameLabel.TextStrokeTransparency = 0.5
 	local textCap = Instance.new("UITextSizeConstraint")
-	textCap.MaxTextSize = UITheme.FontSizeLabel
-	textCap.Parent = nameLabel
+	textCap.MaxTextSize, textCap.Parent = UITheme.FontSizeLabel, nameLabel
 end
 
 local function createBadgeAndButton(group: CanvasGroup, slotIndex: number): TextButton
@@ -93,9 +82,8 @@ local function createBadgeAndButton(group: CanvasGroup, slotIndex: number): Text
 	badge.TextColor3, badge.ZIndex = UITheme.DivineGold, 6
 	styleNode(badge, UITheme.BadgeCornerRadius, UITheme.DivineGold)
 	local button = Instance.new("TextButton")
-	button.Name, button.Size = "Button", UDim2.fromScale(1, 1)
-	button.BackgroundTransparency, button.Text, button.ZIndex = 1, "", 5
-	button.Parent = group
+	button.Name, button.Size, button.BackgroundTransparency = "Button", UDim2.fromScale(1, 1), 1
+	button.Text, button.ZIndex, button.Parent = "", 5, group
 	return button
 end
 
@@ -127,8 +115,7 @@ local function applyPalette(surface: Instance, palette: ElementPalette): ()
 end
 
 function HotbarSlot.setSpell(group: CanvasGroup, spellId: string): ()
-	local def = SpellDefinitions[spellId]
-	local surface = group:FindFirstChild("Surface")
+	local def, surface = SpellDefinitions[spellId], group:FindFirstChild("Surface")
 	if not def or not surface then
 		return
 	end
@@ -136,15 +123,11 @@ function HotbarSlot.setSpell(group: CanvasGroup, spellId: string): ()
 	local hasIcon = iconId ~= "rbxassetid://0"
 	local icon = surface:FindFirstChild("Icon")
 	if icon and icon:IsA("ImageLabel") then
-		icon.Image = ""
-		if hasIcon then
-			icon.Image = iconId
-		end
+		icon.Image = hasIcon and iconId or ""
 	end
 	local nameLabel = surface:FindFirstChild("SpellName")
 	if nameLabel and nameLabel:IsA("TextLabel") then
-		nameLabel.Text = def.Name
-		nameLabel.Visible = not hasIcon
+		nameLabel.Text, nameLabel.Visible = def.Name, not hasIcon
 	end
 	applyPalette(surface, UITheme.getElementPalette(def.Element))
 end
@@ -154,15 +137,11 @@ function HotbarSlot.new(parent: GuiObject, slotIndex: number, spellId: string): 
 	local group = Instance.new("CanvasGroup")
 	group.Name = "Slot" .. tostring(slotIndex)
 	group.BackgroundTransparency = 1
-	group.Size = UDim2.fromScale(0.184, 0.96)
-	group.ClipsDescendants = false
-	group.Parent = parent
+	group.Size, group.ClipsDescendants, group.Parent = UDim2.fromScale(0.184, 0.96), false, parent
 	local ratio = Instance.new("UIAspectRatioConstraint")
-	ratio.AspectRatio = 1
-	ratio.Parent = group
+	ratio.AspectRatio, ratio.Parent = 1, group
 	local bounds = Instance.new("UISizeConstraint")
-	bounds.MinSize, bounds.MaxSize = Vector2.new(64, 64), Vector2.new(94, 94)
-	bounds.Parent = group
+	bounds.MinSize, bounds.MaxSize, bounds.Parent = Vector2.new(64, 64), Vector2.new(94, 94), group
 	local surface = createSurface(group, palette)
 	createContent(surface, palette)
 	createCooldown(surface)
@@ -173,28 +152,47 @@ function HotbarSlot.new(parent: GuiObject, slotIndex: number, spellId: string): 
 	return group
 end
 
-function HotbarSlot.setCooldown(group: CanvasGroup, remaining: number): ()
-	local overlay = group:FindFirstChild("Cooldown", true)
+local function setCooldownVisual(group: CanvasGroup, label: Instance?, text: string, dimmed: boolean): ()
+	local nameLabel = group:FindFirstChild("SpellName", true)
+	if nameLabel and nameLabel:IsA("TextLabel") then
+		nameLabel.TextTransparency = dimmed and 0.8 or 0
+	end
+	if label and label:IsA("TextLabel") then
+		label.Text = text
+	end
+end
+
+local function runCountdown(group: CanvasGroup, label: Instance?, token: number, endAt: number): ()
+	task.spawn(function()
+		while cooldownTokens[group] == token do
+			local left = endAt - os.clock()
+			if left <= 0.02 then
+				break
+			end
+			setCooldownVisual(group, label, string.format("%.1fs", left), true)
+			task.wait(0.05)
+		end
+		if cooldownTokens[group] == token then
+			setCooldownVisual(group, label, "", false)
+		end
+	end)
+end
+
+function HotbarSlot.setCooldown(group: CanvasGroup, remaining: number, totalDuration: number?): ()
+	local overlay, label = group:FindFirstChild("Cooldown", true), group:FindFirstChild("CooldownText", true)
 	if not overlay or not overlay:IsA("GuiObject") then
 		return
 	end
-	UIAnimator.animateCooldownSweep(overlay, remaining)
-	local label = group:FindFirstChild("CooldownText", true)
 	local token = (cooldownTokens[group] or 0) + 1
 	cooldownTokens[group] = token
-	local left = remaining
-	task.spawn(function()
-		while left > 0 and cooldownTokens[group] == token do
-			if label and label:IsA("TextLabel") then
-				label.Text = string.format("%.1fs", left)
-			end
-			task.wait(0.1)
-			left -= 0.1
-		end
-		if cooldownTokens[group] == token and label and label:IsA("TextLabel") then
-			label.Text = ""
-		end
-	end)
+	if remaining <= 0 or remaining ~= remaining then
+		UIAnimator.animateCooldownSweep(overlay, 0)
+		setCooldownVisual(group, label, "", false)
+		return
+	end
+	local ratio = (totalDuration and totalDuration > 0) and math.clamp(remaining / totalDuration, 0, 1) or 1
+	UIAnimator.animateCooldownSweep(overlay, remaining, ratio)
+	runCountdown(group, label, token, os.clock() + remaining)
 end
 
 local function animateSurface(group: CanvasGroup, runner: (GuiObject) -> ()): ()

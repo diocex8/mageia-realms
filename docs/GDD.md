@@ -45,12 +45,15 @@
 
 ## 3. Economía Dual (100% Inglés In-Game): `Essences` y `Tiered Runes`
 
-### 3.1 Experiencia Inicial: Pantalla de Carga Arcana + `Chamber of Origins` (3 Pilares — Anti-Bounce Rate `< 30 s`)
+### 3.1 Experiencia Inicial: Pantalla de Carga → Menú Principal Horizontal (*Shindo Life*) + `Chamber of Origins`
 1. **Pantalla de Carga Arcana Original (`Astrolabe Awakening` — Anti-Clon):** Mientras cargan los assets, el jugador ve una silueta atmosférica del Valle Continental en penumbra con un astrolabio de anillos Blender giratorios que **encienden los 4 nodos cardinales (`Fire → Water → Wind → Lightning`) al cruzar `25/50/75/100%`**, el logotipo **`MAGEIA REALMS`** con respiración editorial, un lore-tip táctico de 1 línea y la barra reliquia esculpida (`docs/ART_DIRECTION.md §5.3`).
-2. **Cinemática de Despertar (`Chamber of Origins` — solo primera vez, validada en servidor):**
+2. **Menú Principal / Lobby con Scroll Horizontal (tipo *Shindo Life* — `IDEA-131`):**
+   - Al completar la carga, el jugador entra a un **Menú Principal interactivo con desplazamiento horizontal** donde navega limpiamente entre **`PLAY / ARENA`**, **`GRIMOIRE`** (con **animación de Libro Vivo** única por elemento, evolución visual de nivel `Lv. 1 → 50` y futuro concepto de **Estrellas / Sellos** por forma y color inspirado en *Black Clover*, 100% original), **`FUSION ALTAR`** y **`RUNE FORGE / SHOP`**.
+   - **Regla Lobby vs. PvP:** Al entrar a la Arena/PvP desaparecen los menús invasivos de tienda/altar para priorizar el combate limpio; el jugador tiene un **botón compacto de `QUESTS`** directamente en la UI in-game (misiones diarias/semanales y racha) y un botón controlado para regresar al Menú Principal **únicamente cuando está en SafeZone o fuera de combate**.
+3. **Cinemática de Despertar (`Chamber of Origins` — solo primera vez, validada en servidor):**
    - Reemplaza al típico menú plano de inicio: una cámara cinematográfica corta (`~4–5 s`) entra a un santuario antiguo con **3 Pilares Monumentales** frente al avatar: **`FIRE`**, **`WATER`** y **`WIND`**, cada uno coronado por un **círculo mágico 3D giratorio**.
-   - El jugador selecciona su pilar, ve un resumen mínimo de su estilo y pulsa **`AWAKEN`** para despertar su primer elemento con un estallido de `Essences`, entrar directo al **Arcane Dojo**, romper un **Cristal de Práctica** con recompensa instantánea y contar con protección **anti-spawnkill opcional hasta Lv. 5**.
-3. **Pack Inicial otorgado al despertar:**
+   - El jugador selecciona su pilar, ve un resumen mínimo de su estilo y pulsa **`AWAKEN`** para despertar su primer elemento (disparando su primera **animación de Grimorio Vivo** y un estallido de `Essences`), entrar directo al **Arcane Dojo**, romper un **Cristal de Práctica** con recompensa instantánea y contar con protección **anti-spawnkill opcional hasta Lv. 5**.
+4. **Pack Inicial otorgado al despertar:**
    - **1 Starter Element elegido en los 3 Pilares** (`Fire`, `Water` o `Wind`, equivalente al coste inicial de `100 Basic Runes`, que además quedan disponibles si el Dueño quiere otorgar un bono adicional o reflejar la entrega en el altar).
    - **`100 Essences`** → desbloquea sus **primeros 2 spells** al instante y prueba combate en `< 30 s`.
 

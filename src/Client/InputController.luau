@@ -89,7 +89,7 @@ local function onStateSync(snapshot: any): ()
 		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
 	end
 	if typeof(snapshot.cooldownEnds) == "table" then
-		cooldownEnds = snapshot.cooldownEnds
+		cooldownEnds = CombatHudSync.resolveCooldowns(snapshot.cooldownEnds, snapshot.serverNow)
 		local resetAll = snapshot.resetCooldowns == true
 		if resetAll then
 			manaStepReadyAt = 0

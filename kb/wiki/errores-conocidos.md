@@ -79,6 +79,9 @@ validado: 2026-12-06
 28. **Combate y regeneración de Vida/Maná activos en estado muerto (hallazgo Play Solo M6, 2026-12-18):**
     - **Qué pasó:** `InputController` no verificaba `Humanoid.Health > 0` ni `HumanoidStateType.Dead` (ni `ModalKit.isOpen()`), permitiendo disparar `Windup`/SFX estando muerto; además `CombatService.regenMana`, `InputController.onHeartbeat` y `Init.client.luau` seguían regenerando Maná/Vida durante el tiempo de muerte antes del respawn.
     - **Regla anti-repetición:** Antes de implementar cualquier mecánica de combate o recurso, definir la matriz de estados `Vivo / Muerto / Modal abierto / Respawn`: estando muerto se bloquea todo input de combate, se congela Maná en servidor+cliente (apagando `RegenEdge`), se bloquea Vida en `0%` y solo `CharacterAdded` reinicia ambos a `100%` y limpia cooldowns.
+29. **Barrido negro de cooldown reiniciándose a 100% cada `0.20 s` por los ticks de recarga de maná (hallazgo Play Solo M6, 2026-12-18):**
+    - **Qué pasó:** `CombatService.regenMana` emitía `CombatStateSync` a `5 Hz` con toda la tabla `cooldownEnds`; `CombatHudSync.syncCooldowns` volvía a llamar `HUDView.triggerCooldown` en cada tick, y `UIAnimator.animateCooldownSweep` reseteaba `mask.Size = UDim2.fromScale(1, 1)` cada `0.20 s` haciendo saltar el bloque negro arriba y abajo (sobre todo en CDs cortos). Además, `SpellName` se superponía con el texto `0.2s` y los timestamps `os.clock()` del servidor se comparaban directo contra el `os.clock()` del cliente.
+    - **Regla anti-repetición:** El servidor incluye `serverNow = os.clock()` para convertir cooldowns al reloj local; `CombatHudSync` deduplica por `(slotIndex, spellId, endAt)` y solo dispara `triggerCooldown` cuando inicia un cooldown nuevo o cambia de hechizo; `UIAnimator.animateCooldownSweep` acepta `startRatio` y limpia `Size = (1, 0)` si `seconds <= 0`; `HotbarSlot` atenúa `SpellName` mientras el texto de CD está activo.
 
 ## Relacionadas
 - [[wiki/INDEX]]

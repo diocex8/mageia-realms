@@ -104,6 +104,7 @@ end
 function HUDView.setElement(view: HUDViewHandle, elementId: string): ()
 	view.Element = elementId
 	for index, slot in view.Slots do
+		HotbarSlot.setCooldown(slot, 0)
 		HotbarSlot.setSpell(slot, spellIdFor(elementId, index))
 		HotbarSlot.ready(slot)
 	end
@@ -117,10 +118,10 @@ function HUDView.updateMana(view: HUDViewHandle, ratio: number): ()
 	ResourceBar.update(view.Mana, ratio, UITheme.ManaFill)
 end
 
-function HUDView.triggerCooldown(view: HUDViewHandle, slotIndex: number, remaining: number): ()
+function HUDView.triggerCooldown(view: HUDViewHandle, slotIndex: number, remaining: number, totalDuration: number?): ()
 	local slot = view.Slots[slotIndex]
 	if slot then
-		HotbarSlot.setCooldown(slot, remaining)
+		HotbarSlot.setCooldown(slot, remaining, totalDuration)
 	end
 end
 

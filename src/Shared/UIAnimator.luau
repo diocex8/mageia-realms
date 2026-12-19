@@ -118,18 +118,26 @@ function UIAnimator.bindInteractiveButton(
 	return cleanup
 end
 
-function UIAnimator.animateCooldownSweep(mask: GuiObject, seconds: number): ()
+function UIAnimator.animateCooldownSweep(mask: GuiObject, seconds: number, startRatio: number?): ()
 	local previous = activeSweeps[mask]
 	if previous then
+		activeSweeps[mask] = nil
 		previous:Cancel()
 	end
-	mask.Size = UDim2.fromScale(1, 1)
+	if seconds <= 0 or seconds ~= seconds then
+		mask.Size = UDim2.fromScale(1, 0)
+		return
+	end
+	local ratio = math.clamp(startRatio or 1, 0, 1)
+	mask.Size = UDim2.fromScale(1, ratio)
 	local sweep = TweenService:Create(mask, TweenInfo.new(seconds, Enum.EasingStyle.Linear), {
 		Size = UDim2.fromScale(1, 0),
 	})
 	activeSweeps[mask] = sweep
 	sweep.Completed:Once(function()
-		activeSweeps[mask] = nil
+		if activeSweeps[mask] == sweep then
+			activeSweeps[mask] = nil
+		end
 	end)
 	sweep:Play()
 end

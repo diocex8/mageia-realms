@@ -130,3 +130,14 @@ La regla anterior pedía "hover 1.06 + rotación 2° + brillo". Se **refina** a 
 | **6. `UIStroke.LineJoinMode = Bevel` + `9-Slice` + `CanvasGroup` Error `#19`** | `LineJoinMode = Enum.LineJoinMode.Bevel` en bordes metálicos; `9-Slice` con interior transparente; `CanvasGroup` siempre con `BackgroundTransparency = 1` + `Frame("Surface")` interior para degradados; `openModal` anima `GroupTransparency` + `UIScale (0.94 → 1.0)`. | `UIGradient` oscuro directo bajo `CanvasGroup` (caja negra/blanca) o apertura seca sin escala. |
 | **7. Jerarquía Editorial y Cero Jerga Interna** | Agrupar por zonas con `UIPadding`, cero huecos negros vacíos, 1 CTA principal dominante (`EQUIP`, `FUSE ELEMENT`) y textos 100% dirigidos al jugador en inglés. | Mostrar frases técnicas del GDD al jugador (ej. *"HARD TIER CEILING · NO COMBINATORIAL EXPLOSION"*) o dejar media ventana vacía. |
 
+---
+
+## 10. Reglas Anti-Plantilla v2 — Auditoría Visual del Dueño (2026-12-18)
+
+| Área Auditada | Defecto Detectado en M6 | Regla Definitiva (`M6.5`–`M8`) |
+|---|---|---|
+| **Flujo Lobby vs. PvP** | Botones de `Grimoire`/`Altar`/`Shop` flotando sobre la arena en pleno combate. | **Menú Principal / Lobby con Scroll Horizontal (tipo *Shindo Life*)** al cargar el juego (`PLAY`, `GRIMOIRE`, `ALTAR`, `FORGE/SHOP`). En partida solo queda HUD de combate + **botón compacto de `QUESTS`** en la UI + botón para regresar al Menú únicamente fuera de combate / en SafeZone. |
+| **Iconografía (Cero `◆`)** | Rombos planos en elementos, ramas (`Offensive/Tactical/Kinetic`), rarezas (`Common..Mythic`), hechizos sin logo y monedas `B/I/M/A`. | 100% iconos personalizados (`512×512 PNG` Style Lock): **7 Logos Elementales**, **35 Iconos de Hechizos**, **3 Emblemas de Rama**, **4 Crestas de Rareza** y **5 Logos de Economía** (`Essences` + 4 Runas). |
+| **Tipografía de Títulos** | Fuente sans estándar en `ARCANE GRIMOIRE` / `FUSION ALTAR` con look de plantilla genérica. | **Tipografía arcana dibujada / wordmarks PNG** para encabezados mayores + fuente serif/display arcana coherente en `UITheme.luau`. |
+| **Espaciado y Densidad** | Lista de 7 elementos pegada entre sí; `B 100` chocando contra `◆I 0` en el Economy Dock; abreviaturas poco intuitivas. | `UIListLayout.Padding` generoso (`>= 8–10 px` / `0.025–0.035 Scale`), `UIPadding` interno en cada fila, contadores de economía separados con su icono propio, tooltip descriptivo y pulso luminoso al cambiar valor. |
+| **Grimorio y Sensación de Poder** | Panel estático sin animación de libro ni diferencia visual entre `Lv. 1` y `Lv. 50`. | **Animación de Libro Vivo** al abrir/desbloquear elemento (animación distinta por elemento + futura capa de **Estrellas/Sellos** por forma y color) + **5 rangos visuales de nivel** (`Initiate` → `Celestial`) que escalan marco, brillo y cresta. |

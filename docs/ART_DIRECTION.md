@@ -133,6 +133,22 @@ Para evitar **tanto** el *AI slop* genérico **como** los rectángulos demasiado
 - **Interacción inmediata (`< 30 s` al primer combate):** Al apuntar/elegir un pilar, la cámara se acerca suavemente, el círculo mágico se expande con un acorde elemental, muestra una tarjeta mínima con su identidad y 2 hechizos iniciales, y al pulsar **`AWAKEN`** se dispara una explosión controlada de `Essences` que transporta al jugador al **Arcane Dojo** ya con su Starter Element desbloqueado y sus **`100 Essences`** listas.
 - *(Nota técnica `ADR-001`: la cámara y la escena de la `Chamber of Origins` se modelan en Blender + Studio MCP; el controlador de cámara/elección y el guardado en `ProfileStore` viven en `src/` con validación server-authoritative para que solo se reclame 1 vez.)*
 
+### 5.5 Refactorización de UI/Lobby (Auditoría Visual del Dueño — 2026-12-18)
+Para erradicar por completo la sensación de "plantilla plana" detectada en las pruebas de `M6`, la UI evoluciona bajo **5 pilares obligatorios**:
+1. **Menú Principal / Lobby con Scroll Horizontal (tipo *Shindo Life* — `IDEA-131`):**
+   - Al terminar `LoadingScreen` (`Astrolabe Awakening`), el jugador aterriza en un **Menú Principal / Lobby** con desplazamiento horizontal suave entre secciones dedicadas: **`PLAY / ARENA`** ↔ **`GRIMOIRE`** ↔ **`FUSION ALTAR`** ↔ **`RUNE FORGE / SHOP`**.
+   - **Separación estricta Lobby vs. PvP:** durante una pelea PvP en arena **no** flotan menús invasivos de tienda/altar; el HUD de combate se mantiene despejado con un **botón compacto de `QUESTS`** (para ver/reclamar misiones diarias/semanales y racha sin volver al menú) y un acceso controlado para regresar al Menú Principal solo fuera de combate o en SafeZone.
+2. **Grimorio con Animación de Libro Vivo (Inspiración *Black Clover*, Identidad Propia — `IDEA-132`):**
+   - Abrir el Grimorio o desbloquear un elemento despliega un **libro arcano animado** (tapas con relieve metálico, páginas flotantes y animación elemental distinta por cada uno de los 7 elementos: brasas, oleaje, ráfagas, rayos, escarcha, bruma, tempestad).
+   - **Expansión futura (concepto propio de rango/estrellas):** en vez de copiar tréboles, el libro podrá exhibir **Estrellas / Sellos Constelación** diferenciados por **forma geométrica y color** que reflejan rango/rareza y potencian el aura de la portada.
+3. **Tipografía Arcana Dibujada + Cero Rombos de Plantilla (`IDEA-134`):**
+   - Los títulos mayores (`ARCANE GRIMOIRE`, `FUSION ALTAR`, `RUNE FORGE`) pasan de fuente sans genérica a **tipografía arcana dibujada / wordmarks PNG transparentes** combinados con serif/display arcano en `UITheme.luau`.
+   - **Prohibido usar rombos planos (`◆`) como iconos finales:** se producen iconos personalizados para los **7 Elementos**, **35 Hechizos**, **3 Ramas (`Offensive`, `Tactical`, `Kinetic`)**, **4 Rarezas (`Common`, `Rare`, `Epic`, `Mythic`)** y **5 Monedas (`Essences` + `4 Runes`)**.
+4. **Progresión Visual de Nivel/Maestría (`Lv. 1 → 50` — `IDEA-133`):**
+   - El panel de nivel cambia de ornamentación, marco, emblema y luminiscencia en 5 umbrales (**`Lv. 1–10` Initiate**, **`Lv. 11–24` Adept**, **`Lv. 25–39` Archmage**, **`Lv. 40–49` Sovereign**, **`Lv. 50` Celestial**) para transmitir crecimiento real de poder.
+5. **Respiración Visual y Barra de Economía Intuitiva (`IDEA-135`):**
+   - La lista de elementos del Grimorio, las tarjetas de ramas y `EconomyDockView` adoptan `UIPadding` y separaciones claras (cero elementos pegados entre sí como `B 100` contra `I 0`), sustituyendo abreviaturas `B/I/M/A` por **logos esculpidos de `Essences` y las 4 Runas** con tooltips claros y brillo reactivo al ganar/gastar.
+
 ---
 
 ## 6. Gramática de VFX (`Anime Estilizado + Geométrico Rúnico`) y Siluetas Maestras

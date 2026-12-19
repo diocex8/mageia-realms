@@ -641,100 +641,98 @@ def add_2d_crescent(bm, cx, cy, r_outer, r_inner, offset, rot_angle, segments=48
 
 
 # ---------------------------------------------------------------------------
-# ASSET 1: Relic Bar Frame 9-Slice (1024 x 256, ortho_scale = 10.24)
-# Interior cutout: X in [-3.60, +3.60] (720 px), Y in [-0.52, +0.52] (104 px)
-# Divider notches at 25% (-1.80), 50% (0.00), 75% (+1.80)
+# ASSET 1 (v1.1): Relic Bar Frame 9-Slice (1024 x 256, ortho_scale = 10.24)
+# Interior cutout: X in [-3.86, +3.86] (772 px), Y in [-0.46, +0.46] (92 px)
+# ZERO baked divider notches (ticks exported separately as relic_bar_divider_tick.png)
+# Compact finials <= 14% per side (x in [18..140] and [884..1006])
+# Recommended SliceCenter: Rect.new(142, 84, 882, 172)
 # ---------------------------------------------------------------------------
 def build_relic_bar_frame():
     scene = reset_scene()
+    bpy.context.preferences.filepaths.save_version = 0
     setup_metal_render_and_world(scene)
     setup_ortho_camera(scene, 1024, 256, 10.24)
     setup_studio_lights(scene, scale_factor=1.0)
     mats = build_metal_materials()
     col = ensure_collection("RelicBarFrame")
 
-    # 1. Obsidian Main Rails (straight uniform region X in [-3.54, +3.54] for clean 9-slice)
+    # 1. Sleeker Forged Obsidian Main Rails (straight uniform region X in [-3.92, +3.92])
     bm_obs = bmesh.new()
     top_profile = [
-        (0.55, 0.00),
-        (0.86, 0.00),
-        (0.86, 0.14),
-        (0.80, 0.22),
-        (0.73, 0.22),
-        (0.70, 0.18),  # crisp recessed Art-Deco channel
-        (0.67, 0.18),
-        (0.64, 0.22),
-        (0.60, 0.22),
-        (0.55, 0.15),
+        (0.47, 0.00),
+        (0.71, 0.00),
+        (0.71, 0.13),
+        (0.66, 0.21),
+        (0.605, 0.21),
+        (0.585, 0.17),  # recessed Art-Deco channel
+        (0.565, 0.17),
+        (0.545, 0.21),
+        (0.51, 0.21),
+        (0.47, 0.14),
     ]
-    bot_profile = [( -y, z ) for (y, z) in reversed(top_profile)]
-    add_profile_extrude_x(bm_obs, -3.68, 3.68, top_profile)
-    add_profile_extrude_x(bm_obs, -3.68, 3.68, bot_profile)
+    bot_profile = [(-y, z) for (y, z) in reversed(top_profile)]
+    add_profile_extrude_x(bm_obs, -3.92, 3.92, top_profile)
+    add_profile_extrude_x(bm_obs, -3.92, 3.92, bot_profile)
 
-    # Side sculpted obsidian shoulder plates framing the cutout ends (mirror X & Y)
+    # Compact sculpted shoulder guards framing cutout ends (|X| in [3.74..4.40], |Y| <= 0.82)
     shoulder_upper = [
-        (3.48, 0.48),
-        (3.70, 0.48),
-        (4.12, 0.72),
-        (4.32, 0.90),
-        (3.98, 1.04),
-        (3.60, 0.98),
-        (3.38, 0.86),
+        (3.74, 0.44),
+        (3.98, 0.44),
+        (4.30, 0.62),
+        (4.42, 0.74),
+        (4.16, 0.83),
+        (3.86, 0.79),
+        (3.72, 0.70),
     ]
-    add_beveled_polygon_prism(bm_obs, shoulder_upper, -0.02, 0.24, bevel_inset=0.055, bevel_height=0.08, mirror_x=True, mirror_y=True)
+    add_beveled_polygon_prism(bm_obs, shoulder_upper, -0.02, 0.23, bevel_inset=0.045, bevel_height=0.07, mirror_x=True, mirror_y=True)
 
-    # Central sculpted side collar / housing behind the gem & spearhead base
+    # Compact side collar housing behind the gem & spearhead base (|X| in [3.86..4.44])
     collar_plate = [
-        (3.56, -0.58),
-        (4.18, -0.58),
-        (4.42, -0.32),
-        (4.42, 0.32),
-        (4.18, 0.58),
-        (3.56, 0.58),
+        (3.86, -0.46),
+        (4.34, -0.46),
+        (4.50, -0.24),
+        (4.50, 0.24),
+        (4.34, 0.46),
+        (3.86, 0.46),
     ]
-    add_beveled_polygon_prism(bm_obs, collar_plate, -0.02, 0.22, bevel_inset=0.06, bevel_height=0.085, mirror_x=True, mirror_y=False)
+    add_beveled_polygon_prism(bm_obs, collar_plate, -0.02, 0.21, bevel_inset=0.05, bevel_height=0.075, mirror_x=True, mirror_y=False)
 
-    # Forged Spearhead / Runic Wing Finial extending to X = ±4.94 (18px safe margin)
+    # Compact Spearhead Finial extending cleanly to X = ±4.94 (18px safe margin, <=13.7% per side)
     spear_base = [
-        (4.16, -0.36),
+        (4.32, -0.28),
         (4.94, 0.00),
-        (4.16, 0.36),
-        (3.98, 0.00),
+        (4.32, 0.28),
+        (4.18, 0.00),
     ]
-    spear_ridge = [
-        (4.10, 0.00),
-        (4.90, 0.00),
-    ]
-    add_ridged_poly_plate(bm_obs, spear_base, spear_ridge, -0.02, 0.25, mirror_x=True, mirror_y=False)
+    spear_ridge = [(4.28, 0.00), (4.90, 0.00)]
+    add_ridged_poly_plate(bm_obs, spear_base, spear_ridge, -0.02, 0.24, mirror_x=True, mirror_y=False)
 
-    # Secondary swept upper/lower rune blades flanking the spearhead (seated into collar)
+    # Swept subtle upper/lower rune blades flanking the spearhead
     wing_blade = [
-        (3.82, 0.28),
-        (4.46, 0.34),
-        (4.72, 0.62),
-        (4.22, 0.56),
+        (4.10, 0.22),
+        (4.56, 0.26),
+        (4.74, 0.48),
+        (4.36, 0.44),
     ]
-    add_beveled_polygon_prism(bm_obs, wing_blade, -0.03, 0.16, bevel_inset=0.035, bevel_height=0.055, mirror_x=True, mirror_y=True)
+    add_beveled_polygon_prism(bm_obs, wing_blade, -0.03, 0.15, bevel_inset=0.03, bevel_height=0.045, mirror_x=True, mirror_y=True)
 
     create_mesh_object("Bar_Obsidian_Body", bm_obs, mats['obsidian'], col)
 
-    # 2. Deep Obsidian Inset Bevel around the transparent cutout [-3.60, 3.60] x [-0.52, 0.52]
+    # 2. Deep Obsidian Inset Bevel around transparent cutout [-3.86, 3.86] x [-0.46, 0.46]
     bm_deep = bmesh.new()
-    # Top and bottom inner sloped lips
-    top_inset = [(0.52, -0.06), (0.60, -0.06), (0.60, 0.15), (0.52, 0.08)]
+    top_inset = [(0.46, -0.05), (0.52, -0.05), (0.52, 0.14), (0.46, 0.07)]
     bot_inset = [(-y, z) for (y, z) in reversed(top_inset)]
-    add_profile_extrude_x(bm_deep, -3.60, 3.60, top_inset)
-    add_profile_extrude_x(bm_deep, -3.60, 3.60, bot_inset)
-    # Left and right inner vertical end bevels (exact at X = ±3.60)
+    add_profile_extrude_x(bm_deep, -3.86, 3.86, top_inset)
+    add_profile_extrude_x(bm_deep, -3.86, 3.86, bot_inset)
     for sx in (-1.0, 1.0):
-        xi = sx * 3.60
-        xo = sx * 3.70
-        v_in_b_bot = bm_deep.verts.new((xi, -0.52, -0.06))
-        v_in_b_top = bm_deep.verts.new((xi, -0.52, 0.09))
-        v_in_t_bot = bm_deep.verts.new((xi, 0.52, -0.06))
-        v_in_t_top = bm_deep.verts.new((xi, 0.52, 0.09))
-        v_ou_b_top = bm_deep.verts.new((xo, -0.60, 0.18))
-        v_ou_t_top = bm_deep.verts.new((xo, 0.60, 0.18))
+        xi = sx * 3.86
+        xo = sx * 3.94
+        v_in_b_bot = bm_deep.verts.new((xi, -0.46, -0.05))
+        v_in_b_top = bm_deep.verts.new((xi, -0.46, 0.08))
+        v_in_t_bot = bm_deep.verts.new((xi, 0.46, -0.05))
+        v_in_t_top = bm_deep.verts.new((xi, 0.46, 0.08))
+        v_ou_b_top = bm_deep.verts.new((xo, -0.52, 0.16))
+        v_ou_t_top = bm_deep.verts.new((xo, 0.52, 0.16))
         if sx > 0:
             bm_deep.faces.new([v_in_b_top, v_in_t_top, v_ou_t_top, v_ou_b_top])
             bm_deep.faces.new([v_in_b_bot, v_in_t_bot, v_in_t_top, v_in_b_top])
@@ -743,126 +741,282 @@ def build_relic_bar_frame():
             bm_deep.faces.new([v_in_t_bot, v_in_b_bot, v_in_b_top, v_in_t_top])
     create_mesh_object("Bar_Obsidian_Inset", bm_deep, mats['obsidian_deep'], col)
 
-    # 3. Celestial Divine Gold Filigree & Sculpted Finial Trim
+    # 3. Celestial Divine Gold Filigree & Sculpted Compact Finial Trim
     bm_gold = bmesh.new()
-    # Outer crown filigree rails (clean straight stretch across X in [-3.46, +3.46])
-    gold_outer_top = [(0.815, 0.16), (0.885, 0.16), (0.875, 0.255), (0.83, 0.265)]
-    gold_inner_top = [(0.545, 0.13), (0.605, 0.13), (0.595, 0.24), (0.555, 0.235)]
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, gold_outer_top)
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, gold_inner_top)
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, [(-y, z) for (y, z) in reversed(gold_outer_top)])
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, [(-y, z) for (y, z) in reversed(gold_inner_top)])
+    gold_outer_top = [(0.675, 0.15), (0.735, 0.15), (0.725, 0.24), (0.69, 0.248)]
+    gold_inner_top = [(0.468, 0.12), (0.518, 0.12), (0.51, 0.225), (0.476, 0.22)]
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, gold_outer_top)
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, gold_inner_top)
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, [(-y, z) for (y, z) in reversed(gold_outer_top)])
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, [(-y, z) for (y, z) in reversed(gold_inner_top)])
 
-    # Ultra-fine center thread inside recessed obsidian groove
-    thread_top = [(0.678, 0.175), (0.695, 0.175), (0.691, 0.205), (0.682, 0.205)]
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, thread_top)
-    add_profile_extrude_x(bm_gold, -3.64, 3.64, [(-y, z) for (y, z) in reversed(thread_top)])
+    # Fine center thread inside recessed obsidian groove
+    thread_top = [(0.568, 0.165), (0.582, 0.165), (0.579, 0.195), (0.571, 0.195)]
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, thread_top)
+    add_profile_extrude_x(bm_gold, -3.90, 3.90, [(-y, z) for (y, z) in reversed(thread_top)])
 
-    # Art-Deco vertical clamp brackets framing the ends of the bar cutout (X = ±3.52)
+    # Compact Art-Deco clamp brackets at cutout ends (|X| in [3.74..3.94])
     clamp_pts = [
-        (3.40, 0.50),
-        (3.64, 0.50),
-        (3.68, 0.96),
-        (3.52, 1.00),
-        (3.38, 0.88),
+        (3.74, 0.44),
+        (3.92, 0.44),
+        (3.95, 0.78),
+        (3.83, 0.81),
+        (3.72, 0.71),
     ]
-    add_beveled_polygon_prism(bm_gold, clamp_pts, 0.08, 0.285, bevel_inset=0.025, bevel_height=0.04, mirror_x=True, mirror_y=True)
+    add_beveled_polygon_prism(bm_gold, clamp_pts, 0.08, 0.275, bevel_inset=0.02, bevel_height=0.035, mirror_x=True, mirror_y=True)
 
-    # Vertical gold inner framing bars at X = ±3.60..3.71 (exact 720px cutout width: X in [-3.60, +3.60])
+    # Vertical gold inner framing bars sealing exact X = ±3.86 cutout edge
     end_cap = [
-        (3.60, -0.58),
-        (3.71, -0.58),
-        (3.71, 0.58),
-        (3.60, 0.58),
+        (3.86, -0.49),
+        (3.95, -0.49),
+        (3.95, 0.49),
+        (3.86, 0.49),
     ]
-    add_beveled_polygon_prism(bm_gold, end_cap, 0.06, 0.275, bevel_inset=0.022, bevel_height=0.035, mirror_x=True, mirror_y=False)
+    add_beveled_polygon_prism(bm_gold, end_cap, 0.06, 0.265, bevel_inset=0.018, bevel_height=0.03, mirror_x=True, mirror_y=False)
 
-    # Swept Art-Deco golden shoulder crests (top peak at Y = ±1.06, margin 22px)
+    # Sleek golden shoulder crests (peak at |Y| = 0.85, crisp silhouette)
     wing_gold_trim = [
-        (3.64, 0.94),
-        (4.00, 1.06),
-        (4.36, 0.88),
-        (4.24, 0.80),
-        (3.98, 0.94),
-        (3.68, 0.86),
+        (3.92, 0.75),
+        (4.18, 0.85),
+        (4.46, 0.72),
+        (4.36, 0.65),
+        (4.16, 0.75),
+        (3.94, 0.69),
     ]
-    add_beveled_polygon_prism(bm_gold, wing_gold_trim, 0.14, 0.295, bevel_inset=0.02, bevel_height=0.035, mirror_x=True, mirror_y=True)
+    add_beveled_polygon_prism(bm_gold, wing_gold_trim, 0.13, 0.285, bevel_inset=0.016, bevel_height=0.03, mirror_x=True, mirror_y=True)
 
-    # Fine golden chevron wing accents echoing Hades / Granblue jewelry
+    # Fine golden chevron wing accents
     chevron_pts = [
-        (4.12, 0.26),
-        (4.56, 0.34),
-        (4.78, 0.60),
-        (4.64, 0.56),
-        (4.46, 0.38),
-        (4.14, 0.33),
+        (4.30, 0.19),
+        (4.62, 0.25),
+        (4.78, 0.46),
+        (4.67, 0.43),
+        (4.53, 0.29),
+        (4.32, 0.25),
     ]
-    add_beveled_polygon_prism(bm_gold, chevron_pts, 0.08, 0.22, bevel_inset=0.015, bevel_height=0.03, mirror_x=True, mirror_y=True)
+    add_beveled_polygon_prism(bm_gold, chevron_pts, 0.08, 0.21, bevel_inset=0.012, bevel_height=0.025, mirror_x=True, mirror_y=True)
 
     # Golden spearhead central spine rib
     spine_base = [
-        (4.18, -0.11),
+        (4.36, -0.09),
         (4.92, 0.00),
-        (4.18, 0.11),
-        (4.08, 0.00),
+        (4.36, 0.09),
+        (4.28, 0.00),
     ]
-    spine_ridge = [(4.14, 0.00), (4.88, 0.00)]
-    add_ridged_poly_plate(bm_gold, spine_base, spine_ridge, 0.14, 0.31, mirror_x=True, mirror_y=False)
+    spine_ridge = [(4.32, 0.00), (4.88, 0.00)]
+    add_ridged_poly_plate(bm_gold, spine_base, spine_ridge, 0.13, 0.295, mirror_x=True, mirror_y=False)
 
-    # Raised golden diamond bezel framing the crystal micro-gem at (X = ±3.96, Y = 0)
+    # Raised golden diamond bezel framing micro-gem at (X = ±4.16, Y = 0)
     bezel_pts = [
-        (3.75, 0.00),
-        (3.96, 0.29),
-        (4.17, 0.00),
-        (3.96, -0.29),
+        (3.99, 0.00),
+        (4.16, 0.23),
+        (4.33, 0.00),
+        (4.16, -0.23),
     ]
-    add_beveled_polygon_prism(bm_gold, bezel_pts, 0.12, 0.29, bevel_inset=0.03, bevel_height=0.045, mirror_x=True, mirror_y=False)
+    add_beveled_polygon_prism(bm_gold, bezel_pts, 0.11, 0.28, bevel_inset=0.025, bevel_height=0.04, mirror_x=True, mirror_y=False)
 
-    # Small golden diamond rivets along the collar corners
-    add_faceted_diamond_gem(bm_gold, 3.74, 0.72, 0.055, 0.075, 0.21, 0.30, mirror_x=True, mirror_y=True)
+    add_faceted_diamond_gem(bm_gold, 4.00, 0.58, 0.044, 0.06, 0.20, 0.285, mirror_x=True, mirror_y=True)
     create_mesh_object("Bar_Divine_Gold_Trim", bm_gold, mats['gold'], col)
 
     # 4. Runic Crystal Micro-Gems (#7EE8FA — contained accent)
     bm_cry = bmesh.new()
-    add_faceted_diamond_gem(bm_cry, 3.96, 0.00, 0.125, 0.185, 0.26, 0.36, mirror_x=True, mirror_y=False)
+    add_faceted_diamond_gem(bm_cry, 4.16, 0.00, 0.095, 0.145, 0.25, 0.34, mirror_x=True, mirror_y=False)
     create_mesh_object("Bar_Runic_Crystal_Gems", bm_cry, mats['crystal'], col)
 
-    # 5. Tactical Divider Notches at exactly 25% (-1.80), 50% (0.00), 75% (+1.80)
-    bm_notch = bmesh.new()
-    bm_notch_hi = bmesh.new()
-    for x_pos, is_center in ((-1.80, False), (0.00, True), (1.80, False)):
-        hw = 0.022 if is_center else 0.016
-        # Slender vertical engraved dark antique-gold divider bar spanning Y in [-0.525, +0.525]
-        bar_pts = [
-            (x_pos - hw, -0.525),
-            (x_pos + hw, -0.525),
-            (x_pos + hw, 0.525),
-            (x_pos - hw, 0.525),
-        ]
-        add_beveled_polygon_prism(bm_notch, bar_pts, 0.04, 0.19, bevel_inset=0.006, bevel_height=0.025)
-
-        # Sharp triangular/chevron teeth biting top & bottom rim for tactical clarity
-        tw = 0.095 if is_center else 0.070
-        th = 0.155 if is_center else 0.115
-        for sy in (-1.0, 1.0):
-            tooth_pts = [
-                (x_pos - tw, sy * 0.56),
-                (x_pos + tw, sy * 0.56),
-                (x_pos, sy * (0.52 - th)),
-            ]
-            # Ensure CCW winding
-            if sy > 0:
-                tooth_pts = [tooth_pts[0], tooth_pts[2], tooth_pts[1]]
-            add_beveled_polygon_prism(bm_notch_hi, tooth_pts, 0.10, 0.255, bevel_inset=0.014, bevel_height=0.03)
-        if is_center:
-            # Tiny central meridian diamond clasp at exact 50%
-            add_faceted_diamond_gem(bm_notch_hi, x_pos, 0.0, 0.042, 0.068, 0.12, 0.24)
-
-    create_mesh_object("Bar_Divider_Notches_Antique", bm_notch, mats['antique_gold'], col)
-    create_mesh_object("Bar_Divider_Notches_Teeth", bm_notch_hi, mats['gold'], col)
-
+    # NO baked divider notches inside SliceCenter! Exported separately as relic_bar_divider_tick.png.
     blend_path = os.path.join(BLEND_DIR, "relic_bar_frame.blend")
     png_path = os.path.join(EXPORT_DIR, "relic_bar_frame_9slice.png")
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    scene.render.filepath = png_path
+    bpy.ops.render.render(write_still=True)
+    print(f"[OK] Saved {blend_path} -> {png_path}")
+
+
+# ---------------------------------------------------------------------------
+# ASSET 1B (v1.1): Independent Tactical Divider Tick (32 x 128, ortho_scale = 0.32)
+# Placed in Roblox via UDim2.fromScale(0.25 / 0.50 / 0.75, 0.5) so thickness never stretches
+# ---------------------------------------------------------------------------
+def build_relic_bar_divider_tick():
+    scene = reset_scene()
+    bpy.context.preferences.filepaths.save_version = 0
+    setup_metal_render_and_world(scene)
+    setup_ortho_camera(scene, 32, 128, 0.32)
+    setup_studio_lights(scene, scale_factor=0.35)
+    mats = build_metal_materials()
+    col = ensure_collection("RelicBarDividerTick")
+
+    # Subtle obsidian recessed backing spine
+    bm_obs = bmesh.new()
+    spine_pts = [(-0.032, -0.56), (0.032, -0.56), (0.032, 0.56), (-0.032, 0.56)]
+    add_beveled_polygon_prism(bm_obs, spine_pts, -0.02, 0.13, bevel_inset=0.008, bevel_height=0.025)
+    create_mesh_object("Tick_Obsidian_Backing", bm_obs, mats['obsidian_deep'], col)
+
+    # Forged antique-gold vertical rod
+    bm_agold = bmesh.new()
+    rod_pts = [(-0.020, -0.54), (0.020, -0.54), (0.020, 0.54), (-0.020, 0.54)]
+    add_beveled_polygon_prism(bm_agold, rod_pts, 0.06, 0.22, bevel_inset=0.006, bevel_height=0.03)
+    create_mesh_object("Tick_Antique_Gold_Rod", bm_agold, mats['antique_gold'], col)
+
+    # Divine gold sculpted chevron teeth (top & bottom) + delicate center diamond
+    bm_gold = bmesh.new()
+    for sy in (-1.0, 1.0):
+        tooth_pts = [
+            (-0.105, sy * 0.58),
+            (0.105, sy * 0.58),
+            (0.0, sy * 0.39),
+        ]
+        add_beveled_polygon_prism(bm_gold, tooth_pts, 0.10, 0.285, bevel_inset=0.016, bevel_height=0.035)
+    add_faceted_diamond_gem(bm_gold, 0.0, 0.0, 0.048, 0.082, 0.14, 0.295)
+    create_mesh_object("Tick_Divine_Gold_Accent", bm_gold, mats['gold'], col)
+
+    blend_path = os.path.join(BLEND_DIR, "relic_bar_divider_tick.blend")
+    png_path = os.path.join(EXPORT_DIR, "relic_bar_divider_tick.png")
+    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+    scene.render.filepath = png_path
+    bpy.ops.render.render(write_still=True)
+    print(f"[OK] Saved {blend_path} -> {png_path}")
+
+
+# ---------------------------------------------------------------------------
+# ASSET 1C (v1.1): Sculpted Octagonal Astrolabe Crest Medallion (256 x 256, ortho_scale = 2.56)
+# Hollow octagonal window r_in = 0.70 BU (140 px clear diameter for active element glyph)
+# ---------------------------------------------------------------------------
+def make_octagon_pts(radius: float, angle_offset_deg: float = 22.5):
+    pts = []
+    for i in range(8):
+        ang = math.radians(i * 45.0 + angle_offset_deg)
+        pts.append((math.cos(ang) * radius, math.sin(ang) * radius))
+    return pts
+
+
+def add_octagonal_beveled_ring(bm, r_in, r_out, z_bot, z_mid, z_top, b_in, b_out):
+    p_ib = make_octagon_pts(r_in)
+    p_il = make_octagon_pts(r_in + b_in)
+    p_ol = make_octagon_pts(r_out - b_out)
+    p_ob = make_octagon_pts(r_out)
+    rings = [
+        (p_ib, z_bot),
+        (p_ib, z_mid),
+        (p_il, z_top),
+        (p_ol, z_top),
+        (p_ob, z_mid),
+        (p_ob, z_bot),
+    ]
+    n = 8
+    v_rings = [[bm.verts.new((x, y, z)) for (x, y) in pts] for (pts, z) in rings]
+    nr = len(v_rings)
+    for k in range(nr):
+        r0 = v_rings[k]
+        r1 = v_rings[(k + 1) % nr]
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new([r0[i], r1[i], r1[j], r0[j]])
+
+
+def build_relic_crest_medallion():
+    scene = reset_scene()
+    bpy.context.preferences.filepaths.save_version = 0
+    setup_metal_render_and_world(scene)
+    setup_ortho_camera(scene, 256, 256, 2.56)
+    setup_studio_lights(scene, scale_factor=0.52)
+    mats = build_metal_materials()
+    col = ensure_collection("RelicCrestMedallion")
+
+    # 1. Forged Obsidian Octagonal Body
+    bm_obs = bmesh.new()
+    add_octagonal_beveled_ring(
+        bm_obs,
+        r_in=0.75, r_out=1.01,
+        z_bot=0.00, z_mid=0.14, z_top=0.23,
+        b_in=0.045, b_out=0.055,
+    )
+    # 4 cardinal obsidian spear bases peeking behind the gold prongs
+    for i in range(4):
+        ang = math.radians(i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        px, py = -sa, ca
+        pts = [
+            (ca * 0.90 + px * 0.16, sa * 0.90 + py * 0.16),
+            (ca * 1.18, sa * 1.18),
+            (ca * 0.90 - px * 0.16, sa * 0.90 - py * 0.16),
+            (ca * 0.80, sa * 0.80),
+        ]
+        add_beveled_polygon_prism(bm_obs, pts, -0.02, 0.21, bevel_inset=0.022, bevel_height=0.05)
+    create_mesh_object("Medallion_Obsidian_Body", bm_obs, mats['obsidian'], col)
+
+    # 2. Deep Obsidian Inset Bevel around hollow center window (r_in = 0.70 BU)
+    bm_deep = bmesh.new()
+    add_octagonal_beveled_ring(
+        bm_deep,
+        r_in=0.70, r_out=0.77,
+        z_bot=-0.05, z_mid=0.06, z_top=0.14,
+        b_in=0.032, b_out=0.01,
+    )
+    create_mesh_object("Medallion_Obsidian_Inset", bm_deep, mats['obsidian_deep'], col)
+
+    # 3. Antique gold recessed groove ring
+    bm_agold = bmesh.new()
+    add_octagonal_beveled_ring(
+        bm_agold,
+        r_in=0.865, r_out=0.905,
+        z_bot=0.19, z_mid=0.228, z_top=0.24,
+        b_in=0.008, b_out=0.008,
+    )
+    create_mesh_object("Medallion_Antique_Groove", bm_agold, mats['antique_gold'], col)
+
+    # 4. Celestial Divine Gold rims, cardinal astrolabe prongs & diagonal clasps
+    bm_gold = bmesh.new()
+    add_octagonal_beveled_ring(
+        bm_gold,
+        r_in=0.985, r_out=1.045,
+        z_bot=0.10, z_mid=0.19, z_top=0.26,
+        b_in=0.014, b_out=0.014,
+    )
+    add_octagonal_beveled_ring(
+        bm_gold,
+        r_in=0.73, r_out=0.785,
+        z_bot=0.09, z_mid=0.18, z_top=0.245,
+        b_in=0.012, b_out=0.012,
+    )
+    # 4 Cardinal sculpted gold diamond finials & bezels (tip at r = 1.20 BU -> 8px safe margin)
+    for i in range(4):
+        ang = math.radians(i * 90.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        px, py = -sa, ca
+        fin_pts = [
+            (ca * 0.80 + px * 0.135, sa * 0.80 + py * 0.135),
+            (ca * 1.20, sa * 1.20),
+            (ca * 0.80 - px * 0.135, sa * 0.80 - py * 0.135),
+            (ca * 0.72, sa * 0.72),
+        ]
+        add_beveled_polygon_prism(bm_gold, fin_pts, 0.11, 0.30, bevel_inset=0.025, bevel_height=0.05)
+
+    # 4 Diagonal sculpted gold corner clasps (45, 135, 225, 315 deg)
+    for i in range(4):
+        ang = math.radians(i * 90.0 + 45.0)
+        ca, sa = math.cos(ang), math.sin(ang)
+        px, py = -sa, ca
+        clasp_pts = [
+            (ca * 0.88 + px * 0.085, sa * 0.88 + py * 0.085),
+            (ca * 1.07 + px * 0.045, sa * 1.07 + py * 0.045),
+            (ca * 1.11, sa * 1.11),
+            (ca * 1.07 - px * 0.045, sa * 1.07 - py * 0.045),
+            (ca * 0.88 - px * 0.085, sa * 0.88 - py * 0.085),
+        ]
+        add_beveled_polygon_prism(bm_gold, clasp_pts, 0.12, 0.285, bevel_inset=0.018, bevel_height=0.04)
+
+    create_mesh_object("Medallion_Divine_Gold_Trim", bm_gold, mats['gold'], col)
+
+    # 5. 4 Micro Runic Crystal gems seated on the 4 cardinal prongs
+    bm_cry = bmesh.new()
+    for i in range(4):
+        ang = math.radians(i * 90.0)
+        cx, cy = math.cos(ang) * 0.94, math.sin(ang) * 0.94
+        add_faceted_diamond_gem(bm_cry, cx, cy, 0.058, 0.058, 0.25, 0.36)
+    create_mesh_object("Medallion_Runic_Crystal_Gems", bm_cry, mats['crystal'], col)
+
+    blend_path = os.path.join(BLEND_DIR, "relic_crest_medallion.blend")
+    png_path = os.path.join(EXPORT_DIR, "relic_crest_medallion.png")
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
     scene.render.filepath = png_path
     bpy.ops.render.render(write_still=True)
@@ -1219,9 +1373,13 @@ def build_arcane_loading_rings():
 
 
 def main():
+    v11_only = bool(globals().get("PILOT_V11_ONLY", False))
     build_relic_bar_frame()
-    build_relic_slot_frame()
-    build_arcane_loading_rings()
+    build_relic_bar_divider_tick()
+    build_relic_crest_medallion()
+    if not v11_only:
+        build_relic_slot_frame()
+        build_arcane_loading_rings()
     print("=== MAGEIA REALMS UI PILOT PACK COMPLETE ===")
 
 

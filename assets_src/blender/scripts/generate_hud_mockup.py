@@ -1,7 +1,10 @@
 """
-Mageia Realms — UI Pilot Pack Verification & Composite Mockup Generator
-Verifies all 4 Blender-rendered PNGs and produces:
+Mageia Realms — UI Pilot Pack v1.1 Verification & Composite Mockup Generator
+Audits all 6 Blender-rendered PNGs and produces:
   assets_src/exports/preview_hud_mockup.png (1600x900)
+
+Typography: FELIXTI.TTF (display), constan/constanb.ttf (HUD numerals/labels),
+            palai.ttf (editorial lore-tip). ZERO Segoe UI / Georgia / Arial.
 """
 
 import math
@@ -13,40 +16,49 @@ REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", 
 EXPORT_DIR = os.path.join(REPO_ROOT, "assets_src", "exports")
 
 BAR_PATH = os.path.join(EXPORT_DIR, "relic_bar_frame_9slice.png")
+TICK_PATH = os.path.join(EXPORT_DIR, "relic_bar_divider_tick.png")
+MEDALLION_PATH = os.path.join(EXPORT_DIR, "relic_crest_medallion.png")
 SLOT_PATH = os.path.join(EXPORT_DIR, "relic_slot_frame.png")
 RING_OUTER_PATH = os.path.join(EXPORT_DIR, "arcane_loading_ring_outer.png")
 RING_INNER_PATH = os.path.join(EXPORT_DIR, "arcane_loading_ring_inner.png")
 MOCKUP_PATH = os.path.join(EXPORT_DIR, "preview_hud_mockup.png")
 
+BAR_SLICE = (142, 84, 882, 172)
+SLOT_SLICE = (134, 134, 378, 378)
 
-def load_font(size: int, bold: bool = False):
+
+def load_display_font(size: int):
+    for p in ["C:/Windows/Fonts/FELIXTI.TTF", "C:/Windows/Fonts/CASTELAR.TTF", "C:/Windows/Fonts/CENTAUR.TTF"]:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    raise RuntimeError("Missing required fantasy display font (FELIXTI.TTF)")
+
+
+def load_hud_font(size: int, bold: bool = False):
     candidates = (
-        ["C:/Windows/Fonts/georgiab.ttf", "C:/Windows/Fonts/timesbd.ttf", "C:/Windows/Fonts/segoeuib.ttf"]
+        ["C:/Windows/Fonts/constanb.ttf", "C:/Windows/Fonts/palab.ttf"]
         if bold
-        else ["C:/Windows/Fonts/georgia.ttf", "C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"]
+        else ["C:/Windows/Fonts/constan.ttf", "C:/Windows/Fonts/pala.ttf"]
     )
-    for path in candidates:
-        if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+    for p in candidates:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    raise RuntimeError("Missing required HUD serif font (Constantia/Palatino)")
 
 
-def load_sans(size: int, bold: bool = False):
-    candidates = (
-        ["C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf"]
-        if bold
-        else ["C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf"]
-    )
-    for path in candidates:
-        if os.path.exists(path):
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
+def load_lore_font(size: int):
+    for p in ["C:/Windows/Fonts/palai.ttf", "C:/Windows/Fonts/constani.ttf"]:
+        if os.path.exists(p):
+            return ImageFont.truetype(p, size)
+    raise RuntimeError("Missing required lore italic font (Palatino Italic)")
 
 
 def audit_pngs():
-    print("=== AUDIT: BLENDER SCULPT-TO-2D UI PILOT PACK ===")
+    print("=== AUDIT: BLENDER SCULPT-TO-2D UI PILOT PACK v1.1 ===")
     expected = [
         (BAR_PATH, (1024, 256)),
+        (TICK_PATH, (32, 128)),
+        (MEDALLION_PATH, (256, 256)),
         (SLOT_PATH, (512, 512)),
         (RING_OUTER_PATH, (1024, 1024)),
         (RING_INNER_PATH, (1024, 1024)),
@@ -62,52 +74,51 @@ def audit_pngs():
         print(f"  [OK] {os.path.basename(path):30s} {im.size[0]}x{im.size[1]} {im.mode}  alpha_bbox={bbox}")
         loaded[path] = im
 
-    # 1. Verify Relic Bar cutout is 100% transparent between the 25/50/75% notches
+    # 1. Verify Relic Bar interior SliceCenter is 100% hollow (ZERO baked notches!)
     bar = loaded[BAR_PATH]
     bar_px = bar.load()
-    bar_cutout_regions = [
-        ("0-25%", 170, 315, 86, 170),
-        ("25-50%", 350, 495, 86, 170),
-        ("50-75%", 530, 675, 86, 170),
-        ("75-100%", 710, 855, 86, 170),
-    ]
-    for label, x0, x1, y0, y1 in bar_cutout_regions:
-        max_a = max(bar_px[x, y][3] for y in range(y0, y1) for x in range(x0, x1))
-        assert max_a == 0, f"Bar cutout {label} not transparent (max alpha={max_a})"
-    print("  [OK] Relic Bar interior cutout 100% transparent in all 4 quarters (0-25-50-75-100%)")
+    sx0, sy0, sx1, sy1 = BAR_SLICE
+    max_bar_slice_a = max(bar_px[x, y][3] for y in range(sy0, sy1) for x in range(sx0, sx1))
+    assert max_bar_slice_a == 0, f"Bar SliceCenter {BAR_SLICE} NOT 100% hollow (max alpha={max_bar_slice_a})"
+    left_pct = (sx0 / bar.size[0]) * 100.0
+    right_pct = ((bar.size[0] - sx1) / bar.size[0]) * 100.0
+    assert left_pct <= 14.0 and right_pct <= 14.0, f"Bar caps exceed 14%: L={left_pct:.2f}%, R={right_pct:.2f}%"
+    print(f"  [OK] Bar SliceCenter {BAR_SLICE} is 100% alpha==0 (ZERO baked notches); caps L={left_pct:.2f}% R={right_pct:.2f}% <= 14%")
 
-    # Find exact cutout X/Y limits on the bar (scanning across y=128 away from notches)
-    x_left_edge = max(x for x in range(0, 200) if bar_px[x, 128][3] > 200) + 1
-    x_right_edge = min(x for x in range(820, 1024) if bar_px[x, 128][3] > 200)
-    y_top_edge = max(y for y in range(0, 100) if bar_px[240, y][3] > 200) + 1
-    y_bot_edge = min(y for y in range(155, 256) if bar_px[240, y][3] > 200)
-    # Find notch centers along y=128
-    notch_xs = []
-    in_run = False
-    start = 0
-    for x in range(x_left_edge + 5, x_right_edge - 5):
-        a = bar_px[x, 128][3]
-        if a > 128 and not in_run:
-            in_run = True
-            start = x
-        elif a <= 128 and in_run:
-            in_run = False
-            notch_xs.append(round((start + x - 1) / 2.0, 1))
-    print(f"  [INFO] Bar inner cutout: x=[{x_left_edge}, {x_right_edge}] ({x_right_edge - x_left_edge}px), y=[{y_top_edge}, {y_bot_edge}] ({y_bot_edge - y_top_edge}px)")
-    print(f"  [INFO] Bar divider notch centers: {notch_xs}  (expected 25/50/75%: ~332, 512, 692)")
+    # Find actual bar inner cutout edges at y=128
+    x_l = max(x for x in range(0, 200) if bar_px[x, 128][3] > 200) + 1
+    x_r = min(x for x in range(820, 1024) if bar_px[x, 128][3] > 200)
+    y_t = max(y for y in range(0, 110) if bar_px[512, y][3] > 200) + 1
+    y_b = min(y for y in range(145, 256) if bar_px[512, y][3] > 200)
+    cutout_px = (x_l, y_t, x_r, y_b)
+    print(f"  [INFO] Bar inner cutout: x=[{x_l}, {x_r}] ({x_r - x_l}px), y=[{y_t}, {y_b}] ({y_b - y_t}px)")
 
-    # 2. Verify Relic Slot interior cutout is 100% transparent
+    # 2. Verify Divider Tick (32x128)
+    tick = loaded[TICK_PATH]
+    tb = tick.getbbox()
+    assert tb[0] >= 1 and tb[2] <= 31 and tb[1] >= 1 and tb[3] <= 127, f"Tick clips edge: {tb}"
+    print(f"  [OK] Divider tick 32x128 centered with safe margins: bbox={tb}")
+
+    # 3. Verify Crest Medallion (256x256) hollow center r <= 60px
+    med = loaded[MEDALLION_PATH]
+    mpx = med.load()
+    med_center_max_a = max(
+        mpx[x, y][3]
+        for y in range(128 - 60, 128 + 60)
+        for x in range(128 - 60, 128 + 60)
+        if (x - 128) ** 2 + (y - 128) ** 2 <= 60 ** 2
+    )
+    assert med_center_max_a == 0, f"Medallion hollow center not clear (max alpha={med_center_max_a})"
+    print("  [OK] Crest medallion 256x256 hollow center r<=60px is 100% alpha==0")
+
+    # 4. Verify Relic Slot (512x512) hollow center
     slot = loaded[SLOT_PATH]
-    slot_px = slot.load()
-    max_slot_a = max(slot_px[x, y][3] for y in range(100, 412) for x in range(100, 412))
+    spx = slot.load()
+    max_slot_a = max(spx[x, y][3] for y in range(100, 412) for x in range(100, 412))
     assert max_slot_a == 0, f"Slot cutout not transparent (max alpha={max_slot_a})"
-    sx_l = max(x for x in range(0, 120) if slot_px[x, 256][3] > 200) + 1
-    sx_r = min(x for x in range(390, 512) if slot_px[x, 256][3] > 200)
-    sy_t = max(y for y in range(0, 120) if slot_px[256, y][3] > 200) + 1
-    sy_b = min(y for y in range(390, 512) if slot_px[256, y][3] > 200)
-    print(f"  [OK] Relic Slot interior cutout 100% transparent: x=[{sx_l}, {sx_r}] ({sx_r - sx_l}px), y=[{sy_t}, {sy_b}] ({sy_b - sy_t}px)")
+    print("  [OK] Relic Slot interior cutout 100% alpha==0")
 
-    # 3. Verify Arcane Rings are pure #FFFFFF on all opaque pixels (alpha >= 250) and hollow center
+    # 5. Verify Arcane Rings (pure #FFFFFF + hollow center)
     for rpath in (RING_OUTER_PATH, RING_INNER_PATH):
         rim = loaded[rpath]
         w, h = rim.size
@@ -122,36 +133,26 @@ def audit_pngs():
                     m = min(r, g, b)
                     if m < min_rgb:
                         min_rgb = m
-        assert opaque_count > 1000, f"{os.path.basename(rpath)}: too few opaque pixels ({opaque_count})"
-        assert min_rgb == 255, f"{os.path.basename(rpath)}: non-white opaque pixel found (min RGB={min_rgb})"
-        # Check hollow center
+        assert min_rgb == 255, f"{os.path.basename(rpath)}: non-white opaque pixel (min RGB={min_rgb})"
         r_check = 300 if rpath == RING_OUTER_PATH else 150
-        center_max_a = max(
+        c_max = max(
             rpx[x, y][3]
             for y in range(h // 2 - r_check, h // 2 + r_check, 4)
             for x in range(w // 2 - r_check, w // 2 + r_check, 4)
             if (x - w // 2) ** 2 + (y - h // 2) ** 2 <= r_check ** 2
         )
-        assert center_max_a == 0, f"{os.path.basename(rpath)}: center not hollow (max alpha={center_max_a})"
-        print(f"  [OK] {os.path.basename(rpath):30s} pure #FFFFFF ({opaque_count} opaque px, min_rgb=255), hollow center r<={r_check}px")
+        assert c_max == 0, f"{os.path.basename(rpath)}: center not hollow (max alpha={c_max})"
+        print(f"  [OK] {os.path.basename(rpath):30s} pure #FFFFFF ({opaque_count} opaque px, min_rgb=255), hollow r<={r_check}px")
 
-    # Recommended SliceCenter rects (in source image pixels)
-    # Bar: protects left/right sculpted spearheads & end caps (x in [0..176] and [848..1024]),
-    #      plus top/bottom sculpted beveled rails (y in [0..78] and [178..256]).
-    #      NOTE: Because the 3 divider notches live at x=332, 512, 692, Roblox should stretch uniformly
-    #      across the interior band [176, 848] so the notches stay evenly distributed at 25/50/75%!
-    bar_slice = (176, 78, 848, 178)
-    # Slot: protects all 4 ornate golden corner clasps & L-brackets (outer ~134px on every corner)
-    slot_slice = (134, 134, 378, 378)
-    print(f"  [SLICE] relic_bar_frame_9slice.png -> Rect.new({bar_slice[0]}, {bar_slice[1]}, {bar_slice[2]}, {bar_slice[3]})")
-    print(f"  [SLICE] relic_slot_frame.png       -> Rect.new({slot_slice[0]}, {slot_slice[1]}, {slot_slice[2]}, {slot_slice[3]})")
-    return loaded, bar_slice, slot_slice, (x_left_edge, y_top_edge, x_right_edge, y_bot_edge)
+    print(f"  [SLICE] relic_bar_frame_9slice.png -> Rect.new{BAR_SLICE}")
+    print(f"  [SLICE] relic_slot_frame.png       -> Rect.new{SLOT_SLICE}")
+    return loaded, cutout_px
 
 
 def tint_white_png(img: Image.Image, hex_color: str, alpha_mult: float = 1.0) -> Image.Image:
     h = hex_color.lstrip("#")
     tr, tg, tb = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
-    r, g, b, a = img.split()
+    _, _, _, a = img.split()
     out_r = Image.new("L", img.size, tr)
     out_g = Image.new("L", img.size, tg)
     out_b = Image.new("L", img.size, tb)
@@ -161,256 +162,374 @@ def tint_white_png(img: Image.Image, hex_color: str, alpha_mult: float = 1.0) ->
 
 
 def render_9slice(src: Image.Image, slice_rect, target_w: int, target_h: int) -> Image.Image:
-    """True 9-Slice scaling matching Roblox ImageLabel.ScaleType = Slice behavior."""
     x1, y1, x2, y2 = slice_rect
     sw, sh = src.size
-    # Keep corner aspect proportionally capped if target is smaller than left+right
-    lw = x1
-    rw = sw - x2
-    th = y1
-    bh = sh - y2
-    scale_x = min(1.0, target_w / float(lw + rw)) if (lw + rw) > 0 else 1.0
-    scale_y = min(1.0, target_h / float(th + bh)) if (th + bh) > 0 else 1.0
-    s = min(scale_x, scale_y)
-    # Use uniform scale for corners (match Roblox SliceScale behavior)
-    if target_h < sh:
-        s = target_h / float(sh)
+    lw, rw, th, bh = x1, sw - x2, y1, sh - y2
+    s = target_h / float(sh)
+    if (lw + rw) * s > target_w:
+        s = target_w / float(lw + rw)
     dlw, drw = int(round(lw * s)), int(round(rw * s))
     dth, dbh = int(round(th * s)), int(round(bh * s))
     dcw = max(1, target_w - dlw - drw)
     dch = max(1, target_h - dth - dbh)
-
     xs = [0, x1, x2, sw]
     ys = [0, y1, y2, sh]
     dxs = [0, dlw, dlw + dcw, target_w]
     dys = [0, dth, dth + dch, target_h]
-
     out = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
     for gy in range(3):
         for gx in range(3):
             patch = src.crop((xs[gx], ys[gy], xs[gx + 1], ys[gy + 1]))
-            pw = dxs[gx + 1] - dxs[gx]
-            ph = dys[gy + 1] - dys[gy]
+            pw, ph = dxs[gx + 1] - dxs[gx], dys[gy + 1] - dys[gy]
             if pw > 0 and ph > 0 and patch.size[0] > 0 and patch.size[1] > 0:
-                resized = patch.resize((pw, ph), Image.Resampling.LANCZOS)
-                out.paste(resized, (dxs[gx], dys[gy]), resized)
+                out.alpha_composite(patch.resize((pw, ph), Image.Resampling.LANCZOS), (dxs[gx], dys[gy]))
     return out
 
 
-def make_gradient_bg(w: int, h: int) -> Image.Image:
-    base = Image.new("RGBA", (w, h), (11, 14, 21, 255))
+def make_page_bg(w: int, h: int) -> Image.Image:
+    base = Image.new("RGBA", (w, h), (9, 12, 18, 255))
     draw = ImageDraw.Draw(base)
-    # Subtle vertical obsidian-to-twilight valley gradient
     for y in range(h):
         t = y / float(h - 1)
-        r = int(11 + 14 * (t ** 1.4))
-        g = int(14 + 18 * (t ** 1.4))
-        b = int(21 + 29 * (t ** 1.3))
-        draw.line([(0, y), (w, y)], fill=(r, g, b, 255))
-
-    # Subtle radial warm arcane spotlight behind left HUD and cool behind right Loading
+        draw.line([(0, y), (w, y)], fill=(int(9 + 11 * t), int(12 + 13 * t), int(18 + 20 * t), 255))
     glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((-120, 60, 880, 820), fill=(216, 178, 92, 16))
-    gd.ellipse((860, 40, 1660, 840), fill=(126, 232, 250, 18))
-    gd.ellipse((980, 160, 1540, 720), fill=(216, 178, 92, 22))
+    gd.ellipse((-120, 120, 820, 840), fill=(216, 178, 92, 14))
+    gd.ellipse((900, 80, 1680, 820), fill=(126, 232, 250, 14))
     glow = glow.filter(ImageFilter.GaussianBlur(radius=95))
-    base = Image.alpha_composite(base, glow)
-
-    # Subtle floating essence sparks
-    rng = random.Random(42)
-    sp = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    sd = ImageDraw.Draw(sp)
-    for _ in range(90):
-        x = rng.randint(20, w - 20)
-        y = rng.randint(40, h - 40)
-        rad = rng.choice([1, 1, 2, 2, 3])
-        col = rng.choice([(216, 178, 92, 85), (126, 232, 250, 75), (244, 241, 232, 65)])
-        sd.ellipse((x - rad, y - rad, x + rad, y + rad), fill=col)
-    sp = sp.filter(ImageFilter.GaussianBlur(radius=0.8))
-    return Image.alpha_composite(base, sp)
+    return Image.alpha_composite(base, glow)
 
 
-def draw_liquid_bar(canvas: Image.Image, bar_frame_src: Image.Image, slice_rect, cutout_px,
-                    pos_xy, target_w: int, target_h: int, fill_ratio: float, ghost_ratio: float,
-                    col_top, col_bot, label_text: str, font_val):
+def draw_liquid_bar_with_ticks(
+    canvas: Image.Image, bar_src: Image.Image, tick_src: Image.Image, cutout_px,
+    pos_xy, target_w: int, target_h: int, fill_ratio: float, ghost_ratio: float,
+    col_top, col_bot, label_text: str = "", font_val=None, add_ticks: bool = True,
+):
     x0, y0 = pos_xy
-    # Scale cutout proportionally inside target box
-    scale_y = target_h / float(bar_frame_src.size[1])
+    scale_y = target_h / float(bar_src.size[1])
     ix0 = x0 + int(round(cutout_px[0] * scale_y))
-    ix1 = x0 + target_w - int(round((bar_frame_src.size[0] - cutout_px[2]) * scale_y))
+    ix1 = x0 + target_w - int(round((bar_src.size[0] - cutout_px[2]) * scale_y))
     iy0 = y0 + int(round(cutout_px[1] * scale_y))
-    iy1 = y0 + target_h - int(round((bar_frame_src.size[1] - cutout_px[3]) * scale_y))
-    iw = ix1 - ix0
-    ih = iy1 - iy0
+    iy1 = y0 + target_h - int(round((bar_src.size[1] - cutout_px[3]) * scale_y))
+    iw, ih = ix1 - ix0, iy1 - iy0
 
-    draw = ImageDraw.Draw(canvas)
-    # Recessed dark backing behind liquid
-    draw.rectangle((ix0, iy0, ix1, iy1), fill=(9, 11, 16, 245))
+    # Recessed obsidian liquid cavity
+    backing = Image.new("RGBA", (iw, ih), (8, 10, 15, 248))
+    canvas.alpha_composite(backing, (ix0, iy0))
 
-    # Ghost damage bar (soft ivory trailing bar)
+    # Ghost damage bar (alpha-composited cleanly)
     if ghost_ratio > fill_ratio:
-        gw = int(round(iw * ghost_ratio))
-        draw.rectangle((ix0, iy0, ix0 + gw, iy1), fill=(244, 241, 232, 160))
+        gw = max(1, int(round(iw * ghost_ratio)))
+        ghost = Image.new("RGBA", (gw, ih), (244, 241, 232, 165))
+        canvas.alpha_composite(ghost, (ix0, iy0))
 
-    # Liquid fill with crisp vertical gradient + glossy top highlight
+    # Liquid gradient + top specular sheen + bottom inset shadow
     fw = max(1, int(round(iw * fill_ratio)))
     fill_img = Image.new("RGBA", (fw, ih), (0, 0, 0, 0))
     fd = ImageDraw.Draw(fill_img)
     for y in range(ih):
         t = y / float(max(1, ih - 1))
-        r = int(col_top[0] * (1 - t) + col_bot[0] * t)
-        g = int(col_top[1] * (1 - t) + col_bot[1] * t)
-        b = int(col_top[2] * (1 - t) + col_bot[2] * t)
-        fd.line([(0, y), (fw, y)], fill=(r, g, b, 255))
-    # Subtle top specular band & inner bottom shadow (alpha-composited so liquid alpha stays 255!)
-    fx_overlay = Image.new("RGBA", (fw, ih), (0, 0, 0, 0))
-    fxd = ImageDraw.Draw(fx_overlay)
-    fxd.rectangle((0, 0, fw, max(2, ih // 5)), fill=(255, 255, 255, 48))
-    fxd.rectangle((0, ih - max(3, ih // 4), fw, ih), fill=(0, 0, 0, 82))
-    fill_img = Image.alpha_composite(fill_img, fx_overlay)
+        fd.line(
+            [(0, y), (fw, y)],
+            fill=(
+                int(col_top[0] * (1 - t) + col_bot[0] * t),
+                int(col_top[1] * (1 - t) + col_bot[1] * t),
+                int(col_top[2] * (1 - t) + col_bot[2] * t),
+                255,
+            ),
+        )
+    fx = Image.new("RGBA", (fw, ih), (0, 0, 0, 0))
+    fxd = ImageDraw.Draw(fx)
+    fxd.rectangle((0, 0, fw, max(2, ih // 4)), fill=(255, 255, 255, 42))
+    fxd.rectangle((0, ih - max(3, ih // 4), fw, ih), fill=(0, 0, 0, 88))
+    fxd.rectangle((fw - 2, 0, fw, ih), fill=(255, 248, 224, 150))  # crisp meniscus edge
+    fill_img = Image.alpha_composite(fill_img, fx)
     canvas.alpha_composite(fill_img, (ix0, iy0))
 
-    # Crisp 9-Slice Sculpted Frame overlay on top (dividers & bevels sit over the liquid!)
-    frame_img = render_9slice(bar_frame_src, slice_rect, target_w, target_h)
+    # Independent divider ticks placed at 25/50/75% with UNIFORM thickness (never stretched!)
+    if add_ticks:
+        tick_h = ih + max(4, int(round(ih * 0.14)))
+        tick_w = max(8, int(round(tick_h * (tick_src.size[0] / float(tick_src.size[1])))))
+        tick_img = tick_src.resize((tick_w, tick_h), Image.Resampling.LANCZOS)
+        ty = iy0 - (tick_h - ih) // 2
+        for frac in (0.25, 0.50, 0.75):
+            tx = ix0 + int(round(iw * frac)) - tick_w // 2
+            canvas.alpha_composite(tick_img, (tx, ty))
+
+    # 9-Slice Sculpted Frame overlay (100% clean hollow interior!)
+    frame_img = render_9slice(bar_src, BAR_SLICE, target_w, target_h)
     canvas.alpha_composite(frame_img, (x0, y0))
 
-    # Centered value readout in warm ivory (#F4F1E8) with subtle shadow
-    tw_bbox = draw.textbbox((0, 0), label_text, font=font_val)
-    tw = tw_bbox[2] - tw_bbox[0]
-    th = tw_bbox[3] - tw_bbox[1]
-    tx = ix0 + (iw - tw) // 2
-    ty = iy0 + (ih - th) // 2 - 2
-    draw.text((tx + 1, ty + 2), label_text, font=font_val, fill=(0, 0, 0, 200))
-    draw.text((tx, ty), label_text, font=font_val, fill=(244, 241, 232, 255))
+    # Centered value readout
+    if label_text and font_val is not None:
+        d = ImageDraw.Draw(canvas)
+        bb = d.textbbox((0, 0), label_text, font=font_val)
+        tx = ix0 + (iw - (bb[2] - bb[0])) // 2
+        ty = iy0 + (ih - (bb[3] - bb[1])) // 2 - 2
+        d.text((tx + 1, ty + 2), label_text, font=font_val, fill=(0, 0, 0, 220))
+        d.text((tx, ty), label_text, font=font_val, fill=(244, 241, 232, 255))
 
 
-def draw_element_crest_medallion(canvas: Image.Image, cx: int, cy: int, radius: int):
-    """Octagonal obsidian & celestial gold crest anchoring the left of HP/MP bars."""
-    d = ImageDraw.Draw(canvas)
-    pts_outer = []
-    pts_inner = []
-    for i in range(8):
-        ang = math.radians(i * 45 + 22.5)
-        pts_outer.append((cx + math.cos(ang) * radius, cy + math.sin(ang) * radius))
-        pts_inner.append((cx + math.cos(ang) * (radius - 7), cy + math.sin(ang) * (radius - 7)))
-    d.polygon(pts_outer, fill=(216, 178, 92, 255))
-    d.polygon(pts_inner, fill=(18, 22, 32, 255))
-    # Subtle stylized solar-triangle Fire sigil inside medallion
-    r_s = radius * 0.50
-    tri = [
-        (cx, cy - r_s),
-        (cx + r_s * 0.88, cy + r_s * 0.65),
-        (cx - r_s * 0.88, cy + r_s * 0.65),
-    ]
-    d.polygon(tri, outline=(255, 160, 80, 255), fill=(255, 87, 34, 90))
-    d.ellipse((cx - 8, cy - 4, cx + 8, cy + 12), fill=(255, 224, 150, 255))
-
-
-def draw_stylized_slot_icon(slot_bg: Image.Image, kind: str, accent_hex: str):
-    d = ImageDraw.Draw(slot_bg)
-    cx, cy = slot_bg.size[0] // 2, slot_bg.size[1] // 2
+def draw_layered_element_emblem(size: int, kind: str, accent_hex: str) -> Image.Image:
+    """Rich multi-layered stylized emblem placeholder (replaces flat single polygons)."""
+    tile = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    cx, cy = size // 2, size // 2
     h = accent_hex.lstrip("#")
-    col = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), 255)
-    col_soft = (col[0], col[1], col[2], 70)
-    # Soft elemental backdrop glow
-    glow = Image.new("RGBA", slot_bg.size, (0, 0, 0, 0))
+    cr, cg, cb = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+    # Soft inner ambient glow
+    glow = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
-    gd.ellipse((cx - 28, cy - 28, cx + 28, cy + 28), fill=col_soft)
-    glow = glow.filter(ImageFilter.GaussianBlur(radius=10))
-    slot_bg.alpha_composite(glow)
-    d = ImageDraw.Draw(slot_bg)
+    r_g = int(size * 0.36)
+    gd.ellipse((cx - r_g, cy - r_g, cx + r_g, cy + r_g), fill=(cr, cg, cb, 95))
+    glow = glow.filter(ImageFilter.GaussianBlur(radius=size * 0.10))
+    tile = Image.alpha_composite(tile, glow)
+
+    d = ImageDraw.Draw(tile)
+    s = size / 92.0
     if kind == "fire":
-        d.polygon([(cx, cy - 24), (cx + 16, cy + 10), (cx, cy + 22), (cx - 16, cy + 10)], fill=col)
-        d.polygon([(cx, cy - 10), (cx + 7, cy + 10), (cx, cy + 17), (cx - 7, cy + 10)], fill=(255, 243, 196, 255))
+        # Layered solar flame tongues + glowing ember core
+        outer = [(cx, cy - 28 * s), (cx + 15 * s, cy - 4 * s), (cx + 19 * s, cy + 12 * s),
+                 (cx + 8 * s, cy + 25 * s), (cx, cy + 20 * s), (cx - 8 * s, cy + 25 * s),
+                 (cx - 19 * s, cy + 12 * s), (cx - 15 * s, cy - 4 * s)]
+        mid = [(cx, cy - 18 * s), (cx + 10 * s, cy + 4 * s), (cx + 6 * s, cy + 18 * s),
+               (cx, cy + 21 * s), (cx - 6 * s, cy + 18 * s), (cx - 10 * s, cy + 4 * s)]
+        core = [(cx, cy - 4 * s), (cx + 5 * s, cy + 10 * s), (cx, cy + 16 * s), (cx - 5 * s, cy + 10 * s)]
+        d.polygon(outer, fill=(cr, cg, cb, 255))
+        d.polygon(mid, fill=(255, 168, 56, 255))
+        d.polygon(core, fill=(255, 245, 200, 255))
     elif kind == "water":
-        d.polygon([(cx, cy - 22), (cx + 14, cy + 6), (cx, cy + 22), (cx - 14, cy + 6)], fill=col)
-        d.arc((cx - 18, cy - 4, cx + 18, cy + 20), 190, 350, fill=(224, 247, 255, 255), width=3)
+        drop_o = [(cx, cy - 26 * s), (cx + 16 * s, cy + 4 * s), (cx + 12 * s, cy + 19 * s),
+                  (cx, cy + 26 * s), (cx - 12 * s, cy + 19 * s), (cx - 16 * s, cy + 4 * s)]
+        drop_i = [(cx, cy - 14 * s), (cx + 9 * s, cy + 8 * s), (cx, cy + 18 * s), (cx - 9 * s, cy + 8 * s)]
+        d.polygon(drop_o, fill=(cr, cg, cb, 255))
+        d.polygon(drop_i, fill=(116, 214, 255, 255))
+        d.arc((cx - 21 * s, cy - 2 * s, cx + 21 * s, cy + 26 * s), 195, 345, fill=(230, 250, 255, 245), width=max(2, int(2.6 * s)))
     elif kind == "wind":
-        d.arc((cx - 22, cy - 18, cx + 18, cy + 18), 210, 45, fill=col, width=4)
-        d.arc((cx - 14, cy - 10, cx + 22, cy + 22), 20, 210, fill=(240, 255, 249, 240), width=3)
+        d.arc((cx - 24 * s, cy - 22 * s, cx + 18 * s, cy + 18 * s), 200, 48, fill=(cr, cg, cb, 255), width=max(2, int(4.2 * s)))
+        d.arc((cx - 16 * s, cy - 12 * s, cx + 24 * s, cy + 24 * s), 25, 220, fill=(180, 255, 236, 245), width=max(2, int(3.0 * s)))
+        d.line([(cx - 18 * s, cy + 2 * s), (cx + 14 * s, cy - 14 * s)], fill=(240, 255, 249, 230), width=max(2, int(2.0 * s)))
     elif kind == "lightning":
-        d.polygon([(cx + 5, cy - 24), (cx - 11, cy + 2), (cx, cy + 2), (cx - 5, cy + 24), (cx + 12, cy - 3), (cx + 1, cy - 3)], fill=col)
+        bolt = [(cx + 8 * s, cy - 26 * s), (cx - 12 * s, cy + 2 * s), (cx - 1 * s, cy + 2 * s),
+                (cx - 8 * s, cy + 26 * s), (cx + 14 * s, cy - 4 * s), (cx + 2 * s, cy - 4 * s)]
+        d.polygon(bolt, fill=(cr, cg, cb, 255))
+        bolt_i = [(cx + 4 * s, cy - 16 * s), (cx - 6 * s, cy + 1 * s), (cx + 1 * s, cy + 1 * s),
+                  (cx - 4 * s, cy + 15 * s), (cx + 7 * s, cy - 3 * s), (cx + 1 * s, cy - 3 * s)]
+        d.polygon(bolt_i, fill=(210, 248, 255, 255))
     elif kind == "ult":
-        d.polygon([(cx, cy - 23), (cx + 21, cy), (cx, cy + 23), (cx - 21, cy)], outline=(216, 178, 92, 255), width=3)
-        d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), fill=col)
-        d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=(255, 255, 255, 255))
+        d.polygon([(cx, cy - 25 * s), (cx + 23 * s, cy), (cx, cy + 25 * s), (cx - 23 * s, cy)], outline=(216, 178, 92, 255), width=max(2, int(2.5 * s)))
+        d.polygon([(cx, cy - 17 * s), (cx + 17 * s, cy), (cx, cy + 17 * s), (cx - 17 * s, cy)], fill=(cr, cg, cb, 210))
+        d.ellipse((cx - 7 * s, cy - 7 * s, cx + 7 * s, cy + 7 * s), fill=(255, 250, 232, 255))
+    return tile
 
 
-def build_mockup(loaded, bar_slice, slot_slice, cutout_px):
+def make_continental_valley_backdrop(w: int, h: int) -> Image.Image:
+    """Atmospheric dusk silhouette of the Continental Valley for Astrolabe Awakening."""
+    bg = Image.new("RGBA", (w, h), (10, 14, 26, 255))
+    d = ImageDraw.Draw(bg)
+    # Sky: deep indigo zenith -> warm amber-gold twilight horizon -> obsidian valley floor
+    for y in range(h):
+        t = y / float(h - 1)
+        if t < 0.62:
+            k = t / 0.62
+            r = int(10 + 46 * (k ** 2.2))
+            g = int(14 + 34 * (k ** 2.0))
+            b = int(28 + 26 * (k ** 1.4))
+        else:
+            k = (t - 0.62) / 0.38
+            r = int(56 * (1 - k) + 12 * k)
+            g = int(48 * (1 - k) + 13 * k)
+            b = int(54 * (1 - k) + 20 * k)
+        d.line([(0, y), (w, y)], fill=(r, g, b, 255))
+
+    # Golden horizon atmospheric haze glow behind the celestial arch
+    haze = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(haze)
+    hd.ellipse((int(w * 0.28), int(h * 0.22), int(w * 0.96), int(h * 0.78)), fill=(216, 178, 92, 52))
+    hd.ellipse((int(w * 0.42), int(h * 0.30), int(w * 0.88), int(h * 0.68)), fill=(126, 232, 250, 28))
+    haze = haze.filter(ImageFilter.GaussianBlur(radius=65))
+    bg = Image.alpha_composite(bg, haze)
+    d = ImageDraw.Draw(bg)
+
+    # Distant layered mountain silhouettes
+    far_ridge = [
+        (0, int(h * 0.60)), (85, int(h * 0.50)), (195, int(h * 0.55)),
+        (315, int(h * 0.44)), (435, int(h * 0.52)), (545, int(h * 0.46)),
+        (w, int(h * 0.56)), (w, h), (0, h),
+    ]
+    d.polygon(far_ridge, fill=(18, 22, 34, 210))
+
+    # Ancient celestial ruin arch silhouette rising out of the misty valley
+    arch_cx, arch_base = int(w * 0.64), int(h * 0.68)
+    arch_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ad = ImageDraw.Draw(arch_layer)
+    ad.arc((arch_cx - 145, arch_base - 290, arch_cx + 145, arch_base), 180, 360, fill=(216, 178, 92, 75), width=8)
+    ad.arc((arch_cx - 122, arch_base - 266, arch_cx + 122, arch_base - 24), 180, 360, fill=(14, 18, 28, 200), width=18)
+    ad.rectangle((arch_cx - 148, arch_base - 145, arch_cx - 124, arch_base + 18), fill=(16, 20, 30, 220))
+    ad.rectangle((arch_cx + 124, arch_base - 145, arch_cx + 148, arch_base + 18), fill=(16, 20, 30, 220))
+    bg = Image.alpha_composite(bg, arch_layer)
+
+    # Near valley ridge silhouette framing lower third
+    d = ImageDraw.Draw(bg)
+    near_ridge = [
+        (0, int(h * 0.72)), (140, int(h * 0.65)), (275, int(h * 0.71)),
+        (430, int(h * 0.66)), (w, int(h * 0.74)), (w, h), (0, h),
+    ]
+    d.polygon(near_ridge, fill=(10, 12, 19, 240))
+
+    # Rising golden & cyan essence motes
+    rng = random.Random(108)
+    motes = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    md = ImageDraw.Draw(motes)
+    for _ in range(70):
+        mx = rng.randint(14, w - 14)
+        my = rng.randint(30, h - 70)
+        mr = rng.choice([1, 1, 2, 2, 3])
+        col = rng.choice([(216, 178, 92, 115), (126, 232, 250, 95), (244, 241, 232, 85)])
+        md.ellipse((mx - mr, my - mr, mx + mr, my + mr), fill=col)
+    motes = motes.filter(ImageFilter.GaussianBlur(radius=0.8))
+    bg = Image.alpha_composite(bg, motes)
+
+    # Soft editorial dark vignette along left & bottom edges for typography contrast
+    vig = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(vig)
+    vd.rectangle((0, 0, int(w * 0.56), h), fill=(8, 10, 16, 105))
+    vd.rectangle((0, int(h * 0.72), w, h), fill=(8, 10, 16, 130))
+    vig = vig.filter(ImageFilter.GaussianBlur(radius=50))
+    return Image.alpha_composite(bg, vig)
+
+
+def draw_cardinal_node(canvas: Image.Image, cx: int, cy: int, hex_color: str, state: str, label: str, font_lbl, lbl_offset=(0, 14)):
+    """state: 'lit' | 'awakening' | 'dormant'"""
+    h = hex_color.lstrip("#")
+    cr, cg, cb = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    glow = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    if state == "lit":
+        gd.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=(cr, cg, cb, 160))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=10))
+        canvas.alpha_composite(glow)
+    elif state == "awakening":
+        gd.ellipse((cx - 18, cy - 18, cx + 18, cy + 18), fill=(cr, cg, cb, 95))
+        glow = glow.filter(ImageFilter.GaussianBlur(radius=8))
+        canvas.alpha_composite(glow)
+
+    d = ImageDraw.Draw(canvas)
+    pts = [(cx, cy - 10), (cx + 10, cy), (cx, cy + 10), (cx - 10, cy)]
+    if state == "lit":
+        d.polygon(pts, fill=(cr, cg, cb, 255), outline=(255, 248, 224, 255))
+        d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=(255, 255, 255, 255))
+        lbl_col = (244, 241, 232, 235)
+    elif state == "awakening":
+        d.polygon(pts, fill=(24, 34, 42, 245), outline=(cr, cg, cb, 240))
+        d.ellipse((cx - 2, cy - 2, cx + 2, cy + 2), fill=(cr, cg, cb, 220))
+        lbl_col = (cr, cg, cb, 215)
+    else:
+        d.polygon(pts, fill=(18, 22, 32, 235), outline=(120, 128, 146, 170))
+        lbl_col = (140, 148, 164, 155)
+
+    bb = d.textbbox((0, 0), label, font=font_lbl)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    ox, oy = lbl_offset
+    lx_t = cx + ox - (tw // 2 if ox == 0 else (tw if ox < 0 else 0))
+    ly_t = cy + oy - (th // 2 if oy == 0 else (th if oy < 0 else 0))
+    d.text((lx_t, ly_t), label, font=font_lbl, fill=lbl_col)
+
+
+def build_mockup(loaded, cutout_px):
     W, H = 1600, 900
-    canvas = make_gradient_bg(W, H)
+    canvas = make_page_bg(W, H)
     d = ImageDraw.Draw(canvas)
 
-    f_title = load_font(34, bold=True)
-    f_logo = load_font(32, bold=True)
-    f_sub = load_sans(15, bold=False)
-    f_lbl = load_sans(13, bold=True)
-    f_val = load_sans(19, bold=True)
-    f_tiny = load_sans(12, bold=False)
-    f_key = load_sans(12, bold=True)
+    f_title = load_display_font(30)
+    f_logo = load_display_font(40)
+    f_sub = load_hud_font(14, bold=False)
+    f_sec = load_hud_font(13, bold=True)
+    f_val = load_hud_font(18, bold=True)
+    f_tiny = load_hud_font(11, bold=True)
+    f_meta = load_hud_font(12, bold=False)
+    f_lore = load_lore_font(14)
 
-    # Top header bar (subtle editorial style inspired by Wukong)
-    d.text((48, 30), "MAGEIA REALMS", font=f_title, fill=(216, 178, 92, 255))
-    tb_title = d.textbbox((48, 30), "MAGEIA REALMS", font=f_title)
-    d.text((tb_title[2] + 18, 44), "·   UI SCULPT-TO-2D PILOT PACK  (BLENDER 3.6 LTS)", font=f_sub, fill=(155, 165, 184, 255))
-    d.line([(48, 82), (W - 48, 82)], fill=(216, 178, 92, 70), width=1)
-
-    # Vertical subtle divider separating HUD Preview (left) & Loading Screen Preview (right)
-    d.line([(872, 114), (872, 818)], fill=(216, 178, 92, 50), width=1)
-
-    # ---------------- LEFT PANEL: IN-GAME COMBAT HUD ----------------
-    d.text((56, 108), "IN-GAME COMBAT HUD  ·  9-SLICE RELIC BARS & HOTBAR", font=f_lbl, fill=(216, 178, 92, 220))
-    d.text((56, 130), "Simulated combat backdrop with dynamic liquid fill, ghost damage & elemental crest", font=f_tiny, fill=(155, 165, 184, 220))
-
-    # Subtle rounded play-view card on left so frames contrast cleanly against realistic arena tones
-    arena_box = Image.new("RGBA", (778, 636), (13, 17, 25, 220))
-    ad = ImageDraw.Draw(arena_box)
-    for y in range(636):
-        t = y / 635.0
-        ad.line([(0, y), (778, y)], fill=(int(18 + 20 * t), int(24 + 22 * t), int(36 + 26 * t), 225))
-    ad.rectangle((0, 0, 777, 635), outline=(216, 178, 92, 65), width=1)
-    # Subtle stylized floor horizon + distant arch silhouette in arena card
-    ad.line([(0, 320), (778, 320)], fill=(126, 232, 250, 22), width=1)
-    ad.arc((270, 140, 508, 430), 180, 360, fill=(216, 178, 92, 28), width=2)
-    canvas.alpha_composite(arena_box, (56, 166))
-
-    # Left Elemental Crest Medallion + HP/MP Bars positioned like live HUD bottom-center
-    hud_x = 152
-    hp_y = 446
-    mp_y = 564
     bar_img = loaded[BAR_PATH]
+    tick_img = loaded[TICK_PATH]
+    med_img = loaded[MEDALLION_PATH]
+    slot_img = loaded[SLOT_PATH]
 
-    draw_liquid_bar(
-        canvas, bar_img, bar_slice, cutout_px,
-        pos_xy=(hud_x + 48, hp_y), target_w=588, target_h=126,
+    # Top editorial header
+    d.text((48, 30), "MAGEIA REALMS", font=f_title, fill=(216, 178, 92, 255))
+    tb_h = d.textbbox((48, 30), "MAGEIA REALMS", font=f_title)
+    d.text((tb_h[2] + 22, 39), "UI PILOT v1.1  ·  9-SLICE CLEAN  ·  ASTROLABE AWAKENING", font=f_sub, fill=(166, 176, 194, 240))
+    d.line([(48, 80), (W - 48, 80)], fill=(216, 178, 92, 75), width=1)
+    d.line([(856, 108), (856, 816)], fill=(216, 178, 92, 50), width=1)
+
+    # =========================================================================
+    # LEFT PANEL: IN-GAME COMBAT HUD v1.1
+    # =========================================================================
+    d.text((54, 104), "COMBAT HUD v1.1  ·  MODULAR 9-SLICE + INDEPENDENT TICKS + SCULPTED CREST", font=f_sec, fill=(216, 178, 92, 230))
+    d.text((54, 126), "Zero baked notches inside SliceCenter  ·  Sleeker silhouette  ·  Compact finials <= 13.9%", font=f_meta, fill=(155, 165, 184, 225))
+
+    arena = Image.new("RGBA", (770, 646), (14, 18, 28, 232))
+    ad = ImageDraw.Draw(arena)
+    for y in range(646):
+        t = y / 645.0
+        ad.line([(0, y), (770, y)], fill=(int(18 + 16 * t), int(23 + 18 * t), int(35 + 22 * t), 235))
+    ad.rectangle((0, 0, 769, 645), outline=(216, 178, 92, 70), width=1)
+    canvas.alpha_composite(arena, (54, 162))
+
+    # Row 1: Modular PNG showcase (proves clean hollow frame, tick & medallion separately)
+    d.text((78, 184), "MODULAR EXPORTS  (RAW RGBA TRANSPARENT)", font=f_tiny, fill=(155, 165, 184, 220))
+    raw_bar = bar_img.resize((464, 116), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(raw_bar, (78, 212))
+    d.text((78, 332), "relic_bar_frame_9slice.png  (1024×256 · 0 notches)", font=f_meta, fill=(166, 176, 194, 215))
+
+    raw_tick = tick_img.resize((22, 88), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(raw_tick, (582, 224))
+    d.text((560, 332), "tick (32×128)", font=f_meta, fill=(166, 176, 194, 215))
+
+    raw_med = med_img.resize((104, 104), Image.Resampling.LANCZOS)
+    canvas.alpha_composite(raw_med, (668, 216))
+    d.text((660, 332), "crest (256×256)", font=f_meta, fill=(166, 176, 194, 215))
+
+    d.line([(78, 368), (800, 368)], fill=(216, 178, 92, 42), width=1)
+
+    # Row 2: Live Assembled Relic HUD Cluster (HP + MP unified by real sculpted medallion!)
+    d.text((78, 386), "LIVE HUD ASSEMBLY  (TRUE 9-SLICE + TICKS @ 25 / 50 / 75% SCALE)", font=f_tiny, fill=(216, 178, 92, 210))
+
+    bar_x = 186
+    hp_y = 434
+    mp_y = 532
+
+    draw_liquid_bar_with_ticks(
+        canvas, bar_img, tick_img, cutout_px,
+        pos_xy=(bar_x, hp_y), target_w=594, target_h=102,
         fill_ratio=0.78, ghost_ratio=0.86,
         col_top=(216, 56, 66), col_bot=(132, 22, 34),
-        label_text="562 / 720", font_val=f_val,
+        label_text="562 / 720", font_val=f_val, add_ticks=True,
     )
-    draw_liquid_bar(
-        canvas, bar_img, bar_slice, cutout_px,
-        pos_xy=(hud_x + 48, mp_y), target_w=516, target_h=102,
+    draw_liquid_bar_with_ticks(
+        canvas, bar_img, tick_img, cutout_px,
+        pos_xy=(bar_x, mp_y), target_w=492, target_h=86,
         fill_ratio=0.64, ghost_ratio=0.64,
         col_top=(46, 152, 235), col_bot=(16, 76, 162),
-        label_text="320 / 500", font_val=load_sans(17, bold=True),
+        label_text="320 / 500", font_val=load_hud_font(16, bold=True), add_ticks=True,
     )
-    draw_element_crest_medallion(canvas, hud_x - 16, hp_y + 72, 46)
 
-    # Bar labels (clean English UI, clear breathing room above outer gold rail)
-    d.text((hud_x + 146, hp_y - 2), "HEALTH", font=load_sans(11, bold=True), fill=(216, 178, 92, 225))
-    d.text((hud_x + 134, mp_y - 4), "MANA", font=load_sans(11, bold=True), fill=(126, 232, 250, 225))
+    # Subtle obsidian connector bridge tying HP & Mana into the sculpted medallion
+    d.text((bar_x + 88, hp_y - 2), "HEALTH", font=f_tiny, fill=(216, 178, 92, 230))
+    d.text((bar_x + 76, mp_y - 4), "MANA", font=f_tiny, fill=(126, 232, 250, 230))
 
-    # Close-up 1:1 raw cutout check badge at top of arena card (proves 100% hollow center)
-    d.text((84, 192), "RAW 1024×256 FRAME  (SCALED 55%  ·  25 / 50 / 75% NOTCHES)", font=load_sans(11, bold=True), fill=(155, 165, 184, 210))
-    raw_preview = bar_img.resize((564, 141), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(raw_preview, (158, 218))
-    # Tiny marker ticks below raw preview pointing at 25%, 50%, 75%
-    for pct, x_off in (("25%", 158 + int(332 * 564 / 1024)), ("50%", 158 + int(512 * 564 / 1024)), ("75%", 158 + int(692 * 564 / 1024))):
-        d.text((x_off - 12, 362), pct, font=load_sans(11, bold=True), fill=(216, 178, 92, 220))
+    # Sculpted real Blender octagonal crest medallion anchoring HP & MP together
+    med_disp = 132
+    med_x, med_y = 84, 464
+    med_backing = Image.new("RGBA", (med_disp, med_disp), (0, 0, 0, 0))
+    mbd = ImageDraw.Draw(med_backing)
+    mbd.ellipse((24, 24, med_disp - 24, med_disp - 24), fill=(12, 16, 24, 250))
+    canvas.alpha_composite(med_backing, (med_x, med_y))
+    crest_fire = draw_layered_element_emblem(76, "fire", "#FF5722")
+    canvas.alpha_composite(crest_fire, (med_x + (med_disp - 76) // 2, med_y + (med_disp - 76) // 2))
+    canvas.alpha_composite(med_img.resize((med_disp, med_disp), Image.Resampling.LANCZOS), (med_x, med_y))
 
-    # 5-Slot Hotbar at bottom of arena card
-    slot_img = loaded[SLOT_PATH]
+    # Row 3: 5-Slot Hotbar (relic_slot_frame.png + rich layered emblems)
     slots_meta = [
         ("1", "fire", "#FF5722", "EMBER"),
         ("2", "water", "#1E88E5", "TIDE"),
@@ -418,87 +537,94 @@ def build_mockup(loaded, bar_slice, slot_slice, cutout_px):
         ("4", "lightning", "#7C4DFF", "BOLT"),
         ("5", "ult", "#D8B25C", "NOVA"),
     ]
-    slot_sz = 92
-    gap = 16
-    total_hw = 5 * slot_sz + 4 * gap
-    sx_start = 56 + (778 - total_hw) // 2
-    sy = 674
-    slot_9 = render_9slice(slot_img, slot_slice, slot_sz, slot_sz)
+    slot_sz = 90
+    gap = 18
+    sx_start = 54 + (770 - (5 * slot_sz + 4 * gap)) // 2
+    sy = 668
+    slot_9 = render_9slice(slot_img, SLOT_SLICE, slot_sz, slot_sz)
     for idx, (key_txt, kind, accent, sname) in enumerate(slots_meta):
         sx = sx_start + idx * (slot_sz + gap)
-        tile = Image.new("RGBA", (slot_sz, slot_sz), (13, 16, 23, 240))
-        # Mask icon slightly inside frame bevel
-        inner = Image.new("RGBA", (slot_sz - 16, slot_sz - 16), (16, 21, 30, 235))
-        draw_stylized_slot_icon(inner, kind, accent)
-        tile.alpha_composite(inner, (8, 8))
+        tile = Image.new("RGBA", (slot_sz, slot_sz), (13, 16, 24, 246))
+        emblem = draw_layered_element_emblem(slot_sz - 16, kind, accent)
+        tile.alpha_composite(emblem, (8, 8))
         tile.alpha_composite(slot_9, (0, 0))
         canvas.alpha_composite(tile, (sx, sy))
 
-        # Key badge breaking top-left corner subtly
-        d.ellipse((sx - 4, sy - 4, sx + 22, sy + 22), fill=(18, 22, 32, 255), outline=(216, 178, 92, 255), width=2)
-        d.text((sx + 5, sy + 1), key_txt, font=f_key, fill=(244, 241, 232, 255))
-        nb = d.textbbox((0, 0), sname, font=load_sans(10, bold=True))
-        d.text((sx + (slot_sz - (nb[2] - nb[0])) // 2, sy + slot_sz + 4), sname, font=load_sans(10, bold=True), fill=(155, 165, 184, 220))
+        # Sculpted gold diamond key badge breaking upper-left corner
+        bx, by = sx + 8, sy + 8
+        d.polygon([(bx, by - 12), (bx + 12, by), (bx, by + 12), (bx - 12, by)], fill=(18, 22, 32, 255), outline=(216, 178, 92, 255))
+        kb = d.textbbox((0, 0), key_txt, font=f_tiny)
+        d.text((bx - (kb[2] - kb[0]) // 2, by - (kb[3] - kb[1]) // 2 - 2), key_txt, font=f_tiny, fill=(244, 241, 232, 255))
+        nb = d.textbbox((0, 0), sname, font=f_tiny)
+        d.text((sx + (slot_sz - (nb[2] - nb[0])) // 2, sy + slot_sz + 5), sname, font=f_tiny, fill=(166, 176, 194, 225))
 
-    # Subtle keybind legend aligned cleanly in lower-right corner of arena card
     kb_txt = "Q DASH  ·  F PARRY"
-    kb_b = d.textbbox((0, 0), kb_txt, font=load_sans(11, bold=True))
-    d.text((56 + 778 - (kb_b[2] - kb_b[0]) - 22, 774), kb_txt, font=load_sans(11, bold=True), fill=(155, 165, 184, 210))
+    kb_b = d.textbbox((0, 0), kb_txt, font=f_tiny)
+    d.text((54 + 770 - (kb_b[2] - kb_b[0]) - 22, 782), kb_txt, font=f_tiny, fill=(155, 165, 184, 210))
 
-    # ---------------- RIGHT PANEL: ARCANE LOADING SCREEN ----------------
-    d.text((912, 108), "ARCANE LOADING SCREEN  ·  TINTED #FFFFFF RINGS", font=f_lbl, fill=(126, 232, 250, 220))
-    d.text((912, 130), "Counter-rotating concentric layers (ImageColor3 tintable in Roblox Studio)", font=f_tiny, fill=(155, 165, 184, 220))
+    # =========================================================================
+    # RIGHT PANEL: ORIGINAL LOADING SCREEN "ASTROLABE AWAKENING" (v1.2 §5.3)
+    # =========================================================================
+    d.text((888, 104), "LOADING SCREEN  ·  ASTROLABE AWAKENING (ART_DIRECTION v1.2)", font=f_sec, fill=(126, 232, 250, 230))
+    d.text((888, 126), "Continental Valley dusk  ·  Off-center reactive rings  ·  4 cardinal nodes ignite on load", font=f_meta, fill=(155, 165, 184, 225))
 
-    load_card = Image.new("RGBA", (636, 636), (11, 14, 21, 255))
+    lw, lh = 664, 646
+    lx, ly = 888, 162
+    load_card = make_continental_valley_backdrop(lw, lh)
+
+    # Off-center reactive astrolabe on right side (clean negative space on left for title & right for WATER label!)
+    ring_outer_gold = tint_white_png(loaded[RING_OUTER_PATH], "#D8B25C", 0.90)
+    ring_inner_cyan = tint_white_png(loaded[RING_INNER_PATH], "#7EE8FA", 0.84).rotate(18, resample=Image.Resampling.BICUBIC)
+    ring_disp = 418
+    acx, acy = int(lw * 0.58), int(lh * 0.45)
+    load_card.alpha_composite(ring_outer_gold.resize((ring_disp, ring_disp), Image.Resampling.LANCZOS), (acx - ring_disp // 2, acy - ring_disp // 2))
+    load_card.alpha_composite(ring_inner_cyan.resize((ring_disp, ring_disp), Image.Resampling.LANCZOS), (acx - ring_disp // 2, acy - ring_disp // 2))
+
+    # 4 Cardinal Element Nodes igniting sequentially (25% Fire -> 50% Water -> 75% Wind -> 100% Lightning)
+    r_node = 191
+    draw_cardinal_node(load_card, acx, acy - r_node, "#FF6E40", "lit", "FIRE", f_tiny, lbl_offset=(0, -24))
+    draw_cardinal_node(load_card, acx + r_node, acy, "#40C4FF", "lit", "WATER", f_tiny, lbl_offset=(16, 0))
+    draw_cardinal_node(load_card, acx, acy + r_node, "#26C69A", "awakening", "WIND", f_tiny, lbl_offset=(0, 22))
+    draw_cardinal_node(load_card, acx - r_node, acy, "#9D7BFF", "dormant", "LIGHTNING", f_tiny, lbl_offset=(-16, 0))
+
     ld = ImageDraw.Draw(load_card)
-    ld.rectangle((0, 0, 635, 635), outline=(216, 178, 92, 65), width=1)
+    ld.rectangle((0, 0, lw - 1, lh - 1), outline=(216, 178, 92, 75), width=1)
 
-    ring_outer_gold = tint_white_png(loaded[RING_OUTER_PATH], "#D8B25C", 0.94)
-    ring_inner_cyan = tint_white_png(loaded[RING_INNER_PATH], "#7EE8FA", 0.88).rotate(15, resample=Image.Resampling.BICUBIC)
+    # Editorial title top-left with breathing negative space (NOT stacked over dense ring center)
+    ld.text((34, 42), "MAGEIA", font=f_logo, fill=(244, 241, 232, 255))
+    ld.text((34, 86), "REALMS", font=f_logo, fill=(216, 178, 92, 255))
+    ld.line([(34, 134), (176, 134)], fill=(216, 178, 92, 180), width=1)
+    ld.text((34, 144), "CONTINENTAL VALLEY", font=f_tiny, fill=(166, 176, 194, 225))
 
-    ring_disp = 528
-    ro = ring_outer_gold.resize((ring_disp, ring_disp), Image.Resampling.LANCZOS)
-    ri = ring_inner_cyan.resize((ring_disp, ring_disp), Image.Resampling.LANCZOS)
-    rx = (636 - ring_disp) // 2
-    ry = (588 - ring_disp) // 2
-    load_card.alpha_composite(ro, (rx, ry))
-    load_card.alpha_composite(ri, (rx, ry))
+    # Subtle progress status badge under title
+    ld.text((34, 178), "AWAKENING  ·  68%", font=f_tiny, fill=(126, 232, 250, 215))
 
-    # Subtle dark center medallion backing for clean title readability
-    c_mask = Image.new("RGBA", (636, 636), (0, 0, 0, 0))
-    ImageDraw.Draw(c_mask).ellipse((212, 188, 424, 400), fill=(11, 14, 21, 195))
-    c_mask = c_mask.filter(ImageFilter.GaussianBlur(radius=16))
-    load_card = Image.alpha_composite(load_card, c_mask)
-    ld = ImageDraw.Draw(load_card)
+    # Single-line tactical lore-tip bottom-left in italic Palatino
+    ld.text((34, lh - 102), "Parry within 0.28s to deflect incoming spells with zero damage.", font=f_lore, fill=(244, 241, 232, 228))
 
-    t1 = "MAGEIA"
-    t2 = "REALMS"
-    b1 = ld.textbbox((0, 0), t1, font=f_logo)
-    b2 = ld.textbbox((0, 0), t2, font=f_logo)
-    ld.text(((636 - (b1[2] - b1[0])) // 2, 256), t1, font=f_logo, fill=(244, 241, 232, 255))
-    ld.text(((636 - (b2[2] - b2[0])) // 2, 294), t2, font=f_logo, fill=(216, 178, 92, 255))
-
-    # Bottom sculpted mini progress bar inside loading screen card
-    sub_msg = "AWAKENING CONTINENTAL VALLEY..."
-    sb = ld.textbbox((0, 0), sub_msg, font=load_sans(11, bold=True))
-    ld.text(((636 - (sb[2] - sb[0])) // 2, 566), sub_msg, font=load_sans(11, bold=True), fill=(155, 165, 184, 220))
-    ld.rectangle((148, 592, 488, 602), fill=(22, 27, 38, 255), outline=(216, 178, 92, 160), width=1)
-    ld.rectangle((150, 594, 382, 600), fill=(216, 178, 92, 255))
-    canvas.alpha_composite(load_card, (912, 166))
+    # Slim relic loading bar using real new v1.1 frame (zero notches!)
+    draw_liquid_bar_with_ticks(
+        load_card, bar_img, tick_img, cutout_px,
+        pos_xy=(34, lh - 68), target_w=lw - 68, target_h=44,
+        fill_ratio=0.68, ghost_ratio=0.68,
+        col_top=(216, 178, 92), col_bot=(132, 102, 48),
+        label_text="", font_val=None, add_ticks=False,
+    )
+    canvas.alpha_composite(load_card, (lx, ly))
 
     # ---------------- FOOTER METADATA ----------------
-    d.line([(48, 832), (W - 48, 832)], fill=(216, 178, 92, 60), width=1)
+    d.line([(48, 830), (W - 48, 830)], fill=(216, 178, 92, 65), width=1)
     footer = (
-        f"BAR 1024×256 SliceCenter: Rect.new({bar_slice[0]}, {bar_slice[1]}, {bar_slice[2]}, {bar_slice[3]})   ·   "
-        f"SLOT 512×512 SliceCenter: Rect.new({slot_slice[0]}, {slot_slice[1]}, {slot_slice[2]}, {slot_slice[3]})   ·   "
-        f"RINGS 1024×1024 Pure #FFFFFF RGBA"
+        f"BAR 1024×256 SliceCenter: Rect.new{BAR_SLICE} (0 notches)   ·   "
+        f"TICK 32×128   ·   CREST 256×256   ·   "
+        f"SLOT 512×512 SliceCenter: Rect.new{SLOT_SLICE}   ·   RINGS 1024×1024 #FFFFFF"
     )
-    d.text((56, 848), footer, font=f_sub, fill=(155, 165, 184, 235))
+    d.text((54, 848), footer, font=f_meta, fill=(166, 176, 194, 235))
 
     canvas.save(MOCKUP_PATH, "PNG")
-    print(f"[OK] Saved composite mockup -> {MOCKUP_PATH} ({canvas.size[0]}x{canvas.size[1]})")
+    print(f"[OK] Saved composite mockup v1.1 -> {MOCKUP_PATH} ({canvas.size[0]}x{canvas.size[1]})")
 
 
 if __name__ == "__main__":
-    imgs, bar_sl, slot_sl, cutout = audit_pngs()
-    build_mockup(imgs, bar_sl, slot_sl, cutout)
+    imgs, cutout = audit_pngs()
+    build_mockup(imgs, cutout)

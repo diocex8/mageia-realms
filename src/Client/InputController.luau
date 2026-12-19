@@ -172,17 +172,26 @@ local function bindActionControls(): ()
 		end
 		return Enum.ContextActionResult.Pass
 	end, true, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
+	if hudHandle and typeof(hudHandle.Slots) == "table" then
+		for index = 1, 5 do
+			local slot = hudHandle.Slots[index]
+			local btn = slot and slot:FindFirstChild("Button")
+			if btn and btn:IsA("GuiButton") then
+				connections[#connections + 1] = btn.Activated:Connect(function()
+					tryCastSlot(index)
+				end)
+			end
+		end
+	end
 end
 
 function InputController.init(hudController: any): ()
 	if initialized then
 		return
 	end
-	initialized = true
-	hudHandle = hudController
+	initialized, hudHandle = true, hudController
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local castObj = remotes:WaitForChild("CastSpellRequest")
-	local syncObj = remotes:WaitForChild("CombatStateSync")
+	local castObj, syncObj = remotes:WaitForChild("CastSpellRequest"), remotes:WaitForChild("CombatStateSync")
 	if castObj:IsA("RemoteEvent") then
 		castRemote = castObj
 	end

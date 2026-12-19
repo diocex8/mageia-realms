@@ -1,12 +1,13 @@
 --!strict
--- Motor central de microinteracciones. Un botón = un tween + un sonido opcional.
+-- Motor central de microinteracciones: Activated (PC+Touch+Gamepad), hover/press y modales fluidos.
 local TweenService = game:GetService("TweenService")
 
 local UIAnimator = {}
 
-local HOVER_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PRESS_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RELEASE_INFO = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local HOVER_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local PRESS_INFO = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local RELEASE_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local CLOSE_INFO = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 local activeSweeps = setmetatable({}, { __mode = "k" })
 
 type BindingContext = {
@@ -21,57 +22,67 @@ type BindingContext = {
 	connections: { RBXScriptConnection },
 }
 
-local function ensureScale(button: GuiObject): UIScale
-	local found = button:FindFirstChildOfClass("UIScale")
+local function ensureScale(target: GuiObject): UIScale
+	local found = target:FindFirstChildOfClass("UIScale")
 	if found then
 		return found
 	end
 	local scale = Instance.new("UIScale")
 	scale.Name = "AnimScale"
-	scale.Parent = button
+	scale.Parent = target
 	return scale
 end
 
-local function ensureStroke(button: GuiObject): UIStroke
-	local found = button:FindFirstChildOfClass("UIStroke")
+local function ensureStroke(target: GuiObject): UIStroke
+	local found = target:FindFirstChildOfClass("UIStroke")
 	if found then
 		return found
 	end
 	local stroke = Instance.new("UIStroke")
 	stroke.Name = "AnimStroke"
-	stroke.Thickness = 2
-	stroke.Parent = button
+	stroke.Thickness = 1.6
+	stroke.LineJoinMode = Enum.LineJoinMode.Bevel
+	stroke.Parent = target
 	return stroke
 end
 
-local function tweenScale(scale: UIScale, target: number, info: TweenInfo): ()
-	TweenService:Create(scale, info, { Scale = target }):Play()
+local function tweenScale(scale: UIScale, targetScale: number, info: TweenInfo): ()
+	TweenService:Create(scale, info, { Scale = targetScale }):Play()
 end
 
 local function track(context: BindingContext, signal: RBXScriptSignal, callback: () -> ()): ()
 	context.connections[#context.connections + 1] = signal:Connect(callback)
 end
 
-local function bindPointer(context: BindingContext): ()
-	track(context, context.button.MouseEnter, function()
-		context.isHovered = true
-		tweenScale(context.scale, 1.05, HOVER_INFO)
+local function setHoverVisual(context: BindingContext, active: boolean): ()
+	context.isHovered = active
+	if active then
+		tweenScale(context.scale, 1.04, HOVER_INFO)
 		context.stroke.Color = context.accentColor
-	end)
-	track(context, context.button.MouseLeave, function()
-		context.isHovered = false
+	else
 		tweenScale(context.scale, 1, RELEASE_INFO)
 		context.stroke.Color = context.baseColor
+	end
+end
+
+local function bindPointer(context: BindingContext): ()
+	track(context, context.button.MouseEnter, function()
+		setHoverVisual(context, true)
+	end)
+	track(context, context.button.MouseLeave, function()
+		setHoverVisual(context, false)
 	end)
 	track(context, context.button.MouseButton1Down, function()
 		tweenScale(context.scale, 0.95, PRESS_INFO)
 	end)
 	track(context, context.button.MouseButton1Up, function()
-		local target = 1
+		local targetScale = 1
 		if context.isHovered then
-			target = 1.05
+			targetScale = 1.04
 		end
-		tweenScale(context.scale, target, RELEASE_INFO)
+		tweenScale(context.scale, targetScale, RELEASE_INFO)
+	end)
+	track(context, context.button.Activated, function()
 		if context.onClick then
 			context.onClick()
 		end
@@ -80,14 +91,10 @@ end
 
 local function bindGamepad(context: BindingContext): ()
 	track(context, context.button.SelectionGained, function()
-		context.isHovered = true
-		tweenScale(context.scale, 1.05, HOVER_INFO)
-		context.stroke.Color = context.accentColor
+		setHoverVisual(context, true)
 	end)
 	track(context, context.button.SelectionLost, function()
-		context.isHovered = false
-		tweenScale(context.scale, 1, RELEASE_INFO)
-		context.stroke.Color = context.baseColor
+		setHoverVisual(context, false)
 	end)
 end
 
@@ -180,9 +187,27 @@ function UIAnimator.tweenBarFill(bar: GuiObject, ratio: number, seconds: number,
 end
 
 function UIAnimator.openModal(panel: CanvasGroup): ()
+	local scale = ensureScale(panel)
 	panel.GroupTransparency = 1
-	local info = TweenInfo.new(0.26, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	scale.Scale = 0.94
+	local info = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(panel, info, { GroupTransparency = 0 }):Play()
+	TweenService:Create(scale, info, { Scale = 1 }):Play()
+end
+
+function UIAnimator.closeModal(panel: CanvasGroup, onDone: (() -> ())?): ()
+	local scale = ensureScale(panel)
+	local fade = TweenService:Create(panel, CLOSE_INFO, { GroupTransparency = 1 })
+	TweenService:Create(scale, CLOSE_INFO, { Scale = 0.96 }):Play()
+	fade.Completed:Once(function()
+		panel.Visible = false
+		scale.Scale = 1
+		panel.GroupTransparency = 0
+		if onDone then
+			onDone()
+		end
+	end)
+	fade:Play()
 end
 
 return UIAnimator

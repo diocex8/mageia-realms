@@ -1,6 +1,7 @@
 --!strict
--- Bootstrap cliente: monta HUD, VFX, Audio, Input, DojoDebugOverlay e ImpactJuice.
+-- Bootstrap cliente: monta HUD, gestor único de modales, VFX, Audio, Input y DojoDebugOverlay.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -9,6 +10,7 @@ if playerGui:FindFirstChild("MageiaRealmsHUD") then
 	return
 end
 
+local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local ScreenScaler = require(player.PlayerScripts.Client.UI.ScreenScaler)
 local HUDView = require(player.PlayerScripts.Client.UI.HUDView)
 local DojoDebugOverlay = require(player.PlayerScripts.Client.UI.DojoDebugOverlay)
@@ -29,20 +31,30 @@ screenGui.Parent = playerGui
 ScreenScaler.attach(screenGui)
 local hud = HUDView.mount(screenGui, "Fire")
 DojoDebugOverlay.init(screenGui)
+ModalKit.attachBackdrop(screenGui, EconomyDockView.setActiveTab)
+
 RuneForgeModal.mount(screenGui)
-GrimoireModal.mount(screenGui)
+GrimoireModal.mount(screenGui, function(elementId: string)
+	HUDView.setElement(hud, elementId)
+end)
 FusionAltarModal.mount(screenGui)
+
+ModalKit.registerModal("GRIMOIRE", GrimoireModal.setVisible)
+ModalKit.registerModal("ALTAR", FusionAltarModal.setVisible)
+ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
+
 EconomyDockView.mount(screenGui, {
 	OnGrimoire = function()
-		GrimoireModal.setVisible(true)
+		ModalKit.toggleModal("GRIMOIRE")
 	end,
 	OnAltar = function()
-		FusionAltarModal.setVisible(true)
+		ModalKit.toggleModal("ALTAR")
 	end,
 	OnShop = function()
-		RuneForgeModal.setVisible(true)
+		ModalKit.toggleModal("SHOP")
 	end,
 })
+
 VFXController.init()
 ImpactJuiceController.init()
 InputController.init(hud)

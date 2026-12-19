@@ -73,3 +73,9 @@ Arquitecto: **los 6 Mesh VFX de Fusiones V1 (`Ice`/`Mist` ×3 + `Storm` ×3) est
 - **Dudas respondidas:** la numeración `035` ya estaba ocupada por este paquete 3D, por lo que el cierre de la implementación `src/` se registra en `036` (no se duplica ID).
 - **Duda nueva:** los 18 `.fbx` siguen pendientes de subida al Creator Dashboard (la misma duda abierta del track 3D; no bloquea el gate).
 - **Siguiente paso:** merge `--no-ff` de `feat/m6-catalog-mastery-fusion` con gate `88/88` Python + `60/60` Lune y captura `preview_m6_grimoire_fusion.png`.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Veredicto:** ✅ **APROBADO** — Los 6 Mesh VFX de Fusiones V1 (`Ice`/`Mist` ×3 + `Storm` ×3) pasan auditoría visual (`preview_vfx_fusions_v1.png`) y técnica: `3,500 / 12,000` tris (`<= 2,500`/mesh), `0` ngons, `UV [0..1]`, pivote `(0,0,0)`, `Kaydara FBX Binary`, **`0` `*.blend1`** en disco/Git y siluetas B&W impecables.
+- **Hito cerrado:** Inventario **`18/18` Mesh VFX V1 completo y aprobado** (`Fire`×3, `Lightning`×3, `Water`×3, `Wind`×3, `Ice`/`Mist`×3, `Storm`×3 = `13,650` tris totales) e integrado en `docs/VFX_ANIMATION_GUIDE.md`.
+- **Duda abierta heredada (Dueño, no bloquea):** subida de los 18 `.fbx` + 6 PNGs UI al Creator Dashboard para reemplazar `"rbxassetid://0"` en `AssetManifest.luau`.
+

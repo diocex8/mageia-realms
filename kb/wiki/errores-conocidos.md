@@ -61,6 +61,16 @@ validado: 2026-12-06
     - **Qué pasó:** la herramienta devuelve la imagen en la conversación y el texto `"Captured the Client view."`, pero ni `capture_id` con ruta absoluta, ni `PrintWindow` sobre Studio minimizado, ni `video_capture` (`NoDeviceSupport`) producen un archivo utilizable.
     - **Regla anti-repetición:** para evidencia visual guardada, pedir autorización para traer Studio al frente, capturar con `System.Drawing.CopyFromScreen`, guardar en `assets_src/exports/` y devolver el foco a la ventana original; documentar el límite en la bitácora.
 
+23. **Modales sin exclusión mutua y con backdrops oscuros individuales (hallazgo Play Solo M6 `037`, 2026-12-18):**
+    - **Qué pasó:** `GrimoireModal`, `FusionAltarModal` y `RuneForgeModal` creaban cada uno su propio `Frame` negro (`BackgroundTransparency = 0.35..0.45`) y `Init.client.luau` abría uno sin cerrar los otros. Al pulsar `GRIMOIRE` y luego `ALTAR`, ambos modales se superponían y los velos negros se apilaban oscureciendo toda la pantalla.
+    - **Regla anti-repetición:** Todos los modales pasan por `ModalKit.registerModal` / `ModalKit.toggleModal` con **exclusión mutua estricta** y **un único backdrop sutil (`Transparency = 0.72`)** clickeable para cerrar + tecla `ESC`.
+24. **Colocar `EconomyDockView` en `Y = 0.018` invadiendo los controles del TopBar de Roblox (hallazgo Play Solo M6 `037`, 2026-12-18):**
+    - **Qué pasó:** En el cliente real, el pill de micrófono/cámara del TopBar de Roblox se dibuja arriba a la derecha y tapó directamente los botones `ALTAR` y `SHOP`.
+    - **Regla anti-repetición:** Todo dock Top-Right debe situarse en **`Y >= 0.085`** con **`ZIndex >= 20`** para despejar el TopBar nativo y permanecer siempre accesible incluso con un modal abierto.
+25. **Hotbar sin evento `Activated` y `UIAnimator` atado a `MouseButton1Up` (hallazgo Play Solo M6 `037`, 2026-12-18):**
+    - **Qué pasó:** `HotbarSlot` pasaba `onClick = nil` y `InputController` solo escuchaba teclas `1..5`, por lo que hacer click/tap en los 5 botones de hechizos no lanzaba ninguna habilidad. Además, `MouseButton1Up` dispara clicks accidentales al arrastrar y falla en gamepad/táctil.
+    - **Regla anti-repetición:** Todo botón usa `GuiButton.Activated` en `UIAnimator.bindInteractiveButton`, e `InputController` conecta `Activated` de las 5 ranuras de `HUDView.Slots` a `tryCastSlot(index)`.
+
 ## Relacionadas
 - [[wiki/INDEX]]
 - [[wiki/arquitectura-roblox-datamodel]]

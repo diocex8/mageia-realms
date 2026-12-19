@@ -1,5 +1,5 @@
 --!strict
--- Fusion Altar Reference-First (Variant A): rutas bifurcadas Ice/Mist y Storm, coste y afinidad -25%.
+-- Fusion Altar (Reference-First): 3 cámaras verticales esculpidas (Ice, Mist, Storm), cero jerga interna.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -8,19 +8,18 @@ local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 
 local FusionAltarModal = {}
 
-local backdrop: Frame? = nil
 local panel: CanvasGroup? = nil
 local statusLabel: TextLabel? = nil
-local connections: { RBXScriptConnection } = {}
-local buttonCleanups: { () -> () } = {}
+local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
 
-type CardSpec = {
-	id: string,
-	label: string,
-	parents: string,
-	affinity: string,
-	accent: Color3,
-	y: number,
+type ChamberSpec = {
+	id: string, title: string, subtitle: string, parentA: string, parentB: string, affinity: string, index: number,
+}
+
+local CHAMBERS: { ChamberSpec } = {
+	{ id = "Ice", title = "ICE", subtitle = "PATH A · TACTICAL", parentA = "Water", parentB = "Wind", affinity = "TACTICAL", index = 1 },
+	{ id = "Mist", title = "MIST", subtitle = "PATH B · KINETIC", parentA = "Water", parentB = "Wind", affinity = "KINETIC", index = 2 },
+	{ id = "Storm", title = "STORM", subtitle = "APEX · OFFENSIVE", parentA = "Water", parentB = "Lightning", affinity = "OFFENSIVE", index = 3 },
 }
 
 local function fireRemote(name: string, payload: any): ()
@@ -31,170 +30,128 @@ local function fireRemote(name: string, payload: any): ()
 	end
 end
 
-local function makeLabel(parent: GuiObject, name: string, maxPx: number): TextLabel
-	return ModalKit.makeLabel(parent, name, maxPx)
+local function buildEquationRow(card: Frame, spec: ChamberSpec, accent: Color3): ()
+	local row = Instance.new("Frame")
+	row.Name, row.BackgroundTransparency = "EquationRow", 1
+	row.Position, row.Size, row.Parent = UDim2.fromScale(0.06, 0.24), UDim2.fromScale(0.88, 0.20), card
+	ModalKit.addDiamond(row, UITheme.getElementPalette(spec.parentA).Primary, UDim2.fromScale(0.16, 0.5), 0.42)
+	local plus = ModalKit.makeLabel(row, "Plus", 14)
+	plus.Position, plus.Size = UDim2.fromScale(0.26, 0.2), UDim2.fromScale(0.12, 0.6)
+	plus.FontFace, plus.TextColor3, plus.TextXAlignment, plus.Text = UITheme.FontDisplay, UITheme.DivineGold, Enum.TextXAlignment.Center, "+"
+	ModalKit.addDiamond(row, UITheme.getElementPalette(spec.parentB).Primary, UDim2.fromScale(0.48, 0.5), 0.42)
+	local arrow = ModalKit.makeLabel(row, "Arrow", 14)
+	arrow.Position, arrow.Size = UDim2.fromScale(0.58, 0.2), UDim2.fromScale(0.14, 0.6)
+	arrow.FontFace, arrow.TextColor3, arrow.TextXAlignment, arrow.Text = UITheme.FontDisplay, UITheme.DivineGold, Enum.TextXAlignment.Center, "→"
+	ModalKit.addDiamond(row, accent, UDim2.fromScale(0.83, 0.5), 0.56)
 end
 
-local function styleSurface(target: GuiObject, accent: Color3): ()
-	ModalKit.styleSurface(target, accent)
-end
-
-local function addButton(parent: GuiObject, spec: ModalKit.ButtonSpec): ()
-	ModalKit.addButton(parent, spec, buttonCleanups)
-end
-
-local function buildCardBody(surface: Frame, spec: CardSpec): Frame
-	local card = Instance.new("Frame")
-	card.Name, card.BackgroundColor3, card.BorderSizePixel = spec.id .. "Card", UITheme.SurfaceElevated, 0
-	card.Position, card.Size, card.Parent = UDim2.fromScale(0.02, spec.y), UDim2.fromScale(0.96, 0.245), surface
-	styleSurface(card, spec.accent)
-	local title = makeLabel(card, "Title", 15)
-	title.Position, title.Size, title.FontFace =
-		UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.92, 0.20), UITheme.FontDisplay
-	title.Text, title.TextColor3 = spec.label, spec.accent
-	local parents = makeLabel(card, "Parents", 12)
-	parents.Position, parents.Size = UDim2.fromScale(0.04, 0.31), UDim2.fromScale(0.92, 0.17)
-	parents.Text = spec.parents
-		.. "  ·  BOTH PARENTS LV. "
-		.. tostring(MasteryFusionMath.FUSION_MASTERY_REQUIREMENT)
-		.. "+"
+local function buildCostPanel(card: Frame, spec: ChamberSpec, accent: Color3): ()
+	local req = ModalKit.makeLabel(card, "MasteryReq", 11)
+	req.Position, req.Size = UDim2.fromScale(0.08, 0.46), UDim2.fromScale(0.84, 0.08)
+	req.FontFace, req.TextColor3, req.TextXAlignment = UITheme.FontLabel, UITheme.TextMuted, Enum.TextXAlignment.Center
+	req.Text = string.upper(spec.parentA) .. " + " .. string.upper(spec.parentB) .. " · LV. " .. tostring(MasteryFusionMath.FUSION_MASTERY_REQUIREMENT) .. "+"
+	local bar = ModalKit.makeBar(card, UDim2.fromScale(0.08, 0.55), UDim2.fromScale(0.84, 0.045), accent)
+	bar.Size = UDim2.fromScale(0.16, 1)
 	local recipe = MasteryFusionMath.FUSION_RECIPES[spec.id]
-	local cost = makeLabel(card, "Cost", 12)
-	cost.Position, cost.Size = UDim2.fromScale(0.04, 0.50), UDim2.fromScale(0.92, 0.17)
-	cost.TextColor3 = UITheme.DivineGold
-	cost.Text = tostring(recipe.runeCost) .. " INTERMEDIATE RUNES  ·  " .. tostring(recipe.essenceCost) .. " ESSENCES"
-	local badge = makeLabel(card, "Affinity", 11)
-	badge.Position, badge.Size = UDim2.fromScale(0.04, 0.68), UDim2.fromScale(0.92, 0.14)
-	badge.TextColor3 = UITheme.RunicCrystal
-	badge.Text = "-" .. tostring(MasteryFusionMath.AFFINITY_DISCOUNT_RATE * 100) .. "% AFFINITY: " .. spec.affinity
-	return card
+	local cost = ModalKit.makeLabel(card, "Cost", 11)
+	cost.Position, cost.Size = UDim2.fromScale(0.06, 0.63), UDim2.fromScale(0.88, 0.09)
+	cost.FontFace, cost.TextColor3, cost.TextXAlignment = UITheme.FontLabel, UITheme.DivineGold, Enum.TextXAlignment.Center
+	cost.Text = tostring(recipe.runeCost) .. " INT. RUNES  ·  " .. tostring(recipe.essenceCost) .. " ESSENCES"
+	local ribbon = ModalKit.makeLabel(card, "Affinity", 10)
+	ribbon.Position, ribbon.Size = UDim2.fromScale(0.06, 0.72), UDim2.fromScale(0.88, 0.08)
+	ribbon.FontFace, ribbon.TextColor3, ribbon.TextXAlignment = UITheme.FontDisplay, UITheme.RunicCrystal, Enum.TextXAlignment.Center
+	ribbon.Text = "-" .. tostring(MasteryFusionMath.AFFINITY_DISCOUNT_RATE * 100) .. "% AFFINITY: " .. spec.affinity
 end
 
-local function buildCard(surface: Frame, spec: CardSpec): ()
-	local card = buildCardBody(surface, spec)
-	addButton(card, {
-		text = "FUSE ELEMENT",
-		x = 0.58,
-		y = 0.84,
-		width = 0.40,
-		height = 0.14,
-		accent = spec.accent,
+local function buildChamber(container: Frame, spec: ChamberSpec): ()
+	local accent = UITheme.getElementPalette(spec.id).Primary
+	local card = Instance.new("Frame")
+	card.Name, card.BackgroundColor3, card.BorderSizePixel = spec.id .. "Chamber", UITheme.SheenLight, 0
+	card.Position, card.Size, card.Parent = UDim2.fromScale((spec.index - 1) * 0.34, 0), UDim2.fromScale(0.32, 1), container
+	ModalKit.styleSurface(card, accent)
+	local title = ModalKit.makeLabel(card, "Title", 18)
+	title.Position, title.Size = UDim2.fromScale(0.06, 0.05), UDim2.fromScale(0.88, 0.11)
+	title.FontFace, title.TextColor3, title.TextXAlignment, title.Text = UITheme.FontDisplay, accent, Enum.TextXAlignment.Center, spec.title
+	local sub = ModalKit.makeLabel(card, "Sub", 11)
+	sub.Position, sub.Size = UDim2.fromScale(0.06, 0.155), UDim2.fromScale(0.88, 0.08)
+	sub.FontFace, sub.TextColor3, sub.TextXAlignment, sub.Text = UITheme.FontLabel, UITheme.TextMuted, Enum.TextXAlignment.Center, spec.subtitle
+	buildEquationRow(card, spec, accent)
+	buildCostPanel(card, spec, accent)
+	ModalKit.addButton(card, {
+		text = "FUSE ELEMENT", x = 0.08, y = 0.82, width = 0.84, height = 0.13, accent = accent,
 		onClick = function()
 			fireRemote("FusionUnlockRequest", { recipeId = spec.id })
 		end,
-	})
+	}, buttonCleanups)
 end
 
 local function buildChrome(surface: Frame): ()
-	local title = makeLabel(surface, "Title", 18)
-	title.Position, title.Size = UDim2.fromScale(0, 0), UDim2.fromScale(0.72, 0.10)
-	title.FontFace, title.TextColor3 = UITheme.FontDisplay, UITheme.DivineGold
-	title.Text = "FUSION ALTAR"
-	statusLabel = makeLabel(surface, "FusionStatus", 12)
-	statusLabel.Position, statusLabel.Size = UDim2.fromScale(0, 0.115), UDim2.fromScale(0.68, 0.07)
-	statusLabel.FontFace, statusLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
-	statusLabel.Text = "HARD TIER CEILING "
-		.. tostring(MasteryFusionMath.HARD_TIER_CEILING)
-		.. " · NO COMBINATORIAL EXPLOSION"
-	addButton(surface, {
-		text = "CLOSE",
-		x = 0.74,
-		y = 0.01,
-		width = 0.26,
-		height = 0.10,
-		accent = UITheme.TextMuted,
+	local title = ModalKit.makeLabel(surface, "Title", 20)
+	title.Position, title.Size = UDim2.fromScale(0.07, 0), UDim2.fromScale(0.86, 0.09)
+	title.FontFace, title.TextColor3, title.TextXAlignment, title.Text = UITheme.FontDisplay, UITheme.DivineGold, Enum.TextXAlignment.Center, "FUSION ALTAR"
+	statusLabel = ModalKit.makeLabel(surface, "FusionStatus", 11)
+	statusLabel.Position, statusLabel.Size = UDim2.fromScale(0.07, 0.095), UDim2.fromScale(0.86, 0.065)
+	statusLabel.FontFace, statusLabel.TextColor3, statusLabel.TextXAlignment = UITheme.FontLabel, UITheme.RunicCrystal, Enum.TextXAlignment.Center
+	statusLabel.Text = "COMBINE MASTERED ELEMENTS TO AWAKEN HIGHER ARCANUM"
+	ModalKit.addButton(surface, {
+		text = "X", x = 0.92, y = 0, width = 0.08, height = 0.095, accent = UITheme.DivineGold,
 		onClick = function()
 			FusionAltarModal.setVisible(false)
+			ModalKit.notifyClosed("ALTAR")
 		end,
-	})
-end
-
-local function buildCards(surface: Frame): ()
-	buildCard(surface, {
-		id = "Ice",
-		label = "PATH A · ICE",
-		parents = "WATER + WIND",
-		affinity = "TACTICAL",
-		accent = UITheme.Elements.Ice.Primary,
-		y = 0.20,
-	})
-	buildCard(surface, {
-		id = "Mist",
-		label = "PATH B · MIST",
-		parents = "WATER + WIND",
-		affinity = "KINETIC",
-		accent = UITheme.Elements.Mist.Primary,
-		y = 0.47,
-	})
-	buildCard(surface, {
-		id = "Storm",
-		label = "STORM",
-		parents = "WATER + LIGHTNING",
-		affinity = "OFFENSIVE",
-		accent = UITheme.Elements.Storm.Primary,
-		y = 0.74,
-	})
+	}, buttonCleanups)
+	local rule = Instance.new("Frame")
+	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
+	rule.Position, rule.Size = UDim2.fromScale(0, 0.172), UDim2.fromScale(1, 0.004)
+	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, surface
 end
 
 local function onFusionSync(payload: any): ()
 	if typeof(payload) ~= "table" or typeof(payload.recipeId) ~= "string" or not statusLabel then
 		return
 	end
-	statusLabel.Text = "UNLOCKED: " .. string.upper(payload.recipeId)
+	statusLabel.Text = "AWAKENED ELEMENT: " .. string.upper(payload.recipeId)
 end
 
-local function bindFusionSync(): ()
+function FusionAltarModal.mount(screenGui: ScreenGui): CanvasGroup
+	if panel then
+		FusionAltarModal.destroy()
+	end
+	local root, surface = ModalKit.createShell(
+		screenGui, "FusionAltarModal", UDim2.fromScale(0.72, 0.60), { Vector2.new(650, 380), Vector2.new(960, 540) }
+	)
+	buildChrome(surface)
+	local grid = Instance.new("Frame")
+	grid.Name, grid.BackgroundTransparency = "Chambers", 1
+	grid.Position, grid.Size, grid.Parent = UDim2.fromScale(0, 0.20), UDim2.fromScale(1, 0.80), surface
+	for _, spec in CHAMBERS do
+		buildChamber(grid, spec)
+	end
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("FusionStateSync")
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onFusionSync)
 	end
-end
-
-function FusionAltarModal.mount(screenGui: ScreenGui): CanvasGroup
-	if panel or backdrop then
-		FusionAltarModal.destroy()
-	end
-	local veil = Instance.new("Frame")
-	veil.Name, veil.Size, veil.ZIndex, veil.Active = "FusionBackdrop", UDim2.fromScale(1, 1), 9, true
-	veil.BackgroundColor3, veil.BackgroundTransparency = UITheme.BackgroundDeep, 0.35
-	veil.Visible, veil.Parent, backdrop = false, screenGui, veil
-	local root = Instance.new("CanvasGroup")
-	root.Name, root.AnchorPoint, root.ZIndex = "FusionAltarModal", Vector2.new(0.5, 0.5), 10
-	root.Position, root.Size = UDim2.fromScale(0.715, 0.45), UDim2.fromScale(0.43, 0.70)
-	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
-	ModalKit.constrain(root, Vector2.new(440, 540), Vector2.new(640, 780))
-	local surface = Instance.new("Frame")
-	surface.Name, surface.Size, surface.BackgroundColor3 = "Surface", UDim2.fromScale(1, 1), UITheme.SheenLight
-	surface.BorderSizePixel, surface.Parent = 0, root
-	styleSurface(surface, UITheme.RunicCrystal)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft, padding.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
-	padding.PaddingTop, padding.PaddingBottom = UDim.new(0.04, 0), UDim.new(0.04, 0)
-	padding.Parent = surface
-	buildChrome(surface)
-	buildCards(surface)
-	bindFusionSync()
 	root.Destroying:Once(FusionAltarModal.destroy)
 	panel = root
 	return root
 end
 
 function FusionAltarModal.setVisible(isOpen: boolean): ()
-	if backdrop then
-		backdrop.Visible = isOpen
+	if not panel then
+		return
 	end
-	if panel then
-		panel.Visible = isOpen
-		if isOpen then
-			UIAnimator.openModal(panel)
-		end
+	if isOpen then
+		panel.Visible = true
+		UIAnimator.openModal(panel)
+	else
+		panel.Visible = false
 	end
 end
 
 function FusionAltarModal.destroy(): ()
-	for _, connection in connections do
-		connection:Disconnect()
+	for _, conn in connections do
+		conn:Disconnect()
 	end
 	for _, cleanup in buttonCleanups do
 		cleanup()
@@ -202,10 +159,6 @@ function FusionAltarModal.destroy(): ()
 	table.clear(connections)
 	table.clear(buttonCleanups)
 	statusLabel = nil
-	if backdrop then
-		backdrop:Destroy()
-		backdrop = nil
-	end
 	if panel then
 		local target = panel
 		panel = nil

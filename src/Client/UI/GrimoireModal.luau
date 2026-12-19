@@ -1,25 +1,28 @@
 --!strict
--- Grimorio Vivo Reference-First (Variant A): 7 elementos, maestría 1..50, 3 ramas y círculo evolutivo.
+-- Arcane Grimoire (Reference-First): 7 elementos, círculo de maestría, 5 hechizos y 3 ramas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local GrimoireBodyView = require(script.Parent.GrimoireBodyView)
 
 local GrimoireModal = {}
 
-local backdrop: Frame? = nil
 local panel: CanvasGroup? = nil
-local levelLabel: TextLabel? = nil
-local tierLabel: TextLabel? = nil
-local connections: { RBXScriptConnection } = {}
-local buttonCleanups: { () -> () } = {}
+local subtitleLabel: TextLabel?, equipCaption: TextLabel? = nil, nil
+local centerRefs: GrimoireBodyView.CenterRefs? = nil
+local tabBars: { [string]: Frame }, branchStrokes: { [string]: UIStroke } = {}, {}
+local selectedElement = "Fire"
+local onEquipCallback: ((string) -> ())? = nil
+local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
 
 local ELEMENTS = { "Fire", "Water", "Wind", "Lightning", "Ice", "Mist", "Storm" }
-local BRANCHES = {
-	{ Label = "OFFENSIVE", Id = "Offensive" },
-	{ Label = "TACTICAL", Id = "Tactical" },
-	{ Label = "KINETIC", Id = "Kinetic" },
+local BRANCHES: { GrimoireBodyView.BranchDef } = {
+	{ Label = "OFFENSIVE", Id = "Offensive", Stat = "+8% DMG", Fill = 0.72, Accent = "HealthFill" },
+	{ Label = "TACTICAL", Id = "Tactical", Stat = "-8% CD", Fill = 0.58, Accent = "RunicCrystal" },
+	{ Label = "KINETIC", Id = "Kinetic", Stat = "+8% SPD", Fill = 0.64, Accent = "DivineGold" },
 }
 
 local function fireRemote(name: string, payload: any): ()
@@ -30,166 +33,179 @@ local function fireRemote(name: string, payload: any): ()
 	end
 end
 
-local function makeLabel(parent: GuiObject, name: string, maxPx: number): TextLabel
-	return ModalKit.makeLabel(parent, name, maxPx)
-end
-
-local function styleSurface(target: GuiObject, accent: Color3): ()
-	ModalKit.styleSurface(target, accent)
-end
-
-local function addButton(parent: GuiObject, spec: ModalKit.ButtonSpec): ()
-	ModalKit.addButton(parent, spec, buttonCleanups)
-end
-
-local function buildElementList(surface: Frame): ()
-	local header = makeLabel(surface, "ElementsHeader", 12)
-	header.Position, header.Size = UDim2.fromScale(0.03, 0.32), UDim2.fromScale(0.44, 0.06)
-	header.FontFace, header.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
-	header.Text = "ELEMENT GRIMOIRE  ·  7 KITS"
-	for index, element in ELEMENTS do
-		local accent = UITheme.getElementPalette(element).Primary
-		addButton(surface, {
-			text = "EQUIP " .. string.upper(element),
-			x = 0.03,
-			y = 0.39 + (index - 1) * 0.083,
-			width = 0.44,
-			height = 0.071,
-			accent = accent,
-			onClick = function()
-				fireRemote("SelectElementRequest", { elementId = element })
-			end,
-		})
+local function refreshElementView(): ()
+	local upper = string.upper(selectedElement)
+	if subtitleLabel then
+		subtitleLabel.Text = upper .. " MASTERY  ·  7 ELEMENTS"
+	end
+	if equipCaption then
+		equipCaption.Text = "EQUIP " .. upper
+	end
+	for elem, bar in tabBars do
+		bar.Visible = elem == selectedElement
+	end
+	if not centerRefs then
+		return
+	end
+	for slot = 1, 5 do
+		local row = centerRefs.KitRows[slot]
+		local def = SpellDefinitions[selectedElement .. "_" .. tostring(slot)]
+		if row and def then
+			row.Text = string.format("%d. %s  (%d DMG · %.1fs)", slot, def.Name, def.Damage, def.Cooldown)
+		end
 	end
 end
 
-local function buildBranches(surface: Frame): ()
-	local header = makeLabel(surface, "BranchesHeader", 12)
-	header.Position, header.Size = UDim2.fromScale(0.53, 0.32), UDim2.fromScale(0.44, 0.06)
-	header.FontFace, header.TextColor3 = UITheme.FontLabel, UITheme.DivineGold
-	header.Text = "MASTERY PATHS"
-	for index, branch in BRANCHES do
-		addButton(surface, {
-			text = branch.Label,
-			x = 0.53,
-			y = 0.39 + (index - 1) * 0.135,
-			width = 0.44,
-			height = 0.11,
-			accent = UITheme.DivineGold,
+local function buildElementSidebar(surface: Frame): ()
+	local rail = Instance.new("Frame")
+	rail.Name, rail.BackgroundTransparency = "ElementRail", 1
+	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
+	for index, element in ELEMENTS do
+		local palette = UITheme.getElementPalette(element)
+		local btn = ModalKit.addButton(rail, {
+			text = string.upper(element), x = 0, y = (index - 1) * 0.143, width = 1, height = 0.126,
+			accent = palette.Primary,
 			onClick = function()
-				fireRemote("MasteryUpgradeRequest", { branch = branch.Id, element = "Fire" })
+				selectedElement = element
+				refreshElementView()
 			end,
-		})
+		}, buttonCleanups)
+		ModalKit.addDiamond(btn, palette.Primary, UDim2.fromScale(0.11, 0.5), 0.34)
+		local indicator = Instance.new("Frame")
+		indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
+		indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
+		indicator.Visible, indicator.Parent = element == selectedElement, btn
+		tabBars[element] = indicator
+	end
+end
+
+local function selectBranch(branchId: string): ()
+	for id, stroke in branchStrokes do
+		if id == branchId then
+			stroke.Color, stroke.Thickness = UITheme.DivineGold, 2.2
+		else
+			stroke.Color, stroke.Thickness = UITheme.StrokeNeutral, 1.4
+		end
+	end
+	fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
+end
+
+local function buildBranchPanel(surface: Frame): ()
+	local right = Instance.new("Frame")
+	right.Name, right.BackgroundTransparency = "BranchPanel", 1
+	right.Position, right.Size, right.Parent = UDim2.fromScale(0.60, 0.14), UDim2.fromScale(0.40, 0.86), surface
+	local hdr = ModalKit.makeLabel(right, "PathHeader", 12)
+	hdr.Size, hdr.FontFace, hdr.TextColor3 = UDim2.fromScale(1, 0.08), UITheme.FontDisplay, UITheme.DivineGold
+	hdr.TextXAlignment, hdr.Text = Enum.TextXAlignment.Center, "MASTERY PATHS · MAX ±10% TRADE-OFF"
+	for idx, branch in BRANCHES do
+		local stroke, cleanup = GrimoireBodyView.buildBranchCard(right, idx, branch, selectBranch)
+		if stroke then
+			branchStrokes[branch.Id] = stroke
+		end
+		buttonCleanups[#buttonCleanups + 1] = cleanup
+	end
+	local eq = ModalKit.addButton(right, {
+		text = "EQUIP FIRE", x = 0.06, y = 0.82, width = 0.88, height = 0.16, accent = UITheme.DivineGold,
+		onClick = function()
+			fireRemote("SelectElementRequest", { elementId = selectedElement })
+			if onEquipCallback then
+				onEquipCallback(selectedElement)
+			end
+		end,
+	}, buttonCleanups)
+	local cap = eq:FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		equipCaption = cap
 	end
 end
 
 local function buildChrome(surface: Frame): ()
-	local title = makeLabel(surface, "Title", 18)
-	title.Position, title.Size = UDim2.fromScale(0, 0), UDim2.fromScale(0.72, 0.10)
-	title.FontFace, title.TextColor3 = UITheme.FontDisplay, UITheme.DivineGold
-	title.Text = "GRIMOIRE · MASTERY"
-	levelLabel = makeLabel(surface, "MasteryLevel", 13)
-	levelLabel.Position, levelLabel.Size = UDim2.fromScale(0, 0.115), UDim2.fromScale(0.58, 0.07)
-	levelLabel.FontFace, levelLabel.TextColor3 = UITheme.FontLabel, UITheme.TextPrimary
-	levelLabel.Text = "MASTERY LV. 1 / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
-	tierLabel = makeLabel(surface, "CircleTier", 12)
-	tierLabel.Position, tierLabel.Size = UDim2.fromScale(0, 0.188), UDim2.fromScale(0.72, 0.065)
-	tierLabel.FontFace, tierLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
-	tierLabel.Text = "CIRCLE TIER 1 · AURA LOCKED"
-	addButton(surface, {
-		text = "CLOSE",
-		x = 0.76,
-		y = 0.01,
-		width = 0.24,
-		height = 0.10,
-		accent = UITheme.TextMuted,
+	local title = ModalKit.makeLabel(surface, "Title", 20)
+	title.Size, title.FontFace, title.TextColor3 = UDim2.fromScale(0.52, 0.09), UITheme.FontDisplay, UITheme.DivineGold
+	title.Text = "ARCANE GRIMOIRE"
+	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 12)
+	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
+	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
+	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Right
+	ModalKit.addButton(surface, {
+		text = "X", x = 0.92, y = 0, width = 0.08, height = 0.09, accent = UITheme.DivineGold,
 		onClick = function()
 			GrimoireModal.setVisible(false)
+			ModalKit.notifyClosed("GRIMOIRE")
 		end,
-	})
+	}, buttonCleanups)
+	local rule = Instance.new("Frame")
+	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
+	rule.Position, rule.Size = UDim2.fromScale(0, 0.112), UDim2.fromScale(1, 0.004)
+	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, surface
 end
 
 local function onMasterySync(payload: any): ()
-	if typeof(payload) ~= "table" then
+	if typeof(payload) ~= "table" or not centerRefs then
 		return
 	end
-	if typeof(payload.level) == "number" and levelLabel then
-		local level = math.clamp(math.floor(payload.level), 1, MasteryFusionMath.MAX_MASTERY_LEVEL)
-		levelLabel.Text = "MASTERY LV. " .. tostring(level) .. " / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
+	if typeof(payload.level) == "number" then
+		local lv = math.clamp(math.floor(payload.level), 1, MasteryFusionMath.MAX_MASTERY_LEVEL)
+		centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
+		UIAnimator.tweenBarFill(centerRefs.XpFill, lv / MasteryFusionMath.MAX_MASTERY_LEVEL, 0.2, UITheme.DivineGold)
 	end
-	if typeof(payload.circleTier) == "number" and tierLabel then
+	if typeof(payload.circleTier) == "number" then
 		local aura = " · AURA LOCKED"
 		if payload.auraUnlocked == true then
 			aura = " · AURA ACTIVE"
 		end
-		tierLabel.Text = "CIRCLE TIER " .. tostring(payload.circleTier) .. aura
+		centerRefs.TierLabel.Text = "CIRCLE TIER " .. tostring(payload.circleTier) .. aura
 	end
 end
 
-local function bindMasterySync(): ()
+function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): CanvasGroup
+	if panel then
+		GrimoireModal.destroy()
+	end
+	onEquipCallback = onEquip
+	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
+	local root, surface = ModalKit.createShell(
+		screenGui, "GrimoireModal", UDim2.fromScale(0.72, 0.64), { Vector2.new(650, 400), Vector2.new(960, 580) }
+	)
+	buildChrome(surface)
+	buildElementSidebar(surface)
+	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
+	buildBranchPanel(surface)
+	refreshElementView()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onMasterySync)
 	end
-end
-
-function GrimoireModal.mount(screenGui: ScreenGui): CanvasGroup
-	if panel or backdrop then
-		GrimoireModal.destroy()
-	end
-	local veil = Instance.new("Frame")
-	veil.Name, veil.Size, veil.ZIndex, veil.Active = "GrimoireBackdrop", UDim2.fromScale(1, 1), 9, true
-	veil.BackgroundColor3, veil.BackgroundTransparency = UITheme.BackgroundDeep, 0.35
-	veil.Visible, veil.Parent, backdrop = false, screenGui, veil
-	local root = Instance.new("CanvasGroup")
-	root.Name, root.AnchorPoint, root.ZIndex = "GrimoireModal", Vector2.new(0.5, 0.5), 10
-	root.Position, root.Size = UDim2.fromScale(0.285, 0.45), UDim2.fromScale(0.43, 0.70)
-	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
-	ModalKit.constrain(root, Vector2.new(440, 540), Vector2.new(640, 780))
-	local surface = Instance.new("Frame")
-	surface.Name, surface.Size, surface.BackgroundColor3 = "Surface", UDim2.fromScale(1, 1), UITheme.SheenLight
-	surface.BorderSizePixel, surface.Parent = 0, root
-	styleSurface(surface, UITheme.DivineGold)
-	local padding = Instance.new("UIPadding")
-	padding.PaddingLeft, padding.PaddingRight = UDim.new(0.05, 0), UDim.new(0.05, 0)
-	padding.PaddingTop, padding.PaddingBottom = UDim.new(0.04, 0), UDim.new(0.04, 0)
-	padding.Parent = surface
-	buildChrome(surface)
-	buildElementList(surface)
-	buildBranches(surface)
-	bindMasterySync()
 	root.Destroying:Once(GrimoireModal.destroy)
 	panel = root
 	return root
 end
 
 function GrimoireModal.setVisible(isOpen: boolean): ()
-	if backdrop then
-		backdrop.Visible = isOpen
+	if not panel then
+		return
 	end
-	if panel then
-		panel.Visible = isOpen
-		if isOpen then
-			UIAnimator.openModal(panel)
-		end
+	if isOpen then
+		panel.Visible = true
+		UIAnimator.openModal(panel)
+	else
+		panel.Visible = false
 	end
 end
 
 function GrimoireModal.destroy(): ()
-	for _, connection in connections do
-		connection:Disconnect()
+	for _, conn in connections do
+		conn:Disconnect()
 	end
 	for _, cleanup in buttonCleanups do
 		cleanup()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)
-	levelLabel, tierLabel = nil, nil
-	if backdrop then
-		backdrop:Destroy()
-		backdrop = nil
-	end
+	table.clear(tabBars)
+	table.clear(branchStrokes)
+	subtitleLabel, equipCaption, centerRefs = nil, nil, nil
 	if panel then
 		local target = panel
 		panel = nil

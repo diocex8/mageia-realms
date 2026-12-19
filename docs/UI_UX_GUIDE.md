@@ -111,5 +111,22 @@ La regla anterior pedía "hover 1.06 + rotación 2° + brillo". Se **refina** a 
 
 ## 8. Relacionadas
 - `AGENTS.md §4` (Sub-test 3) y `§8` (Prompting)
-- `docs/ART_DIRECTION.md` · `kb/wiki/sistema-ui-ux-antigenerico.md`
+- `docs/ART_DIRECTION.md` · `docs/VFX_ANIMATION_GUIDE.md` · `kb/wiki/sistema-ui-ux-antigenerico.md`
 - `kb/referencias/blender.md` · `kb/ideas/BACKLOG.md` (IDEA-001/002/003/102/113/114/115)
+
+---
+
+## 9. Prácticas Oficiales de Roblox DevForum (`uiuxartist` #3074034) y Reglas Anti-Bugs (M6+)
+
+> **Fuente:** Guía oficial del equipo de Engine UI de Roblox (`devforum.roblox.com/t/designing-ui-tips-and-best-practices/3074034` — Mike Mariano / `uiuxartist`) y auditoría real Play Solo de `M6` (`037`).
+
+| Principio | Implementación Obligatoria en `Mageia Realms` | Anti-Patrón Prohibido |
+|---|---|---|
+| **1. Mobile-First & Device Emulator** | Diseñar y probar siempre en teléfono antes que en 4K (`Test > Device`). Si cabe en móvil sin recortarse, escala limpio a tablet, PC y consola. | Construir paneles rígidos solo pensados para 1920×1080. |
+| **2. `Scale` + `AnchorPoint` + Cuándo SÍ usar `Offset`** | Posición y tamaño en `Scale` + `UISizeConstraint`/`UIAspectRatioConstraint` y `AnchorPoint = (0.5, 0.5)` en modales centrados. **Excepción correcta para `Offset`:** radios de esquina fijos (`UITheme.ModalCornerRadius = 4px`), grosor de `UIStroke` (`1.4–2.0px`), divisores y `UIPadding` (nunca `Scale >= 0.12` en `UICorner` de botones o modales). | Usar `UICorner` grande o en `Scale` que vuelve botones delgados en cápsulas/píldoras ovaladas. |
+| **3. Safe Areas de Roblox (TopBar, Chat, Voz, Joystick)** | `ScreenInsets = DeviceSafeInsets` en el `ScreenGui` raíz; **zona Top-Right (`EconomyDockView`) siempre en `Y >= 0.085` y `ZIndex = 20`** para no chocar jamás con el menú superior ni los botones de micrófono/cámara de Roblox. | Colocar docks en `Y = 0.018` debajo del botón de voz o con `ZIndex = 1` debajo de modales. |
+| **4. Exclusión Mutua y Backdrop Único (`ModalKit`)** | Solo **UN** modal abierto a la vez (`ModalKit.toggleModal`). Un **único** backdrop sutil (`BackgroundTransparency = 0.72`, `TextButton` clickeable para cerrar + tecla `ESC`). Al abrir `Altar` se cierra `Grimoire`; al volver a pulsar el mismo botón se cierra. | Que cada modal cree su propio backdrop oscuro (`0.35 + 0.35 + 0.45`), oscureciendo la pantalla y superponiendo ventanas. |
+| **5. `Activated` Universal (PC + Touch + Gamepad)** | Conectar acciones interactivas a `GuiButton.Activated` (tanto en `UIAnimator.bindInteractiveButton` como en las 5 ranuras de `HotbarSlot` vía `InputController`). | Depender solo de `MouseButton1Up` o solo de teclas `1..5` ignorando clicks en la hotbar. |
+| **6. `UIStroke.LineJoinMode = Bevel` + `9-Slice` + `CanvasGroup` Error `#19`** | `LineJoinMode = Enum.LineJoinMode.Bevel` en bordes metálicos; `9-Slice` con interior transparente; `CanvasGroup` siempre con `BackgroundTransparency = 1` + `Frame("Surface")` interior para degradados; `openModal` anima `GroupTransparency` + `UIScale (0.94 → 1.0)`. | `UIGradient` oscuro directo bajo `CanvasGroup` (caja negra/blanca) o apertura seca sin escala. |
+| **7. Jerarquía Editorial y Cero Jerga Interna** | Agrupar por zonas con `UIPadding`, cero huecos negros vacíos, 1 CTA principal dominante (`EQUIP`, `FUSE ELEMENT`) y textos 100% dirigidos al jugador en inglés. | Mostrar frases técnicas del GDD al jugador (ej. *"HARD TIER CEILING · NO COMBINATORIAL EXPLOSION"*) o dejar media ventana vacía. |
+

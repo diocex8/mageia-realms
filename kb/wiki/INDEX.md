@@ -7,7 +7,8 @@
 ## Entradas de Wiki Validadas
 - [[wiki/arquitectura-roblox-datamodel]] — Mapa del `DataModel`, autoridad híbrida Rojo vs. Studio MCP, patrón Server-Authoritative con VFX Client-Predicted (`UnreliableRemoteEvent`) y desacoplamiento Mecánica vs. Skin.
 - [[wiki/sistema-ui-ux-antigenerico]] — Arquitectura UI/UX de 4 capas en Luau (`UITheme`, `UIAnimator`, `ScreenScaler`, Vistas), uso de `UIScale`, `DeviceSafeInsets`, `CanvasGroup`, movimiento simple y reglas contra el "look genérico de IA".
-- [[docs/UI_UX_GUIDE]] (en `docs/`) — Método Reference-First, señales de UI genérica, máximo 3 capas, presupuesto de movimiento, casos de escalado/accesibilidad y checklist.
+- [[docs/UI_UX_GUIDE]] (en `docs/`) — Método Reference-First, guías oficiales Roblox DevForum (`uiuxartist` #3074034), señales anti-slop, máximo 3 capas, exclusión mutua `ModalKit`, presupuesto de movimiento y checklist.
+- [[docs/VFX_ANIMATION_GUIDE]] (en `docs/`) — Pipeline volumétrico de VFX y animación en 7 capas para Roblox Studio + 18/18 Mesh VFX Blender (sin Unity, basado en `PCqbjtha_6o`), curvas de timing y presupuesto 60 FPS móvil.
 - [[wiki/reglas-prompting]] — Las 10 leyes de prompting (guía oficial de Claude/Anthropic), plantillas de Orquestador/Delegador para Roblox (UI, Combate, VFX/Audio, ForgeGUI) y filtro anti-slop.
 - [[wiki/metodologias-adoptadas]] — Autobrief obligatorio, ODD (Output-Driven Development), TDD, ADRs, BDD-lite, Reference-First y cadena operativa de una tarea.
 - [[wiki/estrategia-crecimiento-roblox]] — Algoritmo RFY (28 días), benchmarks P50/P90/P99 de Roblox, ganchos orgánicos, LiveOps quincenal y monetización sana.

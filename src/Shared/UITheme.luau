@@ -26,7 +26,7 @@ UITheme.FontSizeLabel = 14
 UITheme.CornerRadius = 0.16
 UITheme.SlotCornerRadius = 0.14
 UITheme.BadgeCornerRadius = 0.24
-UITheme.ModalCornerRadius = 8 -- Error #17: radios sobrios en píxeles para paneles/modales.
+UITheme.ModalCornerRadius = 4 -- Error #17: bisel sobrio en píxeles (cero píldoras ovaladas).
 UITheme.StrokeThickness = 1.6
 
 UITheme.HealthFill = Color3.fromRGB(214, 68, 82)

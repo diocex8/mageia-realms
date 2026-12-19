@@ -53,7 +53,11 @@ local function tryLoadAttempt(store: any, key: string): (boolean, boolean, Playe
 				locked = true
 				return nil
 			end
-			loaded = ProfileSchema.migrate(existing)
+			local rawData = existing
+			if typeof(existing) == "table" and existing.Data ~= nil then
+				rawData = existing.Data
+			end
+			loaded = ProfileSchema.migrate(rawData)
 			return { Data = loaded, SessionJobId = game.JobId, UpdatedAt = os.time() }
 		end)
 	end)
@@ -165,10 +169,8 @@ end
 
 function PlayerDataService.saveBuildPreset(player: Player, slotIndex: number, spells: { string }): boolean
 	local profile = PlayerDataService.getProfile(player)
-	if not profile or typeof(slotIndex) ~= "number" or slotIndex ~= slotIndex or typeof(spells) ~= "table" then
-		return false
-	end
-	if slotIndex < 1 or slotIndex > 3 or math.floor(slotIndex) ~= slotIndex then
+	local badSlot = slotIndex ~= slotIndex or slotIndex < 1 or slotIndex > 3 or math.floor(slotIndex) ~= slotIndex
+	if not profile or typeof(slotIndex) ~= "number" or badSlot or typeof(spells) ~= "table" then
 		return false
 	end
 	local cleanSpells: { string } = {}
@@ -181,7 +183,6 @@ function PlayerDataService.saveBuildPreset(player: Player, slotIndex: number, sp
 	profile.BuildPresets.ActiveSlot = slotIndex
 	return true
 end
-
 function PlayerDataService.syncClient(player: Player): ()
 	local profile = PlayerDataService.getProfile(player)
 	if not economySyncRemote or not profile then
@@ -191,7 +192,6 @@ function PlayerDataService.syncClient(player: Player): ()
 	payload.EquippedTrait, payload.EquippedAura = profile.EquippedTrait, profile.EquippedAura
 	economySyncRemote:FireClient(player, payload)
 end
-
 function PlayerDataService.init(): ()
 	if initialized then
 		return

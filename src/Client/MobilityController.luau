@@ -10,6 +10,7 @@ local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local CombatHudSync = require(script.Parent.CombatHudSync)
 local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
+local AnimController = require(script.Parent.CharacterAnimationController)
 local MobilityController = {}
 local ACTION_SLIDE, GROUND_STEP_CD, AIR_STEP_CD, SLIDE_CD = "MageiaSlide", 2.0, 0.45, 1.2
 local STEP_DURATION, SLIDE_DURATION, STEP_SPEED, AIR_LIFT, SLIDE_SPEED, SLOPE_BOOST = 0.16, 0.50, 68, 18, 42, 14
@@ -49,6 +50,7 @@ local function clearForces(): ()
 	if humanoid and humanoid.Parent then
 		humanoid.CameraOffset = Vector3.zero
 	end
+	AnimController.stop()
 end
 
 local function getMoveDirection(humanoid: Humanoid): Vector3
@@ -108,7 +110,8 @@ function MobilityController.triggerManaStep(now: number, isStunned: boolean): bo
 	end
 	local lift = airborne and AIR_LIFT or 2
 	applyVelocity(root, getMoveDirection(humanoid) * STEP_SPEED + Vector3.new(0, lift, 0), STEP_DURATION)
-	VFXController.playPhase({ spellId = "Wind_3", phase = "Release", origin = root.Position - Vector3.new(0, 2.5, 0) })
+	AnimController.play(airborne and "AirStep" or "Dash", STEP_DURATION)
+	VFXController.playPhase({ spellId = "ManaStep", phase = "Release", origin = root.Position - Vector3.new(0, 2.5, 0) })
 	AudioController.playUiSfx("Click")
 	return true
 end
@@ -127,6 +130,7 @@ function MobilityController.triggerSlide(): boolean
 	local speed = isDownhill(character, root, dir) and (SLIDE_SPEED + SLOPE_BOOST) or SLIDE_SPEED
 	applyVelocity(root, dir * speed, SLIDE_DURATION)
 	sliding, humanoid.CameraOffset = true, SLIDE_CAM_OFFSET
+	AnimController.play("Slide", SLIDE_DURATION)
 	return true
 end
 

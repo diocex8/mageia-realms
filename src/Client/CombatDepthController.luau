@@ -1,5 +1,5 @@
 --!strict
--- Profundidad cliente: M1 (click izq), Evasive (R), Soft-Lock opcional (Tab/MB3) y toggle F3 del Dojo.
+-- Profundidad cliente: M1 (click izq), Evasive (R), Soft-Lock (LeftAlt/G/MB3) y toggle F3 del Dojo.
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage, UserInputService = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -7,20 +7,19 @@ local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local CombatBalanceMath = require(ReplicatedStorage.Shared.Logic.CombatBalanceMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local DojoDebugOverlay = require(script.Parent.UI.DojoDebugOverlay)
-local CombatHudSync = require(script.Parent.CombatHudSync)
-local VFXController = require(script.Parent.VFXController)
+local CombatHudSync, VFXController = require(script.Parent.CombatHudSync), require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
+local AnimController = require(script.Parent.CharacterAnimationController)
 local CombatDepthController = {}
 local M1_DEBOUNCE, EVASIVE_COOLDOWN, SOFT_LOCK_RANGE, SOFT_LOCK_MAX_DEG = 0.28, 12.0, 70.0, 28.0
 local attackRemote: RemoteEvent?, evasiveRemote: RemoteEvent? = nil, nil
 local activeStatuses: { [string]: any }, connections: { RBXScriptConnection } = {}, {}
-local lastM1At, evasiveReadyAt, initialized = 0, 0, false
+local lastM1At, evasiveReadyAt, comboStep, initialized = 0, 0, 0, false
 local lockedModel: Model?, lockHighlight: Highlight? = nil, nil
 
 function CombatDepthController.isStunned(): boolean
 	return activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
 end
-
 local function getOriginAndAim(): (Vector3, Vector3)
 	local char = Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
@@ -28,7 +27,6 @@ local function getOriginAndAim(): (Vector3, Vector3)
 	local look = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.LookVector
 	return origin, (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
 end
-
 local function clearSoftLock(): ()
 	lockedModel = nil
 	if lockHighlight then
@@ -70,7 +68,6 @@ local function pickBestTarget(origin: Vector3, look: Vector3): Model?
 	end
 	return bestModel
 end
-
 function CombatDepthController.toggleSoftLock(): Model?
 	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or lockedModel then
 		clearSoftLock()
@@ -101,28 +98,26 @@ function CombatDepthController.getSoftLockAim(defaultAim: Vector3): Vector3
 	end
 	return defaultAim:Lerp(offset.Unit, 0.35).Unit
 end
-
 function CombatDepthController.triggerBasicAttack(): boolean
 	local now = os.clock()
-	if
-		ModalKit.isOpen()
-		or not CombatHudSync.isLocalAlive()
-		or CombatDepthController.isStunned()
-		or (now - lastM1At) < M1_DEBOUNCE
-	then
+	if ModalKit.isOpen() or not CombatHudSync.isLocalAlive() or CombatDepthController.isStunned() then
 		return false
 	end
+	if (now - lastM1At) < M1_DEBOUNCE then
+		return false
+	end
+	comboStep = CombatBalanceMath.computeM1Step(comboStep, now, lastM1At)
 	lastM1At = now
 	local origin, defaultAim = getOriginAndAim()
 	local aim = CombatDepthController.getSoftLockAim(defaultAim)
-	VFXController.playPhase({ spellId = "M1_Hit", phase = "Windup", origin = origin + aim * 2 })
+	AnimController.play("M1_" .. tostring(comboStep), 0.24)
+	VFXController.playPhase({ spellId = "M1_Hit", phase = "Release", origin = origin + aim * 2.4, aimDirection = aim })
 	AudioController.playUiSfx("Click")
 	if attackRemote then
 		attackRemote:FireServer({ aimDirection = aim, clientTimestamp = now })
 	end
 	return true
 end
-
 function CombatDepthController.triggerEvasive(): boolean
 	local now = os.clock()
 	if ModalKit.isOpen() or not CombatHudSync.isLocalAlive() then
@@ -133,13 +128,13 @@ function CombatDepthController.triggerEvasive(): boolean
 		return false
 	end
 	evasiveReadyAt = now + EVASIVE_COOLDOWN
+	AnimController.play("Evasive", 0.32)
 	VFXController.playPhase({ spellId = "Evasive_Break", phase = "Release", origin = getOriginAndAim() })
 	if evasiveRemote then
 		evasiveRemote:FireServer({ clientTimestamp = now })
 	end
 	return true
 end
-
 local function onStateSync(snap: any): ()
 	if typeof(snap) ~= "table" then
 		return
@@ -150,11 +145,16 @@ local function onStateSync(snap: any): ()
 		evasiveReadyAt = os.clock() + math.max(0, snap.evasiveReadyAt - serverNow)
 	end
 	if snap.resetCooldowns == true then
-		evasiveReadyAt = 0
+		evasiveReadyAt, comboStep = 0, 0
 		clearSoftLock()
 	end
 end
-
+local function isSoftLockInput(code: Enum.KeyCode, kind: Enum.UserInputType): boolean
+	return code == Enum.KeyCode.LeftAlt
+		or code == Enum.KeyCode.G
+		or kind == Enum.UserInputType.MouseButton3
+		or code == Enum.KeyCode.ButtonR3
+end
 local function onInputBegan(input: InputObject, gameProcessedEvent: boolean): ()
 	if gameProcessedEvent then
 		return
@@ -166,11 +166,10 @@ local function onInputBegan(input: InputObject, gameProcessedEvent: boolean): ()
 		CombatDepthController.triggerBasicAttack()
 	elseif code == Enum.KeyCode.R or code == Enum.KeyCode.ButtonB then
 		CombatDepthController.triggerEvasive()
-	elseif code == Enum.KeyCode.Tab or kind == Enum.UserInputType.MouseButton3 or code == Enum.KeyCode.ButtonR3 then
+	elseif isSoftLockInput(code, kind) then
 		CombatDepthController.toggleSoftLock()
 	end
 end
-
 local function onHeartbeat(): ()
 	if lockedModel then
 		local root = lockedModel.Parent and getAliveRoot(lockedModel)
@@ -183,7 +182,6 @@ local function onHeartbeat(): ()
 		end
 	end
 end
-
 function CombatDepthController.init(): ()
 	if initialized then
 		return
@@ -201,7 +199,7 @@ function CombatDepthController.init(): ()
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
 	if Players.LocalPlayer then
 		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(function()
-			evasiveReadyAt, lastM1At = 0, 0
+			evasiveReadyAt, lastM1At, comboStep = 0, 0, 0
 			table.clear(activeStatuses)
 			clearSoftLock()
 		end)

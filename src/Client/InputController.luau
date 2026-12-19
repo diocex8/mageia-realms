@@ -12,6 +12,7 @@ local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
 local MobilityController = require(script.Parent.MobilityController)
 local CombatDepthController = require(script.Parent.CombatDepthController)
+local AnimController = require(script.Parent.CharacterAnimationController)
 local InputController = {}
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
@@ -60,6 +61,8 @@ local function tryCastSlot(slotIndex: number): ()
 		return
 	end
 	local origin, aim = getOriginAndAim()
+	local animMap = { "Cast_Light", "Cast_Heavy", "Dash", "Guard", "Ultimate" }
+	AnimController.play(animMap[slotIndex] or "Cast_Light", slotIndex == 5 and 0.45 or 0.28)
 	sendCastRequest(spellId, origin, aim, now)
 end
 

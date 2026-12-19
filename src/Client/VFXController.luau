@@ -1,5 +1,5 @@
 --!strict
--- Renderizador VFX cliente de 4 fases (Windup/Release/Travel/Impact) con object pooling.
+-- Renderizador VFX cliente de 4 fases (Windup/Release/Travel/Impact) con object pooling y capas 3D.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -9,13 +9,12 @@ local ElementVFXProfile = require(ReplicatedStorage.Shared.ElementVFXProfile)
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
 local AudioController = require(script.Parent.AudioController)
+local VFXMeshLayers = require(script.Parent.VFXMeshLayers)
 
 local VFXController = {}
 
 local MAX_POOL_SIZE = 24
 local HIGHLIGHT_DURATION = 0.1
-local WINDUP_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local BURST_INFO = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local SHAKE_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 
 local poolFolder: Folder? = nil
@@ -69,20 +68,17 @@ local function playTween(target: Instance, info: TweenInfo, goal: { [string]: an
 end
 
 local function triggerCameraShake(baseShake: number, impactPos: Vector3): ()
-	local player = Players.LocalPlayer
-	local character = player and player.Character
+	local character = Players.LocalPlayer and Players.LocalPlayer.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not humanoid or not root or not root:IsA("BasePart") then
 		return
 	end
-	local distance = (root.Position - impactPos).Magnitude
-	local intensity = ArcaneFlowMath.computeShakeIntensity(baseShake, distance)
+	local intensity = ArcaneFlowMath.computeShakeIntensity(baseShake, (root.Position - impactPos).Magnitude)
 	if intensity <= 0.01 then
 		return
 	end
-	local offset = Vector3.new((math.random() - 0.5) * intensity, (math.random() - 0.5) * intensity, 0)
-	humanoid.CameraOffset = offset
+	humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * intensity, (math.random() - 0.5) * intensity, 0)
 	playTween(humanoid, SHAKE_INFO, { CameraOffset = Vector3.zero })
 end
 
@@ -92,13 +88,9 @@ local function flashImpactHighlight(effectPart: BasePart, color: Color3): ()
 		existing:Destroy()
 	end
 	local highlight = Instance.new("Highlight")
-	highlight.Name = "ImpactFlash"
-	highlight.FillColor = color
-	highlight.OutlineColor = color
-	highlight.FillTransparency = 0.25
-	highlight.OutlineTransparency = 0
-	highlight.Adornee = effectPart
-	highlight.Parent = effectPart
+	highlight.Name, highlight.FillColor, highlight.OutlineColor = "ImpactFlash", color, color
+	highlight.FillTransparency, highlight.OutlineTransparency = 0.25, 0
+	highlight.Adornee, highlight.Parent = effectPart, effectPart
 	task.delay(HIGHLIGHT_DURATION, function()
 		if highlight.Parent then
 			highlight:Destroy()
@@ -106,51 +98,45 @@ local function flashImpactHighlight(effectPart: BasePart, color: Color3): ()
 	end)
 end
 
-local function resolveElement(spellId: string): string
+local function resolveSpellMeta(spellId: string): (string, string, number)
+	if spellId == "Evasive_Break" then
+		return "Lightning", "Shield", 0
+	elseif spellId == "ManaStep" then
+		return "Wind", "Dash", 0
+	elseif spellId == "M1_Hit" then
+		return "Fire", "Projectile", 10
+	end
 	local def = SpellDefinitions[spellId]
 	if def then
-		return def.Element
+		return def.Element, def.Delivery, def.Damage
 	end
-	return "Fire"
+	return "Fire", "Projectile", 0
 end
 
-local function animateWindup(effectPart: BasePart, profile: any, origin: Vector3): ()
-	effectPart.Shape = Enum.PartType.Ball
-	effectPart.Color = profile.Windup[1]
-	effectPart.Position = origin
-	effectPart.Size = Vector3.new(0.8, 0.8, 0.8)
-	effectPart.Transparency = 0.2
-	playTween(effectPart, WINDUP_INFO, { Size = Vector3.new(2.2, 2.2, 2.2), Transparency = 1 })
-end
-
-local function animateRelease(effectPart: BasePart, profile: any, origin: Vector3): ()
-	effectPart.Shape = Enum.PartType.Cylinder
-	effectPart.Color = profile.Release
-	effectPart.Position = origin
-	effectPart.Size = Vector3.new(0.4, 2.2, 2.2)
-	effectPart.Transparency = 0.15
-	playTween(effectPart, BURST_INFO, { Size = Vector3.new(0.2, 6.0, 6.0), Transparency = 1 })
-end
-
-local function animateTravel(effectPart: BasePart, profile: any, origin: Vector3, direction: Vector3): ()
-	local target = origin + direction.Unit * 22
-	effectPart.Shape = Enum.PartType.Ball
-	effectPart.Color = profile.Travel
-	effectPart.Position = origin
-	effectPart.Size = Vector3.new(1.5, 1.5, 1.5)
-	effectPart.Transparency = 0.1
-	playTween(effectPart, BURST_INFO, { Position = target, Transparency = 1 })
-end
-
-local function animateImpact(effectPart: BasePart, profile: any, origin: Vector3): ()
-	effectPart.Shape = Enum.PartType.Ball
-	effectPart.Color = profile.Impact
-	effectPart.Position = origin
-	effectPart.Size = Vector3.new(1.6, 1.6, 1.6)
-	effectPart.Transparency = 0.08
-	flashImpactHighlight(effectPart, profile.Impact)
-	playTween(effectPart, BURST_INFO, { Size = Vector3.new(7.5, 7.5, 7.5), Transparency = 1 })
-	triggerCameraShake(profile.CameraShake, origin)
+local function buildLayerContext(
+	payload: any,
+	element: string,
+	delivery: string,
+	damage: number
+): VFXMeshLayers.LayerContext
+	local profile = ElementVFXProfile.getProfile(element)
+	local dir = Vector3.new(0, 0, -1)
+	if typeof(payload.aimDirection) == "Vector3" and payload.aimDirection.Magnitude > 1e-4 then
+		dir = payload.aimDirection.Unit
+	end
+	local primary = (payload.phase == "Windup" and profile.Windup[1]) or profile.Impact
+	return {
+		spellId = payload.spellId,
+		element = element,
+		delivery = delivery,
+		phase = payload.phase,
+		origin = payload.origin,
+		direction = dir,
+		primary = primary,
+		secondary = profile.Release,
+		damage = damage,
+		folder = ensurePoolFolder(),
+	}
 end
 
 function VFXController.playPhase(payload: any): ()
@@ -160,24 +146,16 @@ function VFXController.playPhase(payload: any): ()
 	if typeof(payload.phase) ~= "string" or typeof(payload.origin) ~= "Vector3" then
 		return
 	end
-	local element = resolveElement(payload.spellId)
+	local element, delivery, damage = resolveSpellMeta(payload.spellId)
 	local profile = ElementVFXProfile.getProfile(element)
-	local effectPart = acquireEffectPart()
-	local phase = payload.phase
-	if phase == "Windup" then
-		animateWindup(effectPart, profile, payload.origin)
-	elseif phase == "Release" then
-		animateRelease(effectPart, profile, payload.origin)
-	elseif phase == "Travel" then
-		local dir = Vector3.new(0, 0, -1)
-		if typeof(payload.aimDirection) == "Vector3" and payload.aimDirection.Magnitude > 1e-4 then
-			dir = payload.aimDirection
-		end
-		animateTravel(effectPart, profile, payload.origin, dir)
-	elseif phase == "Impact" then
-		animateImpact(effectPart, profile, payload.origin)
+	VFXMeshLayers.renderPhase(buildLayerContext(payload, element, delivery, damage))
+	if payload.phase == "Impact" then
+		local core = acquireEffectPart()
+		core.Position, core.Color = payload.origin, profile.Impact
+		flashImpactHighlight(core, profile.Impact)
+		triggerCameraShake(profile.CameraShake, payload.origin)
 	end
-	AudioController.playSpellPhase(element, phase, payload.origin)
+	AudioController.playSpellPhase(element, payload.phase, payload.origin)
 end
 
 function VFXController.init(): ()
@@ -206,6 +184,7 @@ function VFXController.destroy(): ()
 		effectPart:Destroy()
 	end
 	table.clear(partPool)
+	VFXMeshLayers.destroy()
 	if poolFolder then
 		poolFolder:Destroy()
 		poolFolder = nil
@@ -214,5 +193,4 @@ function VFXController.destroy(): ()
 end
 
 script.Destroying:Once(VFXController.destroy)
-
 return table.freeze(VFXController)

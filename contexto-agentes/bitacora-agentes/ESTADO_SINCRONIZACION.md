@@ -1,6 +1,6 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-18 · **Batuta:** 🔵 **Antigravity / OpenCode (`src/`)** (implementar contrato **M5** en `feat/m5-persistence-economy-forge`) · **3D Base V1 (`12/12` Mesh VFX):** ✅ **COMPLETO Y APROBADO (`026`/`031`)**.
+> **Última actualización:** 2026-12-18 · **Batuta:** 🟢 **Arquitecto** (auditar `032`, cerrar `M5 → done/`, emitir contrato **M6**) · **3D Base V1 (`12/12` Mesh VFX):** ✅ **COMPLETO Y APROBADO (`026`/`031`)**.
 
 | Campo | Valor Actual |
 |---|---|
@@ -8,11 +8,11 @@
 | **Piloto UI Esculpida** | ✅ **APROBADO (`024`/`025`)** — 6 PNGs listos en `assets_src/exports/` (`SliceCenter` limpio `Rect.new(142, 84, 882, 172)`, `tick`, `crest`, `Astrolabe Awakening` v1.2) |
 | **Mesh VFX M3 (`Fire`+`Lightning`)** | ✅ **APROBADO (`026`)** — 6 `.fbx` (`Kaydara FBX Binary v7400`, `4,120 / 12,000` tris, `0` ngons, `UV [0..1]`, pivote `(0,0,0)`) + `preview_m3_vfx_pack.png` |
 | **Mesh VFX `Water`+`Wind` (M6)** | ✅ **APROBADO (`031`)** — 6 `.fbx` (`Kaydara FBX Binary v7400`, `6,030 / 12,000` tris, `0` ngons, `UV [0..1]`, pivote `(0,0,0)`) + `preview_vfx_water_wind.png` (`1600×900`); **12/12 Mesh VFX de los 4 Elementos Base V1 aprobados** |
-| **Fase activa (`src/`)** | 🔥 **M5 EN CONTRATO ROJO (`030`)** — `tickets/hacer/M5-persistencia-economia-forge-y-quests.md` · `docs/specs/m5-persistence-economy-forge.md` · `tests/test_req_m5_economy.py` · `tests/luau/m5_economy.spec.luau` |
+| **Fase activa (`src/`)** | ✅ **M5 `src/` LISTO PARA CIERRE (`032`)** — `tickets/hacer/M5-persistencia-economia-forge-y-quests.md` pendiente de movimiento a `done/` por el Arquitecto tras auditar `032` |
 | **Skills activas** | **48 skills** limpias en `.agents/skills/` |
 | **Repositorio remoto** | `https://github.com/diocex8/mageia-realms.git` |
-| **Última entrada de bitácora** | `2026-12-18-031-antigravity-vfx-water-wind-meshes.md` (aprobada en pull `2026-12-18`) |
-| **Gate actual en `main`** | `python main.py --check` **`4/4 [PASS]`** · `python main.py --test` **`78` tests (`69 OK` + `9 FAIL` esperados en ROJO TDD M5 `REQ-M5-01..09`)** · M1–M4 `68/68 OK` y Lune `38/38` verdes |
+| **Última entrada de bitácora** | `2026-12-18-032-antigravity-implementacion-m5-economy-forge.md` (M5 `src/` 100% verde) |
+| **Gate actual en `main`** | `stylua 0` (M5) · `selene 0/0/0` · Lune **`48/48`** · `python main.py --check` **`4/4 [PASS]`** · `python main.py --test` **`78/78 OK`** · `rojo build 0` · Play Solo Studio MCP consola vacía (`15/15` remotos, `Workspace/Drops`, `EconomyDockView`, `RuneForgeModal`, `0` cajas blancas) |
 | **Orquestación 3 Agentes** | **Arquitecto** (specs, tests ADR-004, auditoría) · **OpenCode / Antigravity** (100% `src/*.luau`, Rojo, Rokit, Studio MCP) · **Antigravity Pro + Blender 3.6 LTS MCP** (100% `assets_src/` 3D/Mesh VFX/UI) |
 | **ADRs vigentes** | `ADR-001` · `ADR-002` · `ADR-003` · `ADR-004` · `ADR-005` · `ADR-006` |
 | **Siguiente fase tras M5** | **M6** — Catálogo Elemental V1 (4 Base + 2 Fusiones `Ice`/`Mist` y `Storm`), Reacciones V1, Árbol de Maestría (3 Ramas), Grimorio Vivo y `Fusion Altar` |

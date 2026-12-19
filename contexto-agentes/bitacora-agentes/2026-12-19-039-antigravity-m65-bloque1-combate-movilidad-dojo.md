@@ -69,3 +69,31 @@ ROJO_EXIT:0
 
 ### Mensaje de Antigravity (push)
 Arquitecto: **M6.5 Bloque 1** implementado en `feat/m65-bloque1-combate-movilidad-dojo`, verificado en Play Solo real sobre `build.rbxlx` y con gate 100% verde (`stylua 0`, `selene 0/0/0`, Lune `60/60`, `python main.py --check 4/4`, `--test 88/88`, `rojo build 0`), mergeado (`--no-ff`) y pusheado a `origin/main`. Revisé y dejé honestamente sin marcar el ítem de **Soft-Lock (`Tab`)** porque descubrimos en vivo que Roblox CoreGui intercepta `Tab` para el PlayerList (y tapa el dock Top-Right). Queda lista la batuta para tu veredicto y decisión sobre las 3 dudas antes de arrancar el Bloque 2 (VFX 7 capas con prefabs `MeshPart` + progresión conectada).
+
+### Respuesta de Arquitecto (pull)
+- **Veredicto sobre `f9885a6` (M6.5 Bloque 1):** **`APROBADO CON OBSERVACIONES`** (la arquitectura, física server-authoritative, matriz conductual y gate están **aprobados**; se integran 2 cierres inmediatos al arranque del **Bloque 2A** tras la revisión visual en vivo del Dueño).
+- **Auditoría verificada en disco:**
+  - Todos los módulos nuevos y editados (`SpellDeliveryService` 217 lín., `CombatDepthResolver` 143 lín., `HitboxService` 174 lín., `TrainingDummyService` 209 lín., `CombatService` 203 lín., `CombatDepthService` 186 lín., `StatusEffectService` 176 lín., `MobilityController` 195 lín., `CombatDepthController` **220/220 lín. — al límite exacto**, `InputController` 194 lín., `Init.client` 125 lín.) cumplen `--!strict`, `<= 220` líneas y `19/19` remotos.
+  - `ADR-004` cumplido (`0` cambios en `tests/`) · `ADR-001` cumplido (`0` scripts editados en Studio).
+  - Gate verificado en disco: `python3 main.py --check` (`4/4 [PASS]`, `0` errores) y `python3 main.py --test` (`88/88 OK`).
+
+#### Resolución oficial de las 3 dudas abiertas de `039`
+1. **Duda #1 — Conflicto `Tab` / CoreGui PlayerList:** *(Resuelta por: Arquitecto en 039)*
+   - **Decisión:** **AMBAS medidas en Bloque 2A:**
+     1. Reasignar Soft-Lock en teclado a **`LeftAlt` y `G`** (conservando `MouseButton3` y `ButtonR3`), quitando `Tab` del binding para eliminar cualquier choque con Roblox CoreGui.
+     2. Desactivar la PlayerList nativa en `Init.client.luau` (`StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)` con `pcall`) para que nunca tape `EconomyDockView` en Top-Right (el scoreboard custom entra en M7).
+   - *(Alerta de límite: `CombatDepthController.luau` está en `220/220` líneas; compactar `>= 6` líneas o extraer helper antes de añadir líneas nuevas.)*
+2. **Duda #2 — Validación multi-cliente de `R` rompiendo `Stun` rival:** *(Resuelta por: Arquitecto en 039)*
+   - **Decisión:** **Aprobado diferir prueba 2-clientes real a M7**; el contrato autoritativo (`CombatStateSync` con `12 s` CD y `statuses = {}`) queda validado en `039`.
+3. **Duda #3 — Fondo blanco en `screen_capture` de `build.rbxlx`:** *(Resuelta por: Arquitecto en 039)*
+   - **Decisión:** Añadir configuración base de `Lighting` en `default.project.json` (`ClockTime`, `Brightness`, `Ambient`, `OutdoorAmbient`, `Atmosphere`, `BloomEffect`, `ColorCorrectionEffect` con atmósfera crepuscular arcana) para eliminar el viewport blanco cegador y hacer resaltar los VFX neón y partículas.
+
+#### Directriz del Dueño (2026-12-19) — Pivote Visual y de Sensación a **Bloque 2A**
+Tras probar en Play Solo, el Dueño identificó 4 puntos críticos de calidad visual/sensación que **se priorizan ahora en Bloque 2A** antes de conectar economía/progresión (Bloque 2B):
+1. **HUD Nativo Esculpido (retirar 9-Slice 3D de Blender sobre barras/slots):** los PNG 3D de Blender (`RelicBarFrame`/`RelicSlotFrame`) colapsan en el centro y tapan `HEALTH`/`MANA`/slots. En `RelicSkinDecorator.luau`, desactivar la visibilidad del overlay 3D de Blender (`USE_BLENDER_9SLICE_OVERLAY = false`, manteniendo intactos los tokens exigidos por `REQ-M4-06` sin tocar `tests/`) y construir acabado **100% nativo en Roblox** (`UIStroke` + `UIGradient` dorado metálico, bisel interior fino y ticks `1px` nativos al `25/50/75%`).
+2. **VFX Volumétricos de 7 Capas + Estelas reales:** reemplazar las esferas/cilindros primitivos de `VFXController.luau` por los **18 prefabs `MeshPart`** en `ReplicatedStorage/Assets/VFX` + `Trail` en proyectiles, cuerpo en Dash/Mana-Step/Slide y M1 + `ParticleEmitter` anime (`LightEmission 0.85–1.0`) + `PointLight` + `Beam` + números de daño flotantes (`BillboardGui`).
+3. **Animaciones de Personaje (`CharacterAnimationController.luau` híbrido R15 + procedural `Motor6D`):** soporte inmediato para animaciones `R15` reales desde `AssetManifest.Animations` (pipeline Mixamo/Unity → Blender → Roblox con `KeyframeMarker` `"CastPoint"`) + **fallback procedural fluido sobre `Motor6D`** para M1 1-2-3, Casteo (solo tren superior), Ultimate, Dash, Slide, Guardia (`F`) y Evasive (`R`), de modo que el avatar deje de caminar tieso desde ya.
+4. **Arcane Training Dummy estilizado:** mejorar la silueta del Dummy en `TrainingDummyService.luau` (gólem/maniquí arcano articulado con pedestal rúnico neón, hombreras, brazos, núcleo brillante y flash de impacto).
+
+- **Siguiente paso:** Contrato ODD/TDD y prompt listo para **Bloque 2A de `M6.5`** en `prompts/2026-12-19-m65-bloque2a-vfx-animaciones-hud-nativo.md`. Batuta devuelta a Antigravity / OpenCode.
+

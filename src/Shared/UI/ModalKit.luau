@@ -1,5 +1,5 @@
 --!strict
--- Kit Magitec compartido + gestor único de modales (exclusión mutua, backdrop único sutil y Error #19).
+-- Kit Magitec compartido + gestor único de modales (exclusión mutua, backdrop único sutil y Error #19/#26).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
@@ -115,13 +115,9 @@ function ModalKit.styleSurface(target: GuiObject, accent: Color3): ()
 	gradient.Parent = target
 	local stroke = Instance.new("UIStroke")
 	stroke.Color, stroke.Thickness = accent, 1.5
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.LineJoinMode = Enum.LineJoinMode.Bevel
 	stroke.Parent = target
-	local sheen = Instance.new("Frame")
-	sheen.Name, sheen.BorderSizePixel = "TopSheen", 0
-	sheen.Position, sheen.Size = UDim2.fromScale(0.03, 0.012), UDim2.fromScale(0.94, 0.01)
-	sheen.BackgroundColor3, sheen.BackgroundTransparency = UITheme.SheenLight, 0.82
-	sheen.Parent = target
 end
 
 function ModalKit.addDiamond(parent: GuiObject, color: Color3, pos: UDim2, sizeScale: number): Frame
@@ -154,6 +150,7 @@ function ModalKit.makeBar(parent: GuiObject, pos: UDim2, size: UDim2, accent: Co
 	track.BackgroundColor3, track.Parent = UITheme.BackgroundDeep, parent
 	local stroke = Instance.new("UIStroke")
 	stroke.Color, stroke.Thickness = UITheme.StrokeNeutral, 1
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = track
 	local fill = Instance.new("Frame")
 	fill.Name, fill.BorderSizePixel = "Fill", 0
@@ -190,17 +187,20 @@ function ModalKit.createShell(
 ): (CanvasGroup, Frame)
 	local root = Instance.new("CanvasGroup")
 	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 12
-	root.Position, root.Size = UDim2.fromScale(0.5, 0.51), size
+	root.Position, root.Size = UDim2.fromScale(0.5, 0.455), size
 	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
 	ModalKit.constrain(root, bounds[1], bounds[2])
 	local surface = Instance.new("Frame")
-	surface.Name, surface.Size, surface.BackgroundColor3 = "Surface", UDim2.fromScale(1, 1), UITheme.SheenLight
-	surface.BorderSizePixel, surface.Parent = 0, root
+	surface.Name, surface.Size, surface.Active = "Surface", UDim2.fromScale(1, 1), true
+	surface.BackgroundColor3, surface.BorderSizePixel, surface.Parent = UITheme.SheenLight, 0, root
 	ModalKit.styleSurface(surface, UITheme.DivineGold)
+	local content = Instance.new("Frame")
+	content.Name, content.BackgroundTransparency = "Content", 1
+	content.Size, content.Parent = UDim2.fromScale(1, 1), surface
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.03, 0), UDim.new(0.03, 0)
-	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.04, 0), UDim.new(0.04, 0), surface
-	return root, surface
+	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.04, 0), UDim.new(0.04, 0), content
+	return root, content
 end
 
 return table.freeze(ModalKit)

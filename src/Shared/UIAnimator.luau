@@ -1,13 +1,13 @@
 --!strict
--- Motor central de microinteracciones: Activated (PC+Touch+Gamepad), hover/press y modales fluidos.
+-- Motor central de microinteracciones: Activated (PC+Touch+Gamepad), hover/press, modales y recarga de barras.
 local TweenService = game:GetService("TweenService")
-
 local UIAnimator = {}
 
 local HOVER_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local PRESS_INFO = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local RELEASE_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local CLOSE_INFO = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+local REGEN_SETTLE = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local activeSweeps = setmetatable({}, { __mode = "k" })
 
 type BindingContext = {
@@ -29,8 +29,7 @@ local function ensureScale(target: GuiObject): UIScale
 		return found
 	end
 	local scale = Instance.new("UIScale")
-	scale.Name = "AnimScale"
-	scale.Parent = target
+	scale.Name, scale.Parent = "AnimScale", target
 	return scale
 end
 
@@ -40,10 +39,9 @@ local function ensureStroke(target: GuiObject): UIStroke
 		return found
 	end
 	local stroke = Instance.new("UIStroke")
-	stroke.Name = "AnimStroke"
-	stroke.Thickness = 1.5
-	stroke.LineJoinMode = Enum.LineJoinMode.Bevel
-	stroke.Parent = target
+	stroke.Name, stroke.Thickness = "AnimStroke", 1.5
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode, stroke.Parent = Enum.LineJoinMode.Bevel, target
 	return stroke
 end
 
@@ -59,31 +57,29 @@ local function setHoverVisual(context: BindingContext, active: boolean): ()
 	context.isHovered = active
 	if active then
 		tweenScale(context.scale, 1.04, HOVER_INFO)
-		context.stroke.Color = context.accentColor
-		context.stroke.Thickness = context.baseThickness + 0.8
+		context.stroke.Color, context.stroke.Thickness = context.accentColor, context.baseThickness + 0.8
 	else
 		tweenScale(context.scale, 1, RELEASE_INFO)
-		context.stroke.Color = context.baseColor
-		context.stroke.Thickness = context.baseThickness
+		context.stroke.Color, context.stroke.Thickness = context.baseColor, context.baseThickness
 	end
 end
 
 local function bindPointer(context: BindingContext): ()
-	track(context, context.button.MouseEnter, function()
+	local function onHover()
 		setHoverVisual(context, true)
-	end)
-	track(context, context.button.MouseLeave, function()
+	end
+	local function onLeave()
 		setHoverVisual(context, false)
-	end)
+	end
+	track(context, context.button.MouseEnter, onHover)
+	track(context, context.button.MouseLeave, onLeave)
+	track(context, context.button.SelectionGained, onHover)
+	track(context, context.button.SelectionLost, onLeave)
 	track(context, context.button.MouseButton1Down, function()
 		tweenScale(context.scale, 0.95, PRESS_INFO)
 	end)
 	track(context, context.button.MouseButton1Up, function()
-		local targetScale = 1
-		if context.isHovered then
-			targetScale = 1.04
-		end
-		tweenScale(context.scale, targetScale, RELEASE_INFO)
+		tweenScale(context.scale, context.isHovered and 1.04 or 1, RELEASE_INFO)
 	end)
 	track(context, context.button.Activated, function()
 		if context.onClick then
@@ -92,23 +88,15 @@ local function bindPointer(context: BindingContext): ()
 	end)
 end
 
-local function bindGamepad(context: BindingContext): ()
-	track(context, context.button.SelectionGained, function()
-		setHoverVisual(context, true)
-	end)
-	track(context, context.button.SelectionLost, function()
-		setHoverVisual(context, false)
-	end)
-end
-
-local function createContext(
+function UIAnimator.bindInteractiveButton(
 	button: GuiButton,
-	target: GuiObject,
 	accentColor: Color3,
-	onClick: (() -> ())?
-): BindingContext
+	onClick: (() -> ())?,
+	visualTarget: GuiObject?
+): () -> ()
+	local target = visualTarget or button
 	local stroke = ensureStroke(target)
-	return {
+	local context: BindingContext = {
 		button = button,
 		target = target,
 		scale = ensureScale(target),
@@ -120,18 +108,7 @@ local function createContext(
 		isHovered = false,
 		connections = {},
 	}
-end
-
-function UIAnimator.bindInteractiveButton(
-	button: GuiButton,
-	accentColor: Color3,
-	onClick: (() -> ())?,
-	visualTarget: GuiObject?
-): () -> ()
-	local target = visualTarget or button
-	local context = createContext(button, target, accentColor, onClick)
 	bindPointer(context)
-	bindGamepad(context)
 	local function cleanup()
 		for _, connection in context.connections do
 			connection:Disconnect()
@@ -172,8 +149,7 @@ end
 
 function UIAnimator.shakeRejected(instance: GuiObject): ()
 	local original = instance.Position
-	local offset = UDim2.fromScale(0.012, 0)
-	local shake = TweenService:Create(instance, PRESS_INFO, { Position = original + offset })
+	local shake = TweenService:Create(instance, PRESS_INFO, { Position = original + UDim2.fromScale(0.012, 0) })
 	shake.Completed:Once(function()
 		TweenService:Create(instance, RELEASE_INFO, { Position = original }):Play()
 	end)
@@ -188,10 +164,22 @@ function UIAnimator.tweenBarFill(bar: GuiObject, ratio: number, seconds: number,
 	}):Play()
 end
 
+function UIAnimator.setBarRegenGlow(edge: GuiObject?, sheen: GuiObject?, active: boolean): ()
+	local edgeAlpha, sheenAlpha, info = 1, 0.76, REGEN_SETTLE
+	if active then
+		edgeAlpha, sheenAlpha, info = 0.14, 0.34, HOVER_INFO
+	end
+	if edge then
+		TweenService:Create(edge, info, { BackgroundTransparency = edgeAlpha }):Play()
+	end
+	if sheen then
+		TweenService:Create(sheen, info, { BackgroundTransparency = sheenAlpha }):Play()
+	end
+end
+
 function UIAnimator.openModal(panel: CanvasGroup): ()
 	local scale = ensureScale(panel)
-	panel.GroupTransparency = 1
-	scale.Scale = 0.94
+	panel.GroupTransparency, scale.Scale = 1, 0.94
 	local info = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(panel, info, { GroupTransparency = 0 }):Play()
 	TweenService:Create(scale, info, { Scale = 1 }):Play()
@@ -202,9 +190,7 @@ function UIAnimator.closeModal(panel: CanvasGroup, onDone: (() -> ())?): ()
 	local fade = TweenService:Create(panel, CLOSE_INFO, { GroupTransparency = 1 })
 	TweenService:Create(scale, CLOSE_INFO, { Scale = 0.96 }):Play()
 	fade.Completed:Once(function()
-		panel.Visible = false
-		scale.Scale = 1
-		panel.GroupTransparency = 0
+		panel.Visible, scale.Scale, panel.GroupTransparency = false, 1, 0
 		if onDone then
 			onDone()
 		end

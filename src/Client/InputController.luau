@@ -1,10 +1,8 @@
 --!strict
--- Entrada cliente con ContextActionService (1..5, Q ManaStep, F Guard) + clicks en Hotbar.
+-- Entrada cliente (CAS 1..5, Q ManaStep, F Guard, clicks Hotbar) + predicción fluida de recarga de maná.
 local ContextActionService = game:GetService("ContextActionService")
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
-
+local Players, RunService = game:GetService("Players"), game:GetService("RunService")
+local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
@@ -13,13 +11,13 @@ local HUDView = require(script.Parent.UI.HUDView)
 local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
 local InputController = {}
-
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
 local hudHandle: any, castRemote: RemoteEvent? = nil, nil
 local connections: { RBXScriptConnection } = {}
 local cooldownEnds: { [string]: number }, activeStatuses: { [string]: any } = {}, {}
-local currentMana, maxMana, manaStepReadyAt, castCounter, initialized = 100, 100, 0, 0, false
+local currentMana, maxMana, manaRegenRate = 100, 100, 12
+local manaStepReadyAt, hudSyncAccum, castCounter, initialized = 0, 0, 0, false
 
 local function getSpellIdForSlot(slotIndex: number): string?
 	local element = "Fire"
@@ -75,16 +73,15 @@ local function tryCastSlot(slotIndex: number): ()
 	if not spellId or not def then
 		return
 	end
-	local now = os.clock()
-	local stunned = activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
-	local allowed = CombatRules.canCast({
+	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
+	local ctx = {
 		mana = currentMana,
 		manaCost = def.ManaCost,
 		now = now,
 		cooldownEnd = cooldownEnds[spellId] or 0,
 		isStunned = stunned,
-	})
-	if not allowed then
+	}
+	if not CombatRules.canCast(ctx) then
 		rejectLocal(slotIndex)
 		return
 	end
@@ -93,8 +90,7 @@ local function tryCastSlot(slotIndex: number): ()
 end
 
 local function tryManaStep(): ()
-	local now = os.clock()
-	local stunned = activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
+	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
 	if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
 		AudioController.playUiSfx("Error")
 		return
@@ -125,6 +121,9 @@ local function onStateSync(snapshot: any): ()
 	if typeof(snapshot.maxMana) == "number" and snapshot.maxMana > 0 then
 		maxMana = snapshot.maxMana
 	end
+	if typeof(snapshot.manaRegen) == "number" and snapshot.manaRegen >= 0 then
+		manaRegenRate = snapshot.manaRegen
+	end
 	if typeof(snapshot.mana) == "number" and snapshot.mana == snapshot.mana then
 		currentMana = math.clamp(snapshot.mana, 0, maxMana)
 		if hudHandle then
@@ -134,6 +133,18 @@ local function onStateSync(snapshot: any): ()
 	syncCooldowns(snapshot)
 	if typeof(snapshot.statuses) == "table" then
 		activeStatuses = snapshot.statuses
+	end
+end
+
+local function onHeartbeat(dt: number): ()
+	if dt <= 0 or dt ~= dt or currentMana >= maxMana then
+		return
+	end
+	currentMana = CombatRules.computeManaRegen(currentMana, maxMana, manaRegenRate, dt)
+	hudSyncAccum += dt
+	if hudHandle and (hudSyncAccum >= 0.08 or currentMana >= maxMana) then
+		hudSyncAccum = 0
+		HUDView.updateMana(hudHandle, currentMana / maxMana)
 	end
 end
 
@@ -151,33 +162,24 @@ local function bindPress(actionName: string, callback: () -> (), keyA: Enum.KeyC
 	end
 end
 
-local function bindHotbarClicks(): ()
-	if not hudHandle or typeof(hudHandle.Slots) ~= "table" then
-		return
-	end
-	for index = 1, 5 do
-		local slot = hudHandle.Slots[index]
-		local btn = slot and slot:FindFirstChild("Button")
-		if btn and btn:IsA("GuiButton") then
-			connections[#connections + 1] = btn.Activated:Connect(function()
-				tryCastSlot(index)
-			end)
-		end
-	end
-end
-
 local function bindActionControls(): ()
 	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
 	for index = 1, 5 do
-		bindPress(ACTION_SPELLS[index], function()
+		local function castSlot()
 			tryCastSlot(index)
-		end, keys[index], nil)
+		end
+		bindPress(ACTION_SPELLS[index], castSlot, keys[index], nil)
+		local slot = hudHandle and typeof(hudHandle.Slots) == "table" and hudHandle.Slots[index]
+		local btn = slot and slot:FindFirstChild("Button")
+		if btn and btn:IsA("GuiButton") then
+			connections[#connections + 1] = btn.Activated:Connect(castSlot)
+		end
+	end
+	local function castGuard()
+		tryCastSlot(4)
 	end
 	bindPress(ACTION_MANA_STEP, tryManaStep, Enum.KeyCode.Q, Enum.KeyCode.ButtonL2)
-	bindPress(ACTION_GUARD, function()
-		tryCastSlot(4)
-	end, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
-	bindHotbarClicks()
+	bindPress(ACTION_GUARD, castGuard, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
 end
 
 function InputController.init(hudController: any): ()
@@ -193,6 +195,7 @@ function InputController.init(hudController: any): ()
 	if syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
 	end
+	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
 	bindActionControls()
 end
 
@@ -210,5 +213,4 @@ function InputController.destroy(): ()
 end
 
 script.Destroying:Once(InputController.destroy)
-
 return table.freeze(InputController)

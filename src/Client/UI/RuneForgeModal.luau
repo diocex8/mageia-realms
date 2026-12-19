@@ -128,11 +128,11 @@ function RuneForgeModal.mount(screenGui: ScreenGui): CanvasGroup
 	end
 	local panel, surface = Instance.new("CanvasGroup"), Instance.new("Frame")
 	panel.Name, panel.AnchorPoint, panel.ZIndex = "RuneForgeModal", Vector2.new(0.5, 0.5), 12
-	panel.Position, panel.Size, panel.Visible = UDim2.fromScale(0.5, 0.51), UDim2.fromScale(0.46, 0.50), false
+	panel.Position, panel.Size, panel.Visible = UDim2.fromScale(0.5, 0.455), UDim2.fromScale(0.46, 0.48), false
 	panel.BackgroundTransparency, panel.BorderSizePixel, panel.Parent = 1, 0, screenGui
-	ModalKit.constrain(panel, Vector2.new(500, 340), Vector2.new(680, 440))
-	surface.Name, surface.Size, surface.BackgroundColor3 = "Surface", UDim2.fromScale(1, 1), UITheme.SheenLight
-	surface.BorderSizePixel, surface.Parent = 0, panel
+	ModalKit.constrain(panel, Vector2.new(500, 320), Vector2.new(680, 420))
+	surface.Name, surface.Size, surface.Active = "Surface", UDim2.fromScale(1, 1), true
+	surface.BackgroundColor3, surface.BorderSizePixel, surface.Parent = UITheme.SheenLight, 0, panel
 	buildChrome(surface)
 	buildRarityCards(surface)
 	buildPitySection(surface)

@@ -127,8 +127,8 @@ function FusionAltarModal.mount(screenGui: ScreenGui): CanvasGroup
 	if panel then
 		FusionAltarModal.destroy()
 	end
-	local bounds = { Vector2.new(650, 380), Vector2.new(960, 540) }
-	local root, surface = ModalKit.createShell(screenGui, "FusionAltarModal", UDim2.fromScale(0.72, 0.60), bounds)
+	local bounds = { Vector2.new(640, 340), Vector2.new(940, 490) }
+	local root, surface = ModalKit.createShell(screenGui, "FusionAltarModal", UDim2.fromScale(0.70, 0.54), bounds)
 	buildChrome(surface)
 	local grid = Instance.new("Frame")
 	grid.Name, grid.BackgroundTransparency = "Chambers", 1

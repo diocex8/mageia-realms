@@ -125,8 +125,8 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	end
 	onEquipCallback = onEquip
 	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
-	local bounds = { Vector2.new(650, 400), Vector2.new(960, 580) }
-	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.72, 0.64), bounds)
+	local bounds = { Vector2.new(640, 360), Vector2.new(940, 520) }
+	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.70, 0.58), bounds)
 	buildChrome(surface)
 	tabBars = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
 	centerRefs = GrimoireBodyView.buildCenterChamber(surface)

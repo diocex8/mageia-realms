@@ -70,6 +70,9 @@ validado: 2026-12-06
 25. **Hotbar sin evento `Activated` y `UIAnimator` atado a `MouseButton1Up` (hallazgo Play Solo M6 `037`, 2026-12-18):**
     - **Qué pasó:** `HotbarSlot` pasaba `onClick = nil` y `InputController` solo escuchaba teclas `1..5`, por lo que hacer click/tap en los 5 botones de hechizos no lanzaba ninguna habilidad. Además, `MouseButton1Up` dispara clicks accidentales al arrastrar y falla en gamepad/táctil.
     - **Regla anti-repetición:** Todo botón usa `GuiButton.Activated` en `UIAnimator.bindInteractiveButton`, e `InputController` conecta `Activated` de las 5 ranuras de `HUDView.Slots` a `tryCastSlot(index)`.
+26. **`ScreenGui.ZIndexBehavior = Global` (default) + `UIStroke.ApplyStrokeMode = Contextual` en `TextButton` vacío (hallazgo Play Solo M6, 2026-12-18):**
+    - **Qué pasó:** Al no fijar `screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling`, el backdrop (`ZIndex = 9`) quedó globalmente por encima de los botones hijos de los modales (`ZIndex = 1`), haciendo que cualquier click dentro de un modal lo cerrara al instante y permitiendo que las barras de Vida/Maná se dibujaran sobre el modal. Además, `UIStroke` en `TextButton` con `Text = ""` hereda `ApplyStrokeMode.Contextual` y vuelve invisible el borde.
+    - **Regla anti-repetición:** Todo `ScreenGui` raíz declara `ZIndexBehavior = Enum.ZIndexBehavior.Sibling`; todo `Surface` de modal usa `Active = true`; todo `UIStroke` de marco/botón declara `ApplyStrokeMode = Enum.ApplyStrokeMode.Border`.
 
 ## Relacionadas
 - [[wiki/INDEX]]

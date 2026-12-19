@@ -25,6 +25,7 @@ local InputController = require(player.PlayerScripts.Client.InputController)
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "MageiaRealmsHUD"
 screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 screenGui.Parent = playerGui
 

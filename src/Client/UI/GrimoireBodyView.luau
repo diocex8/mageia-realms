@@ -116,7 +116,7 @@ function GrimoireBodyView.buildCenterChamber(surface: Frame): CenterRefs
 	local kitRows: { TextLabel } = {}
 	for slot = 1, 5 do
 		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
-		row.Position, row.Size = UDim2.fromScale(0.06, 0.19 + (slot - 1) * 0.155), UDim2.fromScale(0.88, 0.13)
+		row.Position, row.Size = UDim2.fromScale(0.06, 0.19 + (slot - 1) * 0.148), UDim2.fromScale(0.88, 0.125)
 		kitRows[slot] = row
 	end
 	return { LevelLabel = levelLabel, TierLabel = tierLabel, XpFill = xpFill, KitRows = kitRows }

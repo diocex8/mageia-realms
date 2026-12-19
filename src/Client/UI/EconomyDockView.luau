@@ -12,10 +12,10 @@ local runeLabels: { [string]: TextLabel }, tabStrokes: { [string]: UIStroke } = 
 local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
 
 local RUNE_META = {
-	{ Tier = "Basic", Tag = "B", ColorKey = "TextMuted" },
-	{ Tier = "Intermediate", Tag = "I", ColorKey = "ManaGlow" },
-	{ Tier = "Master", Tag = "M", ColorKey = "Lightning" },
-	{ Tier = "Arcane", Tag = "A", ColorKey = "DivineGold" },
+	{ Tier = "Basic", Tag = "B", ColorKey = "TextMuted", X = 0.352, W = 0.145 },
+	{ Tier = "Intermediate", Tag = "I", ColorKey = "ManaGlow", X = 0.525, W = 0.12 },
+	{ Tier = "Master", Tag = "M", ColorKey = "Lightning", X = 0.678, W = 0.12 },
+	{ Tier = "Arcane", Tag = "A", ColorKey = "DivineGold", X = 0.830, W = 0.12 },
 }
 
 export type DockActions = { OnGrimoire: (() -> ())?, OnAltar: (() -> ())?, OnShop: (() -> ())? }
@@ -32,12 +32,11 @@ local function getRuneColor(colorKey: string): Color3
 end
 
 local function addRuneCounters(strip: Frame): ()
-	for idx, entry in RUNE_META do
-		local baseX = 0.37 + (idx - 1) * 0.158
-		ModalKit.addDiamond(strip, getRuneColor(entry.ColorKey), UDim2.fromScale(baseX + 0.015, 0.5), 0.2)
+	for _, entry in RUNE_META do
+		ModalKit.addDiamond(strip, getRuneColor(entry.ColorKey), UDim2.fromScale(entry.X + 0.012, 0.5), 0.2)
 		local label = ModalKit.makeLabel(strip, entry.Tier .. "RuneValue", 12)
 		label.FontFace = UITheme.FontLabel
-		label.Position, label.Size = UDim2.fromScale(baseX + 0.04, 0.16), UDim2.fromScale(0.115, 0.68)
+		label.Position, label.Size = UDim2.fromScale(entry.X + 0.034, 0.16), UDim2.fromScale(entry.W, 0.68)
 		label.Text = entry.Tag .. " 0"
 		if entry.Tier == "Basic" then
 			label.Text = "B 100"
@@ -54,14 +53,14 @@ local function buildCurrencyStrip(root: Frame): ()
 	ModalKit.styleSurface(strip, UITheme.DivineGoldDark)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight, pad.Parent = UDim.new(0.025, 0), UDim.new(0.025, 0), strip
-	ModalKit.addDiamond(strip, UITheme.DivineGold, UDim2.fromScale(0.025, 0.5), 0.24)
+	ModalKit.addDiamond(strip, UITheme.DivineGold, UDim2.fromScale(0.022, 0.5), 0.24)
 	local ess = ModalKit.makeLabel(strip, "EssencesValue", 12)
-	ess.Position, ess.Size = UDim2.fromScale(0.06, 0.14), UDim2.fromScale(0.27, 0.72)
+	ess.Position, ess.Size = UDim2.fromScale(0.052, 0.14), UDim2.fromScale(0.27, 0.72)
 	ess.FontFace, ess.TextColor3, ess.Text = UITheme.FontDisplay, UITheme.DivineGold, "ESSENCES 100"
 	essenceLabel = ess
 	local divider = Instance.new("Frame")
 	divider.Name, divider.AnchorPoint = "Divider", Vector2.new(0.5, 0.5)
-	divider.Position, divider.Size = UDim2.fromScale(0.345, 0.5), UDim2.fromScale(0.004, 0.56)
+	divider.Position, divider.Size = UDim2.fromScale(0.332, 0.5), UDim2.fromScale(0.004, 0.56)
 	divider.BackgroundColor3, divider.BorderSizePixel, divider.Parent = UITheme.DivineGoldDark, 0, strip
 	addRuneCounters(strip)
 end

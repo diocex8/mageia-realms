@@ -35,7 +35,7 @@ end
 
 local function isAlive(player: Player): boolean
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0
+	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
 end
 
 local function syncState(player: Player, state: PlayerState, resetCooldowns: boolean?): ()
@@ -78,12 +78,13 @@ local function regenMana(dt: number): ()
 		regenSyncAccum = 0
 	end
 	for userId, state in states do
+		local player = Players:GetPlayerByUserId(userId)
+		if not player or not isAlive(player) then
+			continue
+		end
 		state.Mana = CombatRules.computeManaRegen(state.Mana, MAX_MANA, MANA_REGEN, dt)
 		if shouldSync and math.abs(state.Mana - state.SyncedMana) >= 0.05 then
-			local player = Players:GetPlayerByUserId(userId)
-			if player then
-				syncState(player, state, false)
-			end
+			syncState(player, state, false)
 		end
 	end
 end

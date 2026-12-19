@@ -61,34 +61,60 @@ ImpactJuiceController.init()
 InputController.init(hud)
 
 local healthConns: { RBXScriptConnection } = {}
-local function bindCharacterHealth(character: Model): ()
+local function clearHealthConns(): ()
 	for _, conn in healthConns do
 		conn:Disconnect()
 	end
 	table.clear(healthConns)
-	local humanoid = character:WaitForChild("Humanoid", 5)
-	if not humanoid or not humanoid:IsA("Humanoid") then
-		return
+end
+
+local function attachHumanoidHealth(character: Model, humanoid: Humanoid): ()
+	local isDead = false
+	local function markDead()
+		if not isDead then
+			isDead = true
+			HUDView.updateHealth(hud, 0)
+		end
 	end
 	local function syncHealth()
-		local maxHp = math.max(1, humanoid.MaxHealth)
-		HUDView.updateHealth(hud, humanoid.Health / maxHp)
+		if isDead then
+			return
+		end
+		if humanoid.Health <= 0 or humanoid:GetState() == Enum.HumanoidStateType.Dead then
+			markDead()
+			return
+		end
+		HUDView.updateHealth(hud, humanoid.Health / math.max(1, humanoid.MaxHealth))
 	end
 	syncHealth()
 	healthConns[#healthConns + 1] = humanoid.HealthChanged:Connect(syncHealth)
-	healthConns[#healthConns + 1] = humanoid.Died:Connect(function()
-		HUDView.updateHealth(hud, 0)
+	healthConns[#healthConns + 1] = humanoid.Died:Connect(markDead)
+	healthConns[#healthConns + 1] = character.Destroying:Connect(markDead)
+	healthConns[#healthConns + 1] = humanoid.StateChanged:Connect(function(_, state)
+		if state == Enum.HumanoidStateType.Dead then
+			markDead()
+		end
 	end)
+end
+
+local function bindCharacterHealth(character: Model): ()
+	clearHealthConns()
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid and humanoid:IsA("Humanoid") then
+		attachHumanoidHealth(character, humanoid)
+	end
 end
 
 if player.Character then
 	task.spawn(bindCharacterHealth, player.Character)
 end
 local respawnConn = player.CharacterAdded:Connect(bindCharacterHealth)
+local removeConn = player.CharacterRemoving:Connect(function()
+	clearHealthConns()
+	HUDView.updateHealth(hud, 0)
+end)
 screenGui.Destroying:Once(function()
 	respawnConn:Disconnect()
-	for _, conn in healthConns do
-		conn:Disconnect()
-	end
-	table.clear(healthConns)
+	removeConn:Disconnect()
+	clearHealthConns()
 end)

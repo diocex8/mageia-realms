@@ -73,6 +73,12 @@ validado: 2026-12-06
 26. **`ScreenGui.ZIndexBehavior = Global` (default) + `UIStroke.ApplyStrokeMode = Contextual` en `TextButton` vacío (hallazgo Play Solo M6, 2026-12-18):**
     - **Qué pasó:** Al no fijar `screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling`, el backdrop (`ZIndex = 9`) quedó globalmente por encima de los botones hijos de los modales (`ZIndex = 1`), haciendo que cualquier click dentro de un modal lo cerrara al instante y permitiendo que las barras de Vida/Maná se dibujaran sobre el modal. Además, `UIStroke` en `TextButton` con `Text = ""` hereda `ApplyStrokeMode.Contextual` y vuelve invisible el borde.
     - **Regla anti-repetición:** Todo `ScreenGui` raíz declara `ZIndexBehavior = Enum.ZIndexBehavior.Sibling`; todo `Surface` de modal usa `Active = true`; todo `UIStroke` de marco/botón declara `ApplyStrokeMode = Enum.ApplyStrokeMode.Border`.
+27. **`Frame` con `Active = true` NO bloquea `.Activated` de un `TextButton` backdrop detrás (hallazgo Play Solo M6, 2026-12-18):**
+    - **Qué pasó:** `ModalKit.createShell` usaba `Instance.new("Frame")` con `Active = true` para `Surface` delante de `MageiaModalBackdrop` (`TextButton`). En Roblox, un `Frame` absorbe el click de la cámara 3D (`GameProcessedEvent`), pero deja pasar `.Activated` al `TextButton` hermano que está detrás cuando se hace click en zonas del modal que no son botones.
+    - **Regla anti-repetición:** Toda superficie raíz de modal sobre un backdrop interactivo debe ser un `TextButton` (`AutoButtonColor = false`, `Text = ""`, `Selectable = false`, `Active = true`) para absorber el 100% de los clicks interiores.
+28. **Combate y regeneración de Vida/Maná activos en estado muerto (hallazgo Play Solo M6, 2026-12-18):**
+    - **Qué pasó:** `InputController` no verificaba `Humanoid.Health > 0` ni `HumanoidStateType.Dead` (ni `ModalKit.isOpen()`), permitiendo disparar `Windup`/SFX estando muerto; además `CombatService.regenMana`, `InputController.onHeartbeat` y `Init.client.luau` seguían regenerando Maná/Vida durante el tiempo de muerte antes del respawn.
+    - **Regla anti-repetición:** Antes de implementar cualquier mecánica de combate o recurso, definir la matriz de estados `Vivo / Muerto / Modal abierto / Respawn`: estando muerto se bloquea todo input de combate, se congela Maná en servidor+cliente (apagando `RegenEdge`), se bloquea Vida en `0%` y solo `CharacterAdded` reinicia ambos a `100%` y limpia cooldowns.
 
 ## Relacionadas
 - [[wiki/INDEX]]

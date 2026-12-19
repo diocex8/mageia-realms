@@ -6,8 +6,8 @@ local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
-local HUDView = require(script.Parent.UI.HUDView)
+local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local CombatHudSync = require(script.Parent.CombatHudSync)
 local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
 local InputController = {}
@@ -17,17 +17,8 @@ local hudHandle: any, castRemote: RemoteEvent? = nil, nil
 local connections: { RBXScriptConnection } = {}
 local cooldownEnds: { [string]: number }, activeStatuses: { [string]: any } = {}, {}
 local currentMana, maxMana, manaRegenRate = 100, 100, 12
-local manaStepReadyAt, hudSyncAccum, castCounter, initialized = 0, 0, 0, false
-
-local function getSpellIdForSlot(slotIndex: number): string?
-	local element: string = (hudHandle and typeof(hudHandle.Element) == "string") and hudHandle.Element or "Fire"
-	for spellId, def in SpellDefinitions do
-		if def.Element == element and def.Slot == slotIndex then
-			return spellId
-		end
-	end
-	return nil
-end
+local manaStepReadyAt, hudSyncAccum, castCounter = 0, 0, 0
+local wasAlive, initialized = true, false
 
 local function getOriginAndAim(): (Vector3, Vector3)
 	local player = Players.LocalPlayer
@@ -37,17 +28,6 @@ local function getOriginAndAim(): (Vector3, Vector3)
 	local look = camera and camera.CFrame.LookVector
 	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
 	return origin, aim
-end
-
-local function rejectLocal(slotIndex: number): ()
-	if hudHandle then
-		HUDView.showInsufficientMana(hudHandle, slotIndex)
-		local slot = hudHandle.Slots and hudHandle.Slots[slotIndex]
-		if slot then
-			UIAnimator.shakeRejected(slot)
-		end
-	end
-	AudioController.playUiSfx("Error")
 end
 
 local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
@@ -61,7 +41,10 @@ local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, n
 end
 
 local function tryCastSlot(slotIndex: number): ()
-	local spellId = getSpellIdForSlot(slotIndex)
+	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
+		return
+	end
+	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
 	local def = spellId and SpellDefinitions[spellId]
 	if not spellId or not def then
 		return
@@ -70,7 +53,8 @@ local function tryCastSlot(slotIndex: number): ()
 	local cdEnd = cooldownEnds[spellId] or 0
 	local ctx = { mana = currentMana, manaCost = def.ManaCost, now = now, cooldownEnd = cdEnd, isStunned = stunned }
 	if not CombatRules.canCast(ctx) then
-		rejectLocal(slotIndex)
+		CombatHudSync.rejectSlot(hudHandle, slotIndex)
+		AudioController.playUiSfx("Error")
 		return
 	end
 	local origin, aim = getOriginAndAim()
@@ -78,6 +62,9 @@ local function tryCastSlot(slotIndex: number): ()
 end
 
 local function tryManaStep(): ()
+	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
+		return
+	end
 	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
 	if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
 		AudioController.playUiSfx("Error")
@@ -85,29 +72,6 @@ local function tryManaStep(): ()
 	end
 	manaStepReadyAt = now + MANA_STEP_COOLDOWN
 	tryCastSlot(3)
-end
-
-local function syncCooldowns(snapshot: any): ()
-	if typeof(snapshot.cooldownEnds) ~= "table" then
-		return
-	end
-	cooldownEnds = snapshot.cooldownEnds
-	local now, resetAll = os.clock(), snapshot.resetCooldowns == true
-	if resetAll then
-		manaStepReadyAt = 0
-	end
-	if not hudHandle then
-		return
-	end
-	for slotIndex = 1, 5 do
-		local spellId = getSpellIdForSlot(slotIndex)
-		local remaining = (spellId and cooldownEnds[spellId] or 0) - now
-		if remaining > 0 then
-			HUDView.triggerCooldown(hudHandle, slotIndex, remaining)
-		elseif resetAll then
-			HUDView.triggerCooldown(hudHandle, slotIndex, 0)
-		end
-	end
 end
 
 local function onStateSync(snapshot: any): ()
@@ -122,25 +86,41 @@ local function onStateSync(snapshot: any): ()
 	end
 	if typeof(snapshot.mana) == "number" and snapshot.mana == snapshot.mana then
 		currentMana = math.clamp(snapshot.mana, 0, maxMana)
-		if hudHandle then
-			HUDView.updateMana(hudHandle, currentMana / maxMana)
-		end
+		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
 	end
-	syncCooldowns(snapshot)
+	if typeof(snapshot.cooldownEnds) == "table" then
+		cooldownEnds = snapshot.cooldownEnds
+		local resetAll = snapshot.resetCooldowns == true
+		if resetAll then
+			manaStepReadyAt = 0
+		end
+		CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, resetAll)
+	end
 	if typeof(snapshot.statuses) == "table" then
 		activeStatuses = snapshot.statuses
 	end
 end
 
 local function onHeartbeat(dt: number): ()
-	if dt <= 0 or dt ~= dt or currentMana >= maxMana then
+	if dt <= 0 or dt ~= dt then
+		return
+	end
+	if not CombatHudSync.isLocalAlive() then
+		if wasAlive then
+			CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+		end
+		wasAlive = false
+		return
+	end
+	wasAlive = true
+	if currentMana >= maxMana then
 		return
 	end
 	currentMana = CombatRules.computeManaRegen(currentMana, maxMana, manaRegenRate, dt)
 	hudSyncAccum += dt
-	if hudHandle and (hudSyncAccum >= 0.08 or currentMana >= maxMana) then
+	if hudSyncAccum >= 0.08 or currentMana >= maxMana then
 		hudSyncAccum = 0
-		HUDView.updateMana(hudHandle, currentMana / maxMana)
+		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
 	end
 end
 

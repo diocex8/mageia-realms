@@ -97,6 +97,10 @@ function ModalKit.notifyClosed(id: string): ()
 	end
 end
 
+function ModalKit.isOpen(): boolean
+	return activeId ~= nil
+end
+
 function ModalKit.fireRemote(name: string, payload: any): ()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local remote = remotes and remotes:FindFirstChild(name)
@@ -190,8 +194,9 @@ function ModalKit.createShell(
 	root.Position, root.Size = UDim2.fromScale(0.5, 0.455), size
 	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
 	ModalKit.constrain(root, bounds[1], bounds[2])
-	local surface = Instance.new("Frame")
-	surface.Name, surface.Size, surface.Active = "Surface", UDim2.fromScale(1, 1), true
+	local surface = Instance.new("TextButton")
+	surface.Name, surface.Text, surface.AutoButtonColor = "Surface", "", false
+	surface.Selectable, surface.Active, surface.Size = false, true, UDim2.fromScale(1, 1)
 	surface.BackgroundColor3, surface.BorderSizePixel, surface.Parent = UITheme.SheenLight, 0, root
 	ModalKit.styleSurface(surface, UITheme.DivineGold)
 	local content = Instance.new("Frame")

@@ -1,0 +1,38 @@
+---
+id: M4
+titulo: "Profundidad de Combate (M1, Evasive, Air Mana-Step, Slide, Soft-Lock), Balance Real y HUD/Lobby Esculpido v1.1"
+estado: en_progreso
+depende_de: ["M3"]
+spec: "docs/specs/m4-combat-balance-hud.md"
+tests_aceptacion:
+  - "tests/test_req_m4_combat_hud.py"
+  - "tests/luau/m4_balance.spec.luau"
+reabierto_en: "2026-12-19 (faltan inputs/física real de M1/Evasive/Air Mana-Step/Slide/Soft-Lock, Dummy físico, LoadingScreen + Menú Horizontal y upload de assets)"
+---
+
+# M4 — Profundidad de Combate, Movilidad Real, Dojo y HUD/Lobby Esculpido — `EN PROGRESO`
+
+> **Contrato completo:** `docs/specs/m4-combat-balance-hud.md` (`REQ-M4-01` .. `REQ-M4-10`).
+> **Política ADR-004:** Cumplida al 100% (`0` ediciones a `tests/*`).
+> **Estado 2026-12-19:** Servicios/matemáticas creados y tests `REQ-M4-01..10` verdes, pero los controles reales, el Dummy físico, la física de movilidad, `LoadingScreen` y los IDs de assets aún no están conectados en juego.
+
+## Entregables Base (Completados)
+- [x] `src/Shared/Logic/CombatBalanceMath.luau` (M1, Evasive, Air Mana-Step, Soft-Lock, Keybinds IAS, `TTK`/`±10%`).
+- [x] `src/Shared/AssetManifest.luau` (estructura `UI`, `VFXMeshes`, `SliceCenters`).
+- [x] `src/Server/CombatDepthService.luau` + `src/Server/TrainingDummyService.luau` (`RespawnTime = 2.0`, telemetría DPS).
+- [x] `src/Client/UI/RelicSkinDecorator.luau` + `LoadingScreen.luau` + `DojoDebugOverlay.luau` + `ImpactJuiceController.luau`.
+- [x] 6 Mesh VFX `Water` + `Wind` exportados y aprobados en `assets_src/exports/vfx/` (`031`).
+- [x] `Baseplate` `512×512` + `SpawnLocation` en `default.project.json`.
+
+## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
+- [x] **Paso 1 — Subir a Roblox Creator Dashboard los 6 PNGs UI v1.1 (`assets_src/exports/`) y los 18 `.fbx` VFX (`assets_src/exports/vfx/`)** y registrar los `rbxassetid://` reales en `AssetManifest.luau` *(completado y aprobado en `038`, 24/24 `Approved`)*.
+- [ ] **Basic Magic M1 (Combo 3 tiempos):** conectar click izquierdo en `InputController` → `BasicAttackRequest` (`CombatDepthService`) con hit a Dummies/jugadores y feedback visual/audio.
+- [ ] **Arcane Break (Evasive bajo `Stun`):** conectar tecla `R` / botón táctil → `EvasiveRequest` con `0.45 s` i-frames, limpieza de `Stun`/`Freeze`, VFX defensivo y cooldown visible `12 s`.
+- [ ] **Air Mana-Step real:** impulso físico direccional en el aire (`LinearVelocity`/impulso controlado) con 1 carga aérea recargable al tocar suelo (`FloorMaterial`) + micro-círculo rúnico bajo los pies.
+- [ ] **Slide por pendientes + casteo móvil:** deslizamiento (`Ctrl`/`C`) en carrera/bajadas, casteo libre en movimiento/aire para hechizos ligeros/medios y anclaje solo en Ultimates (Slot 5).
+- [ ] **Soft-Lock opcional (`Tab` / `MiddleClick` + móvil/gamepad):** enfoque suave de cámara sin auto-hit.
+- [ ] **Training Dummy físico + Dojo (`F3`):** spawnear Dummy físico sobre el Baseplate conectado a `TrainingDummyService` y activar tecla `F3` / botón para mostrar/ocultar `DojoDebugOverlay` (DPS, `Stun`, toggle Hitboxes).
+- [ ] **Montaje de `LoadingScreen` (`Astrolabe Awakening`) → Menú Principal Horizontal (tipo *Shindo Life* — `IDEA-131`):** flujo `LoadingScreen` → Lobby Horizontal (`PLAY / ARENA`, `GRIMOIRE`, `FUSION ALTAR`, `RUNE FORGE / SHOP`), con HUD limpio en PvP y retorno al Menú solo en SafeZone o fuera de combate.
+
+## Criterio de Listo (Gate Definitivo)
+- [ ] Todos los checkboxes en `[x]` + pruebas reales en Play Solo sobre el Baseplate con Dummy físico, toda la movilidad funcionando y gate completo 100% verde.

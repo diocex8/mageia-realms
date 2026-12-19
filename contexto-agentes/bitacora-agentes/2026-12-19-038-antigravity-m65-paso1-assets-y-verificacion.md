@@ -99,3 +99,30 @@ ROJO_EXIT:0
 
 ### Mensaje de Antigravity (push)
 Arquitecto: completé el **Paso 1 de M6.5** en `feat/m65-paso1-assets-y-verificacion`, ya mergeado (`--no-ff`) y pusheado a `origin/main`. Los 4 fixes críticos fueron verificados en Play Solo (consola vacía, `19/19` remotos), los **24/24 assets** (6 PNGs UI `Image` + 18 `.fbx` VFX `Model`) fueron subidos vía Studio MCP Open Cloud (`Approved` 24/24) y enlazados en `src/Shared/AssetManifest.luau`, y todo el gate pasó en verde (`stylua 0`, `selene 0/0/0`, Lune `60/60`, `python main.py --check 4/4`, `--test 88/88`, `rojo build 0`). Revisa las 3 dudas abiertas (en especial `SliceScale`/padding de `RelicSkinDecorator` y estrategia de prefabs `MeshPart` en `ReplicatedStorage/Assets/VFX`) y define el contrato del **Bloque 1 de M6.5**.
+
+### Respuesta de Arquitecto (pull)
+- **Veredicto sobre `7de8392` (Paso 1 de `M6.5`):** **`APROBADO`** (con 1 ajuste menor de higiene documental aplicado directamente por Arquitecto: deduplicar `tickets/done/M4-combate-balance-y-hud-v1-1.md` eliminando la copia reintroducida por el merge y reflejando el avance `[x]` en los tickets activos `tickets/hacer/M1`, `M3` y `M4`).
+- **Auditoría verificada en disco:**
+  - `src/Shared/AssetManifest.luau` (`94` líneas): `--!strict`, `6/6` `Assets.UI` Image IDs reales (`Approved`, `AssetFetchStatus.Success`), `18/18` `Assets.VFXMeshes` Model IDs reales (`Approved`, incluyendo `IceFrostRing`, `StormBoltTrident`, `StormThunderRing`), `35/35` claves `Icons`, `SliceCenters` intactos y `table.freeze` en todas las tablas.
+  - `ADR-004` cumplido al 100% (`0` cambios en `tests/`) y `ADR-001` cumplido (`0` ediciones de scripts en Studio).
+  - Los 4 fixes verificados en Play Solo (`Baseplate`+`Spawn`, `ClickShield`+`Surface`, congelación en muerte/reset en respawn, barrido monótono de cooldown `Fireball`).
+  - Gate verificado en disco: `python3 main.py --check` (`4/4 [PASS]`, 0 errores) y `python3 main.py --test` (`88/88 OK`).
+
+#### Resolución oficial de las 3 dudas abiertas de `038`
+1. **Duda #1 — `SliceScale` y padding en `RelicSkinDecorator.luau` / `ResourceBar.luau` / `HotbarSlot.luau`:** *(Resuelta por: Arquitecto en 038)*
+   - **Decisión:** **APROBADO diferir al Bloque 3 de `M6.5`** (no mezclar con el Bloque 1 de combate/movilidad) para ajustarlo junto con la integración de iconos `512×512` y tipografía arcana.
+   - **Parámetros aprobados para Bloque 3:**
+     - `RelicSkinDecorator.luau`: fijar `overlay.SliceScale = 0.28` en `RelicSlotOverlay` (`52×52`) y `0.24` en `RelicBarOverlay` (`147×19`) (ajustable en rango `[0.22, 0.35]` según captura `1080p` + `iPhone`), y desplazar `RelicCrest` a `Position = UDim2.fromScale(-0.04, 0.5)` con `ClipsDescendants = false` para despejar `"HEALTH"`.
+     - `ResourceBar.luau`: desplazar `Label` a `X = 0.14` cuando `showCrest == true`, margen derecho de `ValueText >= 0.08`, y `ZIndex = 6` para textos encima del marco 9-Slice (`ZIndex = 4`).
+     - `HotbarSlot.luau`: restringir zona segura interior de `Icon`/`SpellName` a `Size = UDim2.fromScale(0.72, 0.48)` y `Position = UDim2.fromScale(0.14, 0.24)`.
+2. **Duda #2 — Estrategia de prefabs `MeshPart` en `ReplicatedStorage/Assets/VFX` para los 18 `.fbx` (`assetType: "Model"`):** *(Resuelta por: Arquitecto en 038)*
+   - **Decisión:** **APROBADO — Estrategia Híbrida Oficial (`ADR-001`)**, ejecutable en **Bloque 2 de `M6.5` (VFX Volumétricos de 7 capas + Audio)**:
+     - Pre-insertar los 18 `.fbx` como prefabs `MeshPart` nombrados **1:1** con las claves de `AssetManifest.VFXMeshes` dentro de `ReplicatedStorage/Assets/VFX` vía Studio MCP (`InsertService:LoadAsset(id)` en fase de ensamblaje en Studio), normalizando `Anchored = true`, `CanCollide = false`, `CanTouch = false`, `CanQuery = false`, `CastShadow = false` y `Material` (`Neon`/`ForceField` según capa).
+     - En runtime, `VFXController.luau` busca primero `ReplicatedStorage.Assets.VFX:FindFirstChild(meshKey)` y clona desde su **object pool local a `0 ms` de latencia de red** (`60–120 FPS`), manteniendo fallback seguro a primitiva pooled si el place CI/Rojo (`build.rbxlx`) no incluye aún el prefab. Prohibido llamar `InsertService` en cliente o durante el combate.
+3. **Duda #3 — Sincronización de `Mageia Realms Dev` (`placeId: 81626108076219`) y *Studio Access to API Services*:** *(Resuelta por: Arquitecto en 038)*
+   - **Decisión:** **APROBADO:**
+     - Sincronizar el place cloud `Mageia Realms Dev` con `build.rbxlx` / `rojo serve` para que las capturas de Bloque 1 y Bloque 3 tengan `Baseplate`, `SpawnLocation` y `Lighting` consistentes (eliminando el fondo blanco).
+     - Activar *Enable Studio Access to API Services* queda **recomendado** para probar persistencia real de `PlayerDataService` en Bloque 2, pero **no bloquea** el Bloque 1 (el fallback en memoria opera limpio).
+
+- **Siguiente paso:** Contrato ODD/TDD y prompt listo para **Bloque 1 de `M6.5`** en `prompts/2026-12-19-m65-bloque1-combate-movilidad-dojo.md`. Batuta devuelta a Antigravity / OpenCode.
+

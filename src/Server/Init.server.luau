@@ -1,5 +1,5 @@
 --!strict
--- Punto de entrada del servidor: inicializa remotos, combate, profundidad M4 y Surge Boons.
+-- Punto de entrada del servidor: inicializa remotos, combate, profundidad M4, Surge Boons y economía M5.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -14,6 +14,10 @@ local CombatService = require(ServerScriptService.Server.CombatService)
 local CombatDepthService = require(ServerScriptService.Server.CombatDepthService)
 local TrainingDummyService = require(ServerScriptService.Server.TrainingDummyService)
 local SurgeBoonService = require(ServerScriptService.Server.SurgeBoonService)
+local PlayerDataService = require(ServerScriptService.Server.PlayerDataService)
+local ArenaDropService = require(ServerScriptService.Server.ArenaDropService)
+local RuneForgeService = require(ServerScriptService.Server.RuneForgeService)
+local QuestService = require(ServerScriptService.Server.QuestService)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
 	if not container:FindFirstChild(name) then
@@ -34,6 +38,12 @@ local function initializeRemotes(): ()
 		"BasicAttackRequest",
 		"EvasiveRequest",
 		"DummyTelemetrySync",
+		"EconomyStateSync",
+		"RuneForgeRequest",
+		"RelicRollRequest",
+		"DropPickupRequest",
+		"QuestStateSync",
+		"QuestClaimRequest",
 	}
 	for _, name in remoteNames do
 		ensureRemote(container, "RemoteEvent", name)
@@ -46,4 +56,8 @@ CombatService.init()
 CombatDepthService.init()
 TrainingDummyService.init()
 SurgeBoonService.init()
+PlayerDataService.init()
+ArenaDropService.init()
+RuneForgeService.init()
+QuestService.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

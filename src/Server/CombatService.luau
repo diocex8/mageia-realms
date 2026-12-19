@@ -6,7 +6,7 @@ local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local HitboxService = require(script.Parent.HitboxService)
 local StatusEffectService = require(script.Parent.StatusEffectService)
-local CombatImpactResolver = require(script.Parent.CombatImpactResolver)
+local SpellDeliveryService = require(script.Parent.SpellDeliveryService)
 local CombatService = {}
 
 local MAX_MANA, MANA_REGEN, MANA_SYNC_INTERVAL, GUARD_DURATION, MAX_CAST_ID_LEN = 100, 12, 0.20, 0.5, 64
@@ -64,11 +64,6 @@ local function replicatePhase(exec: CastExecution, phase: string, origin: Vector
 	vfxChannel:FireAllClients(data)
 end
 
-local function applyImpact(target: Player, exec: CastExecution, origin: Vector3): ()
-	CombatImpactResolver.applyImpact(target, exec.Def, exec.Aim, getState(target))
-	replicatePhase(exec, "Impact", origin)
-end
-
 local function regenMana(dt: number): ()
 	if dt <= 0 or dt ~= dt then
 		return
@@ -99,6 +94,7 @@ local function bindRespawn(player: Player): ()
 		state.Mana, state.GuardStart, state.GuardUntil = MAX_MANA, 0, 0
 		table.clear(state.Cooldowns)
 		StatusEffectService.clearPlayer(player)
+		SpellDeliveryService.clearPlayer(player)
 		syncState(player, state, true)
 	end)
 end
@@ -110,6 +106,7 @@ local function onPlayerRemoving(player: Player): ()
 	end
 	states[player.UserId] = nil
 	StatusEffectService.clearPlayer(player)
+	SpellDeliveryService.clearPlayer(player)
 end
 
 local function cleanupConnections(): ()
@@ -174,10 +171,18 @@ local function commitCast(exec: CastExecution): ()
 		origin = root.Position
 	end
 	replicatePhase(exec, "Release", origin)
-	local query = { origin = origin, aimDirection = exec.Aim, range = def.Range }
-	for _, target in HitboxService.queryTargets(exec.Player, def.Id, query) do
-		applyImpact(target, exec, origin)
-	end
+	local deliveryReq: SpellDeliveryService.DeliveryRequest = {
+		player = exec.Player,
+		def = def,
+		origin = origin,
+		aim = exec.Aim,
+		castId = exec.CastId,
+		getGuard = getState,
+		emitVfx = function(phase: string, pos: Vector3)
+			replicatePhase(exec, phase, pos)
+		end,
+	}
+	SpellDeliveryService.execute(deliveryReq, HitboxService)
 	syncState(exec.Player, state, false)
 end
 

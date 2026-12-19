@@ -2,6 +2,7 @@
 -- Overlay táctico del Arcane Dojo: DPS en vivo, barra de Stun y toggle de visualizador de Hitboxes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -24,22 +25,33 @@ local function clearHitboxVisuals(): ()
 	table.clear(hitboxBoxes)
 end
 
+local function attachBox(root: Instance?): ()
+	if root and root:IsA("BasePart") then
+		local box = Instance.new("SelectionBox")
+		box.Name = "DojoHitboxVisual"
+		box.Adornee = root
+		box.Color3 = UITheme.RunicCrystal
+		box.LineThickness = 0.04
+		box.Transparency = 0.35
+		box.Parent = root
+		hitboxBoxes[#hitboxBoxes + 1] = box
+	end
+end
+
 local function rebuildHitboxVisuals(): ()
 	clearHitboxVisuals()
 	if not hitboxesEnabled then
 		return
 	end
 	for _, player in Players:GetPlayers() do
-		local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
-			local box = Instance.new("SelectionBox")
-			box.Name = "DojoHitboxVisual"
-			box.Adornee = root
-			box.Color3 = UITheme.RunicCrystal
-			box.LineThickness = 0.04
-			box.Transparency = 0.35
-			box.Parent = root
-			hitboxBoxes[#hitboxBoxes + 1] = box
+		attachBox(player.Character and player.Character:FindFirstChild("HumanoidRootPart"))
+	end
+	local dummies = Workspace:FindFirstChild("DojoDummies")
+	if dummies then
+		for _, child in dummies:GetChildren() do
+			if child:IsA("Model") then
+				attachBox(child:FindFirstChild("HumanoidRootPart"))
+			end
 		end
 	end
 end

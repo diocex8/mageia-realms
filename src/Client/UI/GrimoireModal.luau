@@ -63,7 +63,11 @@ local function buildElementSidebar(surface: Frame): ()
 	for index, element in ELEMENTS do
 		local palette = UITheme.getElementPalette(element)
 		local btn = ModalKit.addButton(rail, {
-			text = string.upper(element), x = 0, y = (index - 1) * 0.143, width = 1, height = 0.126,
+			text = string.upper(element),
+			x = 0,
+			y = (index - 1) * 0.143,
+			width = 1,
+			height = 0.126,
 			accent = palette.Primary,
 			onClick = function()
 				selectedElement = element
@@ -105,7 +109,12 @@ local function buildBranchPanel(surface: Frame): ()
 		buttonCleanups[#buttonCleanups + 1] = cleanup
 	end
 	local eq = ModalKit.addButton(right, {
-		text = "EQUIP FIRE", x = 0.06, y = 0.82, width = 0.88, height = 0.16, accent = UITheme.DivineGold,
+		text = "EQUIP FIRE",
+		x = 0.06,
+		y = 0.82,
+		width = 0.88,
+		height = 0.16,
+		accent = UITheme.DivineGold,
 		onClick = function()
 			fireRemote("SelectElementRequest", { elementId = selectedElement })
 			if onEquipCallback then
@@ -128,7 +137,12 @@ local function buildChrome(surface: Frame): ()
 	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
 	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Right
 	ModalKit.addButton(surface, {
-		text = "X", x = 0.92, y = 0, width = 0.08, height = 0.09, accent = UITheme.DivineGold,
+		text = "X",
+		x = 0.92,
+		y = 0,
+		width = 0.08,
+		height = 0.09,
+		accent = UITheme.DivineGold,
 		onClick = function()
 			GrimoireModal.setVisible(false)
 			ModalKit.notifyClosed("GRIMOIRE")
@@ -165,7 +179,10 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	onEquipCallback = onEquip
 	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
 	local root, surface = ModalKit.createShell(
-		screenGui, "GrimoireModal", UDim2.fromScale(0.72, 0.64), { Vector2.new(650, 400), Vector2.new(960, 580) }
+		screenGui,
+		"GrimoireModal",
+		UDim2.fromScale(0.72, 0.64),
+		{ Vector2.new(650, 400), Vector2.new(960, 580) }
 	)
 	buildChrome(surface)
 	buildElementSidebar(surface)

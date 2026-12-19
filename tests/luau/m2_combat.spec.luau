@@ -77,13 +77,22 @@ assertApprox(unguarded.damage, 40, 1e-4, "Sin guardia recibe 100%")
 
 -- 6. resolveReaction: Firestorm, Superconduct y Shatter acotados <= 1.25x
 local r1 = CombatRules.resolveReaction("Burn", "Wind")
-assert(r1 ~= nil and r1.kind == "Firestorm" and r1.bonusMultiplier <= 1.25 and r1.bonusMultiplier > 1.0, "Burn+Wind -> Firestorm")
+assert(
+	r1 ~= nil and r1.kind == "Firestorm" and r1.bonusMultiplier <= 1.25 and r1.bonusMultiplier > 1.0,
+	"Burn+Wind -> Firestorm"
+)
 
 local r2 = CombatRules.resolveReaction("Freeze", "Lightning")
-assert(r2 ~= nil and r2.kind == "Superconduct" and r2.bonusMultiplier <= 1.25 and r2.bonusMultiplier > 1.0, "Freeze+Lightning -> Superconduct")
+assert(
+	r2 ~= nil and r2.kind == "Superconduct" and r2.bonusMultiplier <= 1.25 and r2.bonusMultiplier > 1.0,
+	"Freeze+Lightning -> Superconduct"
+)
 
 local r3 = CombatRules.resolveReaction("Freeze", "Fire")
-assert(r3 ~= nil and r3.kind == "Shatter" and r3.bonusMultiplier <= 1.25 and r3.bonusMultiplier > 1.0, "Freeze+Fire -> Shatter")
+assert(
+	r3 ~= nil and r3.kind == "Shatter" and r3.bonusMultiplier <= 1.25 and r3.bonusMultiplier > 1.0,
+	"Freeze+Fire -> Shatter"
+)
 
 assert(CombatRules.resolveReaction("Burn", "Fire") == nil, "Mismo elemento no dispara reacción falsa")
 

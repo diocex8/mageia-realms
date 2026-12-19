@@ -41,8 +41,15 @@ validado: 2026-12-06
     - **Regla anti-repetición:** Cada vez que cambie el alcance o antes de abrir cualquier fase nueva, ejecutar la **Auditoría de Cobertura de Fase** (`AGENTS.md §5.5`): contrastar `tickets/backlog/M*.md` contra `PLANNING.md`, `GDD.md`, `ART_DIRECTION.md` y `kb/ideas/BACKLOG.md`, actualizando o dividiendo fases en el mismo turno si falta algo ya hablado.
 16. **Hornear divisiones o detalles no estirables dentro del `SliceCenter` de un PNG 9-Slice (hallazgo auditoría 023, 2026-12-18):**
     - En Roblox Studio (`ScaleType = Enum.ScaleType.Slice`), todo píxel opaco dentro del rectángulo interior `SliceCenter` se estira horizontal o verticalmente al cambiar el tamaño de la barra (ej. Vida vs Maná o PC vs móvil). **Regla:** El interior de `SliceCenter` debe tener `alpha == 0` al 100%; las muescas `25/50/75%` se exportan como micro-asset independiente (`relic_bar_divider_tick.png`) posicionado por `Scale`.
+17. **Usar `UICorner` en `Scale` (`UITheme.CornerRadius = 0.16`) sobre paneles altos/modales y `TextScaled` sin `UITextSizeConstraint` (hallazgo visual M5 `032`, 2026-12-18):**
+    - **Qué pasó:** `UDim.new(0.16, 0)` funciona en barras horizontales finas, pero sobre un panel vertical (`EconomyDockView`) o modal (`RuneForgeModal`) calcula el 16% del lado corto (`~35–70 px`), deformando la ventana en una cápsula/"salchicha" genérica. Además, `TextScaled = true` sin `UITextSizeConstraint` ni `UIPadding` aplasta el texto gigante contra los bordes.
+    - **Regla anti-repetición:** Para paneles, docks y modales usar radios sobrios en píxeles escalados por el `UIScale` raíz (`UDim.new(0, 6)` en docks/botones y `UDim.new(0, 8)` en modales — **jamás** `Scale >= 0.12` en contenedores grandes), añadir siempre `UIGradient` + `UIPadding` + `UITextSizeConstraint`, y capturar screenshot en Studio MCP antes de dar por buena cualquier vista UI nueva.
+18. **Olvidar desempaquetar `existing.Data` en `DataStoreService:UpdateAsync` con wrapper de Session-Lock (hallazgo auditoría M5 `032`, 2026-12-18):**
+    - **Qué pasó:** `saveToStore` guarda `{ Data = profile, SessionJobId = jobId, UpdatedAt = os.time() }`, pero `tryLoadAttempt` llamó `ProfileSchema.migrate(existing)` en vez de `ProfileSchema.migrate(existing.Data)`. En pruebas locales sin API Services (modo memoria) el bug queda oculto, pero en producción borraría el perfil al segundo ingreso.
+    - **Regla anti-repetición:** Todo loader con wrapper `{ Data, SessionJobId, UpdatedAt }` debe extraer `existing.Data` (con fallback seguro si el registro legacy ya era plano) y probar explícitamente un ciclo guardar → recargar.
 
 ## Relacionadas
 - [[wiki/INDEX]]
 - [[wiki/arquitectura-roblox-datamodel]]
 - [[wiki/sistema-ui-ux-antigenerico]]
+

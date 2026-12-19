@@ -78,6 +78,19 @@ local Assets = {
 		InterfaceClick = "rbxassetid://0",
 		InterfaceError = "rbxassetid://0",
 	},
+	Animations = {
+		M1_1 = "rbxassetid://0",
+		M1_2 = "rbxassetid://0",
+		M1_3 = "rbxassetid://0",
+		Cast_Light = "rbxassetid://0",
+		Cast_Heavy = "rbxassetid://0",
+		Ultimate = "rbxassetid://0",
+		Dash = "rbxassetid://0",
+		AirStep = "rbxassetid://0",
+		Slide = "rbxassetid://0",
+		Guard = "rbxassetid://0",
+		Evasive = "rbxassetid://0",
+	},
 }
 
 function Assets.iconFor(spellId: string): string
@@ -90,4 +103,5 @@ table.freeze(Assets.VFXMeshes)
 table.freeze(Assets.SliceCenters)
 table.freeze(Assets.VFX)
 table.freeze(Assets.Audio)
+table.freeze(Assets.Animations)
 return table.freeze(Assets)

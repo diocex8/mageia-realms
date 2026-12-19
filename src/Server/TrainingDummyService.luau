@@ -1,9 +1,9 @@
 --!strict
--- Servicio autoritativo de DPS Training Dummies + spawn físico idempotente en Workspace/DojoDummies.
+-- Servicio autoritativo de DPS Training Dummies + spawn físico idempotente del Gólem Arcano.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
+local DummyRigBuilder = require(script.Parent.DummyRigBuilder)
 
 local TrainingDummyService = {}
 
@@ -36,32 +36,6 @@ local function getRecord(dummyId: string): DummyRecord
 	return record
 end
 
-local function makePart(name: string, size: Vector3, color: Color3, parent: Instance): Part
-	local part = Instance.new("Part")
-	part.Name, part.Size, part.Color = name, size, color
-	part.Anchored, part.TopSurface, part.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	part.Material = Enum.Material.SmoothPlastic
-	part.Parent = parent
-	return part
-end
-
-local function buildDummyVisual(model: Model, center: Vector3): (Part, Humanoid)
-	local root = makePart("HumanoidRootPart", Vector3.new(2.2, 4.2, 1.4), UITheme.SurfacePanel, model)
-	root.CFrame = CFrame.new(center)
-	local head = makePart("Head", Vector3.new(1.8, 1.8, 1.8), UITheme.DivineGold, model)
-	head.CFrame = CFrame.new(center + Vector3.new(0, 3.1, 0))
-	local crest = makePart("ChestCrest", Vector3.new(1.0, 1.0, 0.35), UITheme.RunicCrystal, model)
-	crest.Material, crest.CanCollide = Enum.Material.Neon, false
-	crest.CFrame = CFrame.new(center + Vector3.new(0, 0.6, 0.78))
-	local base = makePart("Pedestal", Vector3.new(3.8, 0.8, 3.8), UITheme.BackgroundDeep, model)
-	base.CFrame = CFrame.new(center + Vector3.new(0, -2.5, 0))
-	local humanoid = Instance.new("Humanoid")
-	humanoid.DisplayName, humanoid.MaxHealth, humanoid.Health = "Arcane Dummy", DUMMY_MAX_HEALTH, DUMMY_MAX_HEALTH
-	humanoid.Parent = model
-	model.PrimaryPart = root
-	return root, humanoid
-end
-
 local function ensureDummyFolder(): Folder
 	local existing = Workspace:FindFirstChild(DUMMY_FOLDER_NAME)
 	if existing and existing:IsA("Folder") then
@@ -83,10 +57,7 @@ local function spawnDefaultDummy(): ()
 		dummyModels[DUMMY_ID] = existing
 		return
 	end
-	local model = Instance.new("Model")
-	model.Name = DUMMY_NAME
-	model:SetAttribute("MageiaDummyId", DUMMY_ID)
-	buildDummyVisual(model, DUMMY_SPAWN_POS)
+	local model = DummyRigBuilder.build(DUMMY_SPAWN_POS, DUMMY_NAME, DUMMY_ID, DUMMY_MAX_HEALTH)
 	model.Parent = folder
 	dummyModels[DUMMY_ID] = model
 end
@@ -94,8 +65,9 @@ end
 local function applyDummyHealth(dummyId: string, damage: number): ()
 	local model = dummyModels[dummyId]
 	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.MaxHealth > 0 then
+	if model and humanoid and humanoid.MaxHealth > 0 then
 		humanoid.Health = math.max(1, humanoid.Health - damage)
+		DummyRigBuilder.updateHealthDisplay(model, humanoid.Health, humanoid.MaxHealth)
 	end
 end
 
@@ -113,8 +85,9 @@ local function onHealTick(dt: number): ()
 		if record.lastHitAt > 0 and (now - record.lastHitAt) >= AUTO_HEAL_DELAY then
 			local model = dummyModels[dummyId]
 			local humanoid = model and model:FindFirstChildOfClass("Humanoid")
-			if humanoid and humanoid.Health < humanoid.MaxHealth then
+			if model and humanoid and humanoid.Health < humanoid.MaxHealth then
 				humanoid.Health = humanoid.MaxHealth
+				DummyRigBuilder.updateHealthDisplay(model, humanoid.Health, humanoid.MaxHealth)
 			end
 		end
 	end

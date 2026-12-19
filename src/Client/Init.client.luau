@@ -2,8 +2,13 @@
 -- Bootstrap cliente: monta HUD, gestor único de modales, VFX, Audio, Input y DojoDebugOverlay.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
+
+pcall(function()
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+end)
 
 -- Guard local idempotente (ADR-001 / error conocido #14).
 if playerGui:FindFirstChild("MageiaRealmsHUD") then
@@ -20,6 +25,7 @@ local GrimoireModal = require(player.PlayerScripts.Client.UI.GrimoireModal)
 local FusionAltarModal = require(player.PlayerScripts.Client.UI.FusionAltarModal)
 local VFXController = require(player.PlayerScripts.Client.VFXController)
 local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
+local CharacterAnimationController = require(player.PlayerScripts.Client.CharacterAnimationController)
 local CombatDepthController = require(player.PlayerScripts.Client.CombatDepthController)
 local MobilityController = require(player.PlayerScripts.Client.MobilityController)
 local InputController = require(player.PlayerScripts.Client.InputController)
@@ -60,6 +66,7 @@ EconomyDockView.mount(screenGui, {
 
 VFXController.init()
 ImpactJuiceController.init()
+CharacterAnimationController.init()
 CombatDepthController.init()
 MobilityController.init(CombatDepthController.isStunned)
 InputController.init(hud)

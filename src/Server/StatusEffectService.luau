@@ -112,8 +112,13 @@ end
 
 function StatusEffectService.isStunned(player: Player): boolean
 	local record = records[player.UserId]
-	local untilTime = record and record.active.Stun
-	return untilTime ~= nil and untilTime > os.clock()
+	if not record then
+		return false
+	end
+	local now = os.clock()
+	local stunUntil = record.active.Stun
+	local freezeUntil = record.active.Freeze
+	return (stunUntil ~= nil and stunUntil > now) or (freezeUntil ~= nil and freezeUntil > now)
 end
 
 function StatusEffectService.getActiveStatuses(player: Player): { [string]: number }

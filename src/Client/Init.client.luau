@@ -20,6 +20,8 @@ local GrimoireModal = require(player.PlayerScripts.Client.UI.GrimoireModal)
 local FusionAltarModal = require(player.PlayerScripts.Client.UI.FusionAltarModal)
 local VFXController = require(player.PlayerScripts.Client.VFXController)
 local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
+local CombatDepthController = require(player.PlayerScripts.Client.CombatDepthController)
+local MobilityController = require(player.PlayerScripts.Client.MobilityController)
 local InputController = require(player.PlayerScripts.Client.InputController)
 
 local screenGui = Instance.new("ScreenGui")
@@ -58,6 +60,8 @@ EconomyDockView.mount(screenGui, {
 
 VFXController.init()
 ImpactJuiceController.init()
+CombatDepthController.init()
+MobilityController.init(CombatDepthController.isStunned)
 InputController.init(hud)
 
 local healthConns: { RBXScriptConnection } = {}

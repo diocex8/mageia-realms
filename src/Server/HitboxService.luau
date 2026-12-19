@@ -1,5 +1,5 @@
 --!strict
--- Resolución espacial 100% autoritativa: nunca acepta posición objetivo del cliente.
+-- Resolución espacial autoritativa para jugadores y Dummies/NPCs (sin confiar en posición cliente).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
@@ -12,41 +12,36 @@ export type HitContext = {
 	range: number,
 }
 
-type QueryState = {
+export type HitTarget = {
+	player: Player?,
+	model: Model,
+	dummyId: string?,
+	position: Vector3,
+}
+
+type ModelQueryState = {
 	caster: Player,
 	character: Model?,
-	found: { [Player]: boolean },
-	out: { Player },
+	foundModels: { [Model]: boolean },
+	out: { HitTarget },
 }
 
 local function isFinite(value: number): boolean
 	return value == value and math.abs(value) < 1e6
 end
 
+local function isValidPoint(point: Vector3): boolean
+	return isFinite(point.X) and isFinite(point.Y) and isFinite(point.Z)
+end
+
 local function isValidContext(context: HitContext): boolean
-	if not isFinite(context.origin.X) or not isFinite(context.origin.Y) or not isFinite(context.origin.Z) then
+	if not isValidPoint(context.origin) then
 		return false
 	end
 	if not isFinite(context.range) or context.range <= 0 or context.range >= 1e6 then
 		return false
 	end
 	return isFinite(context.aimDirection.Magnitude) and context.aimDirection.Magnitude >= 1e-4
-end
-
-local function collectTarget(part: Instance, query: QueryState): ()
-	if query.character and part:IsDescendantOf(query.character) then
-		return
-	end
-	local model = part:FindFirstAncestorOfClass("Model")
-	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
-	if not model or not humanoid or humanoid.Health <= 0 then
-		return
-	end
-	local player = Players:GetPlayerFromCharacter(model)
-	if player and player ~= query.caster and not query.found[player] then
-		query.found[player] = true
-		query.out[#query.out + 1] = player
-	end
 end
 
 local function makeOverlapParams(character: Model?): OverlapParams
@@ -68,18 +63,61 @@ local function makeRaycastParams(character: Model?): RaycastParams
 	return params
 end
 
-local function queryArea(query: QueryState, center: Vector3, radius: number): ()
-	local parts = workspace:GetPartBoundsInRadius(center, radius, makeOverlapParams(query.character))
-	for _, part in parts do
-		collectTarget(part, query)
+local function getTargetPosition(model: Model, fallback: Instance): Vector3
+	local root = model:FindFirstChild("HumanoidRootPart")
+	if root and root:IsA("BasePart") then
+		return root.Position
+	end
+	if fallback:IsA("BasePart") then
+		return fallback.Position
+	end
+	return Vector3.zero
+end
+
+local function pushTarget(query: ModelQueryState, model: Model, part: Instance, player: Player?): ()
+	local pos = getTargetPosition(model, part)
+	if player then
+		query.foundModels[model] = true
+		query.out[#query.out + 1] = { player = player, model = model, dummyId = nil, position = pos }
+		return
+	end
+	local rawId = model:GetAttribute("MageiaDummyId")
+	if typeof(rawId) == "string" and #rawId > 0 then
+		query.foundModels[model] = true
+		query.out[#query.out + 1] = { player = nil, model = model, dummyId = rawId, position = pos }
 	end
 end
 
-local function queryRay(query: QueryState, context: HitContext): ()
-	local direction = context.aimDirection.Unit * context.range
-	local result = workspace:Raycast(context.origin, direction, makeRaycastParams(query.character))
+local function tryCollectModel(part: Instance, query: ModelQueryState): ()
+	if query.character and part:IsDescendantOf(query.character) then
+		return
+	end
+	local model = part:FindFirstAncestorOfClass("Model")
+	local humanoid = model and model:FindFirstChildOfClass("Humanoid")
+	if not model or not humanoid or humanoid.Health <= 0 or query.foundModels[model] then
+		return
+	end
+	if humanoid:GetState() == Enum.HumanoidStateType.Dead then
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(model)
+	if player == query.caster then
+		return
+	end
+	pushTarget(query, model, part, player)
+end
+
+local function queryAreaModels(query: ModelQueryState, center: Vector3, radius: number): ()
+	local parts = workspace:GetPartBoundsInRadius(center, radius, makeOverlapParams(query.character))
+	for _, part in parts do
+		tryCollectModel(part, query)
+	end
+end
+
+local function queryRayModels(query: ModelQueryState, origin: Vector3, direction: Vector3): ()
+	local result = workspace:Raycast(origin, direction, makeRaycastParams(query.character))
 	if result and result.Instance then
-		collectTarget(result.Instance, query)
+		tryCollectModel(result.Instance, query)
 	end
 end
 
@@ -91,24 +129,45 @@ local function computeAreaCenter(delivery: string, context: HitContext): Vector3
 	return context.origin + context.aimDirection.Unit * castDistance
 end
 
-function HitboxService.queryTargets(caster: Player, spellId: string, context: HitContext): { Player }
+function HitboxService.queryModels(caster: Player, spellId: string, context: HitContext): { HitTarget }
 	local def = SpellDefinitions[spellId]
-	local out: { Player } = {}
+	local out: { HitTarget } = {}
 	if not def or not caster or not isValidContext(context) then
 		return out
 	end
-	local query: QueryState = {
-		caster = caster,
-		character = caster.Character,
-		found = {},
-		out = out,
-	}
+	local query: ModelQueryState = { caster = caster, character = caster.Character, foundModels = {}, out = out }
 	if def.Delivery == "Projectile" or def.Delivery == "Dash" then
-		queryRay(query, context)
+		queryRayModels(query, context.origin, context.aimDirection.Unit * context.range)
 	else
-		queryArea(query, computeAreaCenter(def.Delivery, context), def.HitboxRadius)
+		queryAreaModels(query, computeAreaCenter(def.Delivery, context), def.HitboxRadius)
 	end
 	return out
+end
+
+function HitboxService.querySegment(caster: Player, fromPos: Vector3, toPos: Vector3, radius: number): { HitTarget }
+	local out: { HitTarget } = {}
+	if not caster or not isValidPoint(fromPos) or not isValidPoint(toPos) then
+		return out
+	end
+	local safeRadius = math.clamp(isFinite(radius) and radius or 1.5, 0.5, 16)
+	local query: ModelQueryState = { caster = caster, character = caster.Character, foundModels = {}, out = out }
+	local delta = toPos - fromPos
+	if delta.Magnitude > 1e-3 then
+		queryRayModels(query, fromPos, delta)
+	end
+	queryAreaModels(query, fromPos:Lerp(toPos, 0.5), safeRadius)
+	queryAreaModels(query, toPos, safeRadius)
+	return out
+end
+
+function HitboxService.queryTargets(caster: Player, spellId: string, context: HitContext): { Player }
+	local playersOut: { Player } = {}
+	for _, target in HitboxService.queryModels(caster, spellId, context) do
+		if target.player then
+			playersOut[#playersOut + 1] = target.player
+		end
+	end
+	return playersOut
 end
 
 return table.freeze(HitboxService)

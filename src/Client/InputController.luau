@@ -10,6 +10,8 @@ local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local CombatHudSync = require(script.Parent.CombatHudSync)
 local VFXController = require(script.Parent.VFXController)
 local AudioController = require(script.Parent.AudioController)
+local MobilityController = require(script.Parent.MobilityController)
+local CombatDepthController = require(script.Parent.CombatDepthController)
 local InputController = {}
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
@@ -27,7 +29,7 @@ local function getOriginAndAim(): (Vector3, Vector3)
 	local camera = Workspace.CurrentCamera
 	local look = camera and camera.CFrame.LookVector
 	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
-	return origin, aim
+	return origin, CombatDepthController.getSoftLockAim(aim)
 end
 
 local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
@@ -66,12 +68,13 @@ local function tryManaStep(): ()
 		return
 	end
 	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
-	if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
-		AudioController.playUiSfx("Error")
+	if not MobilityController.triggerManaStep(now, stunned) then
+		if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
+			AudioController.playUiSfx("Error")
+		end
 		return
 	end
 	manaStepReadyAt = now + MANA_STEP_COOLDOWN
-	tryCastSlot(3)
 end
 
 local function onStateSync(snapshot: any): ()

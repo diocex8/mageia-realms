@@ -26,12 +26,12 @@ reabierto_en: "2026-12-19 (faltan inputs/física real de M1/Evasive/Air Mana-Ste
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
 - [x] **Paso 1 — Subir a Roblox Creator Dashboard los 6 PNGs UI v1.1 (`assets_src/exports/`) y los 18 `.fbx` VFX (`assets_src/exports/vfx/`)** y registrar los `rbxassetid://` reales en `AssetManifest.luau` *(completado y aprobado en `038`, 24/24 `Approved`)*.
-- [ ] **Basic Magic M1 (Combo 3 tiempos):** conectar click izquierdo en `InputController` → `BasicAttackRequest` (`CombatDepthService`) con hit a Dummies/jugadores y feedback visual/audio.
-- [ ] **Arcane Break (Evasive bajo `Stun`):** conectar tecla `R` / botón táctil → `EvasiveRequest` con `0.45 s` i-frames, limpieza de `Stun`/`Freeze`, VFX defensivo y cooldown visible `12 s`.
-- [ ] **Air Mana-Step real:** impulso físico direccional en el aire (`LinearVelocity`/impulso controlado) con 1 carga aérea recargable al tocar suelo (`FloorMaterial`) + micro-círculo rúnico bajo los pies.
-- [ ] **Slide por pendientes + casteo móvil:** deslizamiento (`Ctrl`/`C`) en carrera/bajadas, casteo libre en movimiento/aire para hechizos ligeros/medios y anclaje solo en Ultimates (Slot 5).
-- [ ] **Soft-Lock opcional (`Tab` / `MiddleClick` + móvil/gamepad):** enfoque suave de cámara sin auto-hit.
-- [ ] **Training Dummy físico + Dojo (`F3`):** spawnear Dummy físico sobre el Baseplate conectado a `TrainingDummyService` y activar tecla `F3` / botón para mostrar/ocultar `DojoDebugOverlay` (DPS, `Stun`, toggle Hitboxes).
+- [x] **Basic Magic M1 (Combo 3 tiempos):** conectar click izquierdo en `CombatDepthController` → `BasicAttackRequest` (`CombatDepthService`/`CombatDepthResolver`) con hit a Dummies/jugadores y feedback visual/audio *(verificado `8→10→16 = +34` en Play Solo `039`)*.
+- [x] **Arcane Break (Evasive bajo `Stun`):** conectar tecla `R` / botón táctil → `EvasiveRequest` con `0.45 s` i-frames, limpieza de `Stun`/`Freeze`, VFX defensivo y cooldown visible `12 s` *(verificado `11.9998 s` CD + `statuses = {}` en Play Solo `039`)*.
+- [x] **Air Mana-Step real:** impulso físico direccional en el aire (`LinearVelocity`/impulso controlado) con 1 carga aérea recargable al tocar suelo (`FloorMaterial`) + micro-círculo rúnico bajo los pies *(verificado en Play Solo `039`)*.
+- [x] **Slide por pendientes + casteo móvil:** deslizamiento (`Ctrl`/`C`) en carrera/bajadas, casteo libre en movimiento/aire para hechizos ligeros/medios y anclaje solo en Ultimates (Slot 5) *(verificado `42 studs/s`, `Space` cancela Slide y `Fire_5` `WalkSpeed 0→16` en `039`)*.
+- [ ] **Soft-Lock opcional (`Tab` / `MiddleClick` + móvil/gamepad):** enfoque suave de cámara sin auto-hit *(implementado, pero `Tab` lo intercepta CoreGui PlayerList — ver Duda #1 en `039`)*.
+- [x] **Training Dummy físico + Dojo (`F3`):** spawnear Dummy físico sobre el Baseplate conectado a `TrainingDummyService` y activar tecla `F3` / botón para mostrar/ocultar `DojoDebugOverlay` (DPS, `Stun`, toggle Hitboxes) *(verificado en Play Solo `039`)*.
 - [ ] **Montaje de `LoadingScreen` (`Astrolabe Awakening`) → Menú Principal Horizontal (tipo *Shindo Life* — `IDEA-131`):** flujo `LoadingScreen` → Lobby Horizontal (`PLAY / ARENA`, `GRIMOIRE`, `FUSION ALTAR`, `RUNE FORGE / SHOP`), con HUD limpio en PvP y retorno al Menú solo en SafeZone o fuera de combate.
 
 ## Criterio de Listo (Gate Definitivo)

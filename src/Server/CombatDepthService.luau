@@ -5,13 +5,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatBalanceMath = require(ReplicatedStorage.Shared.Logic.CombatBalanceMath)
 local StatusEffectService = require(script.Parent.StatusEffectService)
+local CombatDepthResolver = require(script.Parent.CombatDepthResolver)
 
 local CombatDepthService = {}
 
 local RESPAWN_SECONDS = 2.0
 local EVASIVE_COOLDOWN = 12.0
 local EVASIVE_IFRAMES = 0.45
-local M1_RANGE = 11.0
 local RATE_LIMIT = 10
 local WINDOW_SECONDS = 1.0
 
@@ -60,10 +60,7 @@ local function isValidVector(value: any): boolean
 end
 
 local function isValidAttackPayload(payload: any): boolean
-	if typeof(payload) ~= "table" then
-		return false
-	end
-	if not isValidVector(payload.aimDirection) then
+	if typeof(payload) ~= "table" or not isValidVector(payload.aimDirection) then
 		return false
 	end
 	local stamp = payload.clientTimestamp
@@ -72,65 +69,37 @@ end
 
 local function isAlive(player: Player): boolean
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0
+	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
 end
 
-local function tryHitTarget(
-	target: Player,
-	origin: Vector3,
-	unitAim: Vector3,
-	hitData: { damage: number, knockback: number }
-): ()
-	local targetRoot = target.Character and target.Character:FindFirstChild("HumanoidRootPart")
-	local humanoid = target.Character and target.Character:FindFirstChildOfClass("Humanoid")
-	if not targetRoot or not targetRoot:IsA("BasePart") or not humanoid then
-		return
-	end
-	local offset = targetRoot.Position - origin
-	if offset.Magnitude > M1_RANGE or offset.Magnitude <= 1e-3 or offset.Unit:Dot(unitAim) < 0.45 then
-		return
-	end
-	if os.clock() <= getState(target).invulnerableUntil then
-		return
-	end
-	humanoid:TakeDamage(math.clamp(hitData.damage, 0, 40))
-	if hitData.knockback > 0 then
-		StatusEffectService.applyStatus(target, "Knockback", 0.2, { power = hitData.knockback, direction = unitAim })
-	end
-end
-
-local function applyM1Hit(caster: Player, aimDirection: Vector3, damage: number, knockback: number): ()
-	local casterRoot = caster.Character and caster.Character:FindFirstChild("HumanoidRootPart")
-	if not casterRoot or not casterRoot:IsA("BasePart") then
-		return
-	end
-	local unitAim = aimDirection.Unit
-	local hitData = { damage = damage, knockback = knockback }
-	for _, target in Players:GetPlayers() do
-		if target ~= caster and isAlive(target) then
-			tryHitTarget(target, casterRoot.Position, unitAim, hitData)
-		end
-	end
+local function isInvulnerable(target: Player): boolean
+	return os.clock() <= getState(target).invulnerableUntil
 end
 
 local function handleBasicAttack(player: Player, payload: any): ()
 	if isRateLimited(player.UserId) or not isAlive(player) or not isValidAttackPayload(payload) then
 		return
 	end
-	local state = getState(player)
-	local now = os.clock()
+	if StatusEffectService.isStunned(player) then
+		return
+	end
+	local state, now = getState(player), os.clock()
 	local nextStep, damage, knockback = CombatBalanceMath.computeM1Step(state.comboStep, now, state.lastHitAt)
 	state.comboStep = nextStep
 	state.lastHitAt = now
-	applyM1Hit(player, payload.aimDirection, damage, knockback)
+	CombatDepthResolver.resolveM1(
+		player,
+		payload.aimDirection,
+		{ damage = damage, knockback = knockback },
+		isInvulnerable
+	)
 end
 
 local function handleEvasive(player: Player, payload: any): ()
 	if isRateLimited(player.UserId) or not isAlive(player) or typeof(payload) ~= "table" then
 		return
 	end
-	local now = os.clock()
-	local state = getState(player)
+	local now, state = os.clock(), getState(player)
 	local isStunned = StatusEffectService.isStunned(player)
 	if not CombatBalanceMath.canTriggerEvasive(now, state.evasiveReadyAt, isStunned) then
 		return
@@ -138,6 +107,7 @@ local function handleEvasive(player: Player, payload: any): ()
 	state.evasiveReadyAt = now + EVASIVE_COOLDOWN
 	state.invulnerableUntil = now + EVASIVE_IFRAMES
 	StatusEffectService.clearPlayer(player)
+	CombatDepthResolver.notifyEvasive(player, state.evasiveReadyAt)
 end
 
 local function cleanupPlayer(userId: number): ()
@@ -202,6 +172,9 @@ function CombatDepthService.init(): ()
 	initialized = true
 	Players.RespawnTime = RESPAWN_SECONDS
 	bindRemotes(ReplicatedStorage:WaitForChild("Remotes"))
+	for _, player in Players:GetPlayers() do
+		trackPlayer(player)
+	end
 	connections[#connections + 1] = Players.PlayerAdded:Connect(trackPlayer)
 	connections[#connections + 1] = Players.PlayerRemoving:Connect(function(player)
 		cleanupPlayer(player.UserId)

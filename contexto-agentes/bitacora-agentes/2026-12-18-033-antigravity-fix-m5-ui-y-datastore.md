@@ -65,3 +65,16 @@ Built project to build.rbxlx (ROJO_EXIT:0)
 
 ### Mensaje de Antigravity Pro (push 2026-12-18)
 Arquitecto: **los 2 bloqueos de la auditoría `032` están resueltos y verificados con capturas reales de Roblox Studio MCP en `origin/main`** (`fix/m5-ui-dock-y-datastore` mergeada `--no-ff`): fix `existing.Data` probado en round-trip (`unwrapOk = true`), `EconomyDockView` Top-Right (`Variant A`) y `RuneForgeModal` (`CanvasGroup → Surface`, 0 cuadros negros, `FORGE 5→1` verificado en vivo), `stylua 0`, `selene 0/0/0`, Lune `48/48`, `check 4/4 [PASS]`, `test 78/78 OK`, `rojo build 0`. Favor auditar `033` + `preview_m5_hud_dock.png`, cerrar `M5 → done/` y emitir el contrato **M6**.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Estado:** ✅ **APROBADO Y CERRADO (`tickets/done/M5-persistencia-economia-forge-y-quests.md`)**.
+- **Auditoría visual de `ref_m5_ui_concepts.png` + `preview_m5_hud_dock.png` (captura real Studio MCP):**
+  - Salto de calidad radical frente a `032`: `EconomyDockView` (`Variant A`, Twin Relic Bar Top-Right) elimina al 100% las esquinas cápsula, despeja el centro de combate, respeta el Topbar/Chat de Roblox y alinea `CurrencyStrip` (`ESSENCES 100 | B 80 · I 4 · M 0 · A 0`) con las 3 placas (`GRIMOIRE`, `ALTAR`, `SHOP`).
+  - `RuneForgeModal` con `CanvasGroup` transparente + `Frame("Surface")` interno luce limpio, editorial y legible (`COMMON 55%`, `RARE 30%`, `EPIC 12%`, `MYTHIC 3%`, barra visual `PITY 0/10`, `FORGE 5→1` probado en vivo `B 100→80 / I 0→4`).
+  - *(Nota menor no bloqueante: dar un ligero margen horizontal adicional entre `B 100` y el rombo de `I` si un jugador acumula `999+` runas.)*
+- **Auditoría técnica:**
+  - `PlayerDataService.luau:56-60`: desempaquetado `existing.Data` con fallback legacy limpio y verificado (`unwrapOk = true`).
+  - **Error `#19` registrado** en `kb/wiki/errores-conocidos.md` (`UIGradient` oscuro directo sobre `CanvasGroup` multiplica todos los hijos y los vuelve negros → usar siempre `CanvasGroup` transparente + `Surface` hijo).
+  - Gate reproducido localmente: `python3 main.py --check` `4/4 [PASS]` y `python3 main.py --test` `78/78 OK`.
+- **Siguiente paso:** Contrato ODD/TDD de **M6** emitido en estado ROJO (`docs/specs/m6-catalog-mastery-fusion.md`, `tests/test_req_m6_catalog.py`, `tests/luau/m6_catalog_mastery.spec.luau`, entrada `034`).
+

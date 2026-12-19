@@ -47,9 +47,13 @@ validado: 2026-12-06
 18. **Olvidar desempaquetar `existing.Data` en `DataStoreService:UpdateAsync` con wrapper de Session-Lock (hallazgo auditoría M5 `032`, 2026-12-18):**
     - **Qué pasó:** `saveToStore` guarda `{ Data = profile, SessionJobId = jobId, UpdatedAt = os.time() }`, pero `tryLoadAttempt` llamó `ProfileSchema.migrate(existing)` en vez de `ProfileSchema.migrate(existing.Data)`. En pruebas locales sin API Services (modo memoria) el bug queda oculto, pero en producción borraría el perfil al segundo ingreso.
     - **Regla anti-repetición:** Todo loader con wrapper `{ Data, SessionJobId, UpdatedAt }` debe extraer `existing.Data` (con fallback seguro si el registro legacy ya era plano) y probar explícitamente un ciclo guardar → recargar.
+19. **Aplicar `UIGradient` oscuro directamente como hijo de un `CanvasGroup` (hallazgo visual M5 `033`, 2026-12-18):**
+    - **Qué pasó:** En Roblox, un `UIGradient` hijo directo de un `CanvasGroup` multiplica la textura compuesta de **todos los descendientes**, convirtiendo un modal o tarjeta en un rectángulo negro ilegible aunque el código y los tests pasen en verde.
+    - **Regla anti-repetición:** Todo modal basado en `CanvasGroup` debe mantener `CanvasGroup.BackgroundTransparency = 1` sin `UIGradient`, y delegar el fondo/degradado/borde a un `Frame` hijo `Surface` (`BackgroundColor3 = UITheme.SheenLight` + `UIGradient`), validándolo siempre con `screen_capture` en Studio MCP.
 
 ## Relacionadas
 - [[wiki/INDEX]]
 - [[wiki/arquitectura-roblox-datamodel]]
 - [[wiki/sistema-ui-ux-antigenerico]]
+
 

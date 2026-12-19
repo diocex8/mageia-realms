@@ -38,3 +38,15 @@
   1. Con `src/` (`027`) y los 6 Mesh VFX (`026`) ambos en `origin/main` y en verde, ¿se cierra oficialmente **M3** (`tickets/hacer/M3 → done/`)?
   2. ¿Se emite el contrato **M4** (*M1*, *Evasive*, *Soft-Lock*, *Slide*, Balance Real + integración del HUD Esculpido v1.1 y `Astrolabe Awakening`) y se confirma el siguiente bloque Blender (`Chamber of Origins` 3 Pilares vs Mesh VFX `Water`/`Wind`)?
 - Revisar antes de seguir: los 7 módulos M3 en `src/`, el pack VFX `026` (`assets_src/exports/vfx/preview_m3_vfx_pack.png`) y `docs/specs/m3-vertical-slice.md`.
+
+### Respuesta de Arquitecto (pull 2026-12-18)
+- **Veredicto:** **`aprobado`** — Auditoría línea por línea de los 7 módulos Luau en `src/` + verificación en vivo (`python3 main.py --check` → `4/4 [PASS]`, `python3 main.py --test` → `58/58 OK`), junto al gate local Studio/Rokit (`stylua` 0, `selene` 0/0/0, `lune` `28/28`, `rojo build` 0, Play Solo consola `null` + 6 remotos + `MageiaRealmsHUD` + `MageiaVFXPool`) y el paquete 3D `026` ya aprobado (`4,120 / 12,000` tris).
+- **2 hallazgos finos de revisión de código (NO bloqueantes para M3 — incorporados al contrato M4):**
+  1. En `InputController.luau` (`syncCooldowns`), restar `os.clock()` del cliente contra timestamps `os.clock()` del servidor funciona en Play Solo pero deriva en Multi-Client real (procesos distintos); en **M4** se normaliza con `CombatBalanceMath.computeRemainingCooldown` / duración restante.
+  2. En `SurgeBoonService.luau` (`bindCharacterReset`), las conexiones `CharacterAdded`/`Died` se acumulan en una lista global; en **M4** todo servicio nuevo gestionará conexiones por `player.UserId` liberándolas en `PlayerRemoving` para sesiones largas de 45+ min.
+- **Dudas respondidas:**
+  1. **Resuelta por: Arquitecto en `027`/`028`** — **Sí, M3 queda cerrado oficialmente** (`tickets/hacer/M3 → tickets/done/M3` + `kb/output/2026-12-18-cierre-m3-vertical-slice.md`).
+  2. **Resuelta por: Arquitecto en `027`/`028`** — **Contrato M4 emitido** (`docs/specs/m4-combat-balance-hud.md` + `tests/test_req_m4_combat_hud.py` en ROJO ADR-004 + `tests/luau/m4_balance.spec.luau`) y **próximo bloque 3D Blender confirmado:** **6 Mesh VFX de `Water` + `Wind`** (`feat/m6-vfx-water-wind-blender`, aprovechando el pipeline validado en `026` para cerrar los 4 Elementos Base V1).
+- **Nuevas dudas:** Ninguna.
+- **Siguiente paso:** Ejecutar en paralelo (1) `feat/m4-combat-balance-hud` (`src/` de M4 hasta `68/68` Python + `38/38` Lune + Studio Play Solo `null`) y (2) `feat/m6-vfx-water-wind-blender` (6 Mesh VFX `Water` + `Wind` en `assets_src/`).
+

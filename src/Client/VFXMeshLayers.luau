@@ -156,34 +156,38 @@ local function renderEarly(ctx: LayerContext, keys: { string }, info: TweenInfo)
 	trackTemp(mesh, 0.78)
 end
 local function renderTravel(ctx: LayerContext, key: string): ()
-	local proj = cloneMeshOrFallback(key, Vector3.new(1.5, 1.5, 2.8), ctx.primary, ctx.folder)
+	local proj = cloneMeshOrFallback(key, Vector3.new(2.0, 2.0, 3.6), ctx.primary, ctx.folder)
 	orientPart(proj, key, ctx.origin, ctx.direction)
-	addTrailBetween(proj, ctx.secondary, 0.9)
-	addFlashLight(proj, ctx.primary, 3.5, 0.32)
-	emitBurst(proj, ctx.primary, ctx.secondary, 8)
-	local info = TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	tweenProp(proj, info, { Position = ctx.origin + ctx.direction * 24, Transparency = 1 })
-	hideAfterVisual(proj, 0.28)
-	trackTemp(proj, 0.78)
+	addTrailBetween(proj, ctx.secondary, 1.0)
+	addFlashLight(proj, ctx.primary, 3.8, 0.52)
+	emitBurst(proj, ctx.primary, ctx.secondary, 10)
+	local endPos = ctx.origin + ctx.direction * 36
+	local goalCFrame = CFrame.lookAt(endPos, endPos + ctx.direction) * CFrame.Angles(0, 0, math.rad(180))
+	local info = TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	tweenProp(proj, info, { CFrame = goalCFrame, Transparency = 0.85 })
+	hideAfterVisual(proj, 0.55)
+	trackTemp(proj, 0.88)
 end
-local function renderImpact(ctx: LayerContext, keys: { string }, info: TweenInfo): ()
+local function renderImpact(ctx: LayerContext, keys: { string }): ()
 	local isHeavy = ctx.delivery == "AoE" or ctx.delivery == "Ultimate"
 	local meshKey = isHeavy and keys[3] or keys[2]
-	local startSize = isRingMesh(meshKey) and Vector3.new(0.35, 2.8, 2.8) or Vector3.new(2.2, 1.6, 2.2)
+	local startSize = isRingMesh(meshKey) and Vector3.new(0.45, 3.2, 3.2) or Vector3.new(2.6, 2.0, 2.6)
 	local ring = cloneMeshOrFallback(meshKey, startSize, ctx.primary, ctx.folder)
 	orientPart(ring, meshKey, ctx.origin, ctx.direction)
-	ring.Transparency = 0.1
+	ring.Transparency = 0.08
 	emitBurst(ring, ctx.primary, ctx.secondary, isHeavy and 28 or 24)
-	addFlashLight(ring, ctx.secondary, isHeavy and 6.0 or 4.0, 0.28)
-	local goalSize = isRingMesh(meshKey) and (isHeavy and Vector3.new(0.3, 12, 12) or Vector3.new(0.22, 7.5, 7.5))
-		or (isHeavy and Vector3.new(10, 7.5, 10) or Vector3.new(6.8, 2.6, 6.8))
-	tweenProp(ring, info, { Size = goalSize, Transparency = 1 })
-	hideAfterVisual(ring, 0.28)
+	addFlashLight(ring, ctx.secondary, isHeavy and 6.0 or 4.2, 0.48)
+	local goalSize = isRingMesh(meshKey) and (isHeavy and Vector3.new(0.35, 13, 13) or Vector3.new(0.28, 8.5, 8.5))
+		or (isHeavy and Vector3.new(11, 8.5, 11) or Vector3.new(7.5, 3.2, 7.5))
+	local impactInfo = TweenInfo.new(0.58, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
+	local spinGoal = ring.CFrame * CFrame.Angles(0, math.rad(95), 0)
+	tweenProp(ring, impactInfo, { Size = goalSize, CFrame = spinGoal, Transparency = 0.88 })
+	hideAfterVisual(ring, 0.58)
 	VFXRecipes.spawnSemanticDamage(ctx.origin, ctx.damage, ctx.damageType or "Normal")
 	if typeof(ctx.reaction) == "string" and #ctx.reaction > 0 then
 		VFXRecipes.spawnReactionPopup(ctx.origin + Vector3.new(0, 2.2, 0), ctx.reaction, ctx.primary)
 	end
-	trackTemp(ring, 0.8)
+	trackTemp(ring, 0.9)
 end
 function VFXMeshLayers.renderPhase(ctx: LayerContext): ()
 	local keys = MESH_MAP[ctx.element] or MESH_MAP.Fire
@@ -193,7 +197,7 @@ function VFXMeshLayers.renderPhase(ctx: LayerContext): ()
 	elseif ctx.phase == "Travel" then
 		renderTravel(ctx, keys[1])
 	elseif ctx.phase == "Impact" then
-		renderImpact(ctx, keys, info)
+		renderImpact(ctx, keys)
 	end
 end
 function VFXMeshLayers.destroy(): ()

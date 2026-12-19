@@ -97,7 +97,9 @@ function DummyRigBuilder.updateHealthDisplay(model: Model, health: number, maxHe
 	local safeHp = math.clamp(math.floor(health + 0.5), 0, math.floor(safeMax + 0.5))
 	local label = board:FindFirstChild("HpLabel")
 	if label and label:IsA("TextLabel") then
-		label.Text = string.format("ARCANE GOLEM · %d / %d", safeHp, math.floor(safeMax + 0.5))
+		local titlePrefix = model:GetAttribute("GolemTitle")
+		local prefix = typeof(titlePrefix) == "string" and titlePrefix or "ARCANE GOLEM"
+		label.Text = string.format("%s · %d / %d", prefix, safeHp, math.floor(safeMax + 0.5))
 	end
 	local fill = board:FindFirstChild("HpFill", true)
 	if fill and fill:IsA("Frame") then

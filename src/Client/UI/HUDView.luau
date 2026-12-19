@@ -13,6 +13,7 @@ export type HUDViewHandle = {
 	Health: CanvasGroup,
 	Mana: CanvasGroup,
 	Slots: { [number]: CanvasGroup },
+	SlotSpells: { [number]: string },
 }
 
 local function spellIdFor(element: string, slot: number): string
@@ -42,7 +43,12 @@ local function createBars(parent: GuiObject): { Health: CanvasGroup, Mana: Canva
 	return { Health = health, Mana = mana }
 end
 
-local function createHotbar(parent: GuiObject, element: string, slots: { [number]: CanvasGroup }): ()
+local function createHotbar(
+	parent: GuiObject,
+	element: string,
+	slots: { [number]: CanvasGroup },
+	slotSpells: { [number]: string }
+): ()
 	local holder = Instance.new("CanvasGroup")
 	holder.Name = "Hotbar"
 	holder.BackgroundTransparency = 1
@@ -56,9 +62,11 @@ local function createHotbar(parent: GuiObject, element: string, slots: { [number
 	layout.Padding = UDim.new(0.02, 0)
 	layout.Parent = holder
 	for index = 1, 5 do
-		local slot = HotbarSlot.new(holder, index, spellIdFor(element, index))
+		local id = spellIdFor(element, index)
+		local slot = HotbarSlot.new(holder, index, id)
 		slot.LayoutOrder = index
 		slots[index] = slot
+		slotSpells[index] = id
 	end
 end
 
@@ -93,10 +101,12 @@ function HUDView.mount(screenGui: ScreenGui, elementId: string): HUDViewHandle
 		Health = bars.Health,
 		Mana = bars.Mana,
 		Slots = {},
+		SlotSpells = {},
 	}
-	createHotbar(root, elementId, view.Slots)
+	createHotbar(root, elementId, view.Slots, view.SlotSpells)
 	root.Destroying:Once(function()
 		table.clear(view.Slots)
+		table.clear(view.SlotSpells)
 	end)
 	return view
 end
@@ -104,9 +114,31 @@ end
 function HUDView.setElement(view: HUDViewHandle, elementId: string): ()
 	view.Element = elementId
 	for index, slot in view.Slots do
+		local id = spellIdFor(elementId, index)
+		view.SlotSpells[index] = id
 		HotbarSlot.setCooldown(slot, 0)
-		HotbarSlot.setSpell(slot, spellIdFor(elementId, index))
+		HotbarSlot.setSpell(slot, id)
 		HotbarSlot.ready(slot)
+	end
+end
+
+function HUDView.setSlotSpell(view: HUDViewHandle, slotIndex: number, spellId: string): ()
+	local slot = view.Slots[slotIndex]
+	if not slot or not SpellDefinitions[spellId] or view.SlotSpells[slotIndex] == spellId then
+		return
+	end
+	view.SlotSpells[slotIndex] = spellId
+	HotbarSlot.setCooldown(slot, 0)
+	HotbarSlot.setSpell(slot, spellId)
+	HotbarSlot.ready(slot)
+end
+
+function HUDView.setLoadout(view: HUDViewHandle, spells: { string }): ()
+	for index = 1, 5 do
+		local spellId = spells[index]
+		if typeof(spellId) == "string" then
+			HUDView.setSlotSpell(view, index, spellId)
+		end
 	end
 end
 

@@ -1,15 +1,19 @@
 --!strict
--- ColorCorrectionEffect reactivo dedicado (MageiaStatusTint) para Freeze, Burn y Stun (IDEA-143).
+-- ColorCorrectionEffect reactivo (MageiaStatusTint) + banner STUNNED con auto-expiración local (Errores #30/#31).
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
+local CombatHudSync = require(script.Parent.CombatHudSync)
 
 local StatusVisualController = {}
 
 local EFFECT_NAME = "MageiaStatusTint"
 local effect: ColorCorrectionEffect? = nil
+local stunBanner: Frame? = nil
+local statusExpiries: { [string]: number } = {}
+local expiryToken = 0
 local connections: { RBXScriptConnection } = {}
 local charConnections: { RBXScriptConnection } = {}
 local initialized = false
@@ -24,66 +28,72 @@ local function ensureEffect(): ColorCorrectionEffect
 		return existing
 	end
 	local created = Instance.new("ColorCorrectionEffect")
-	created.Name = EFFECT_NAME
-	created.Enabled = false
+	created.Name, created.Enabled = EFFECT_NAME, false
 	created.TintColor = UITheme.SheenLight
-	created.Saturation = 0
-	created.Contrast = 0
-	created.Brightness = 0
+	created.Saturation, created.Contrast, created.Brightness = 0, 0, 0
 	created.Parent = Lighting
 	effect = created
 	return created
 end
 
-local function resetTint(): ()
-	local tint = effect
-	if not tint then
+local function ensureBanner(screenGui: ScreenGui?): ()
+	if not screenGui or (stunBanner and stunBanner.Parent) then
 		return
 	end
-	tint.TintColor = UITheme.SheenLight
-	tint.Saturation = 0
-	tint.Contrast = 0
-	tint.Brightness = 0
-	tint.Enabled = false
+	local banner = Instance.new("Frame")
+	banner.Name, banner.AnchorPoint = "StunAlertBanner", Vector2.new(0.5, 0)
+	banner.Position, banner.Size = UDim2.fromScale(0.5, 0.165), UDim2.fromScale(0.28, 0.042)
+	banner.BackgroundColor3, banner.BackgroundTransparency, banner.BorderSizePixel = UITheme.BackgroundDeep, 0.18, 0
+	banner.ZIndex, banner.Visible, banner.Parent = 22, false, screenGui
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius, corner.Parent = UDim.new(0, 6), banner
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness, stroke.ApplyStrokeMode, stroke.Parent =
+		UITheme.DivineGold, 1.4, Enum.ApplyStrokeMode.Border, banner
+	local label = Instance.new("TextLabel")
+	label.Name, label.BackgroundTransparency = "Label", 1
+	label.Size, label.FontFace, label.TextScaled = UDim2.fromScale(0.92, 0.8), UITheme.FontDisplay, true
+	label.Position, label.TextColor3 = UDim2.fromScale(0.04, 0.1), UITheme.DivineGold
+	label.Text, label.Parent = "STUNNED · PRESS [R] TO BREAK", banner
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.MinTextSize, cap.Parent = 13, 9, label
+	stunBanner = banner
 end
 
-local function hasStatus(statuses: any, name: string): boolean
-	if typeof(statuses) ~= "table" then
-		return false
+local function resetTint(): ()
+	expiryToken += 1
+	table.clear(statusExpiries)
+	local tint = effect
+	if tint then
+		tint.TintColor = UITheme.SheenLight
+		tint.Saturation, tint.Contrast, tint.Brightness = 0, 0, 0
+		tint.Enabled = false
 	end
-	if statuses[name] == true or (typeof(statuses[name]) == "number" and statuses[name] > 0) then
-		return true
+	if stunBanner then
+		stunBanner.Visible = false
 	end
-	for _, value in statuses do
-		if value == name then
-			return true
-		end
-	end
-	return false
 end
 
-local function applyStatuses(statuses: any): ()
+local function refreshVisuals(): ()
 	local tint = ensureEffect()
-	if hasStatus(statuses, "Stun") then
-		tint.TintColor = UITheme.StrokeNeutral
-		tint.Saturation = -0.65
-		tint.Contrast = 0.12
-		tint.Brightness = -0.02
-		tint.Enabled = true
-	elseif hasStatus(statuses, "Freeze") then
-		tint.TintColor = UITheme.Elements.Ice.Primary
-		tint.Saturation = -0.25
-		tint.Contrast = 0.05
-		tint.Brightness = 0.04
-		tint.Enabled = true
-	elseif hasStatus(statuses, "Burn") then
+	local isStunned = CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
+	local isFrozen = CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
+	local isBurning = CombatHudSync.hasActiveStatus(statusExpiries, "Burn")
+	if stunBanner then
+		stunBanner.Visible = isStunned
+	end
+	if isStunned then
+		tint.TintColor = UITheme.SheenLight
+		tint.Saturation, tint.Contrast, tint.Brightness, tint.Enabled = -0.35, 0.08, -0.02, true
+	elseif isFrozen then
+		tint.TintColor = UITheme.Elements.Ice.SecondaryGlow
+		tint.Saturation, tint.Contrast, tint.Brightness, tint.Enabled = -0.2, 0.05, 0.04, true
+	elseif isBurning then
 		tint.TintColor = UITheme.Elements.Fire.SecondaryGlow
-		tint.Saturation = 0.15
-		tint.Contrast = 0.08
-		tint.Brightness = 0.02
-		tint.Enabled = true
+		tint.Saturation, tint.Contrast, tint.Brightness, tint.Enabled = 0.15, 0.06, 0.02, true
 	else
-		resetTint()
+		tint.TintColor = UITheme.SheenLight
+		tint.Saturation, tint.Contrast, tint.Brightness, tint.Enabled = 0, 0, 0, false
 	end
 end
 
@@ -107,10 +117,25 @@ local function onStateSync(payload: any): ()
 		resetTint()
 		return
 	end
-	applyStatuses(payload.statuses)
+	if typeof(payload.statuses) ~= "table" then
+		return
+	end
+	statusExpiries = CombatHudSync.resolveStatusExpiries(payload.statuses)
+	refreshVisuals()
+	local maxRem = CombatHudSync.getMaxStatusRemaining(statusExpiries)
+	if maxRem > 0 then
+		expiryToken += 1
+		local myToken = expiryToken
+		task.delay(maxRem + 0.06, function()
+			if expiryToken == myToken then
+				refreshVisuals()
+			end
+		end)
+	end
 end
 
 function StatusVisualController.destroy(): ()
+	expiryToken += 1
 	for _, conn in connections do
 		conn:Disconnect()
 	end
@@ -119,19 +144,24 @@ function StatusVisualController.destroy(): ()
 	end
 	table.clear(connections)
 	table.clear(charConnections)
+	table.clear(statusExpiries)
 	if effect and effect.Parent then
 		effect:Destroy()
 	end
-	effect = nil
-	initialized = false
+	if stunBanner and stunBanner.Parent then
+		stunBanner:Destroy()
+	end
+	effect, stunBanner, initialized = nil, nil, false
 end
 
-function StatusVisualController.init(): ()
+function StatusVisualController.init(screenGui: ScreenGui?): ()
 	if initialized then
+		ensureBanner(screenGui)
 		return
 	end
 	initialized = true
 	ensureEffect()
+	ensureBanner(screenGui)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local syncObj = remotes:WaitForChild("CombatStateSync")
 	if syncObj:IsA("RemoteEvent") then

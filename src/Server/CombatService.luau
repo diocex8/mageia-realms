@@ -14,6 +14,7 @@ local MAX_MANA, MANA_REGEN, MANA_SYNC_INTERVAL, GUARD_DURATION, MAX_CAST_ID_LEN 
 type PlayerState = {
 	Mana: number,
 	SyncedMana: number,
+	HadStatuses: boolean,
 	Cooldowns: { [string]: number },
 	GuardStart: number,
 	GuardUntil: number,
@@ -27,22 +28,28 @@ local connections: { RBXScriptConnection }, initialized, regenSyncAccum = {}, fa
 local function getState(player: Player): PlayerState
 	local state = states[player.UserId]
 	if not state then
-		state = { Mana = MAX_MANA, SyncedMana = MAX_MANA, Cooldowns = {}, GuardStart = 0, GuardUntil = 0 }
+		state = {
+			Mana = MAX_MANA,
+			SyncedMana = MAX_MANA,
+			HadStatuses = false,
+			Cooldowns = {},
+			GuardStart = 0,
+			GuardUntil = 0,
+		}
 		states[player.UserId] = state
 	end
 	return state
 end
-
 local function isAlive(player: Player): boolean
 	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
 end
-
 local function syncState(player: Player, state: PlayerState, resetCooldowns: boolean?): ()
 	if not stateSync then
 		return
 	end
-	state.SyncedMana = state.Mana
+	local statuses = StatusEffectService.getActiveStatuses(player)
+	state.SyncedMana, state.HadStatuses = state.Mana, next(statuses) ~= nil
 	stateSync:FireClient(player, {
 		mana = state.Mana,
 		maxMana = MAX_MANA,
@@ -50,18 +57,15 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		serverNow = os.clock(),
 		cooldownEnds = state.Cooldowns,
 		resetCooldowns = resetCooldowns == true,
-		statuses = StatusEffectService.getActiveStatuses(player),
+		statuses = statuses,
 	})
 end
-
 function CombatService.isGuarding(player: Player): boolean
 	return os.clock() <= getState(player).GuardUntil
 end
-
 function CombatService.syncPlayerState(player: Player): ()
 	syncState(player, getState(player), false)
 end
-
 local function replicatePhase(exec: CastExecution, phase: string, origin: Vector3, meta: any?): ()
 	if not vfxChannel then
 		return
@@ -89,7 +93,8 @@ local function regenMana(dt: number): ()
 			continue
 		end
 		state.Mana = CombatRules.computeManaRegen(state.Mana, MAX_MANA, MANA_REGEN, dt)
-		if shouldSync and math.abs(state.Mana - state.SyncedMana) >= 0.05 then
+		local hasStatuses = next(StatusEffectService.getActiveStatuses(player)) ~= nil
+		if shouldSync and (hasStatuses ~= state.HadStatuses or math.abs(state.Mana - state.SyncedMana) >= 0.05) then
 			syncState(player, state, false)
 		end
 	end

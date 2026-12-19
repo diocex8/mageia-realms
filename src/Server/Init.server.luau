@@ -1,5 +1,5 @@
 --!strict
--- Punto de entrada del servidor: inicializa remotos, combate, profundidad M4, Surge Boons y economía M5.
+-- Punto de entrada del servidor: inicializa remotos, combate, Dojo, VFX prefabs y progresión M5/M6.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -13,13 +13,17 @@ local SpellRequestService = require(ServerScriptService.Server.SpellRequestServi
 local CombatService = require(ServerScriptService.Server.CombatService)
 local CombatDepthService = require(ServerScriptService.Server.CombatDepthService)
 local TrainingDummyService = require(ServerScriptService.Server.TrainingDummyService)
+local DojoGuardDummy = require(ServerScriptService.Server.DojoGuardDummy)
 local SurgeBoonService = require(ServerScriptService.Server.SurgeBoonService)
 local PlayerDataService = require(ServerScriptService.Server.PlayerDataService)
 local ArenaDropService = require(ServerScriptService.Server.ArenaDropService)
+local ArenaDropSpawner = require(ServerScriptService.Server.ArenaDropSpawner)
 local RuneForgeService = require(ServerScriptService.Server.RuneForgeService)
 local QuestService = require(ServerScriptService.Server.QuestService)
 local MasteryService = require(ServerScriptService.Server.MasteryService)
 local FusionService = require(ServerScriptService.Server.FusionService)
+local CombatProgressionBridge = require(ServerScriptService.Server.CombatProgressionBridge)
+local VFXPrefabLoader = require(ServerScriptService.Server.VFXPrefabLoader)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
 	if not container:FindFirstChild(name) then
@@ -58,14 +62,18 @@ local function initializeRemotes(): ()
 end
 
 initializeRemotes()
+VFXPrefabLoader.init()
+PlayerDataService.init()
 CombatService.init()
 CombatDepthService.init()
 TrainingDummyService.init()
+DojoGuardDummy.init()
 SurgeBoonService.init()
-PlayerDataService.init()
 ArenaDropService.init()
+ArenaDropSpawner.init()
 RuneForgeService.init()
 QuestService.init()
 MasteryService.init()
 FusionService.init()
+CombatProgressionBridge.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

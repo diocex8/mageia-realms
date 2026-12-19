@@ -23,9 +23,9 @@ reabierto_en: "2026-12-19 (faltan spawner/recogida Drops, RuneForge multi-tier +
 - [x] `src/Client/UI/EconomyDockView.luau` + `src/Client/UI/RuneForgeModal.luau` (migrado a `ModalKit.createShell`, 0 click-through).
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
-- [ ] **`ArenaDropService` jugable en mapa:** spawner periódico de cristales/runas sobre la arena + detector cliente de recogida → `DropPickupRequest` sumando `Essences`/`Runes`/curación en tiempo real.
+- [x] **`ArenaDropService` jugable en mapa:** `ArenaDropSpawner.luau` + `ArenaDropController.luau` + toasts `+Essences`/`+Runes` *(verificado en Play Solo `041`: `BasicRune`, `B 110 → B 115`)*.
 - [ ] **`RuneForgeModal` multi-tier + feedback + cero rombos `◆`:** selector de tier (`Basic → Intermediate → Master → Arcane`), aviso claro si faltan runas/essences, **wordmark de tipografía arcana** y **4 Crestas de Rareza personalizadas** (`Common`, `Rare`, `Epic`, `Mythic`) + logos de las 4 Runas.
-- [ ] **`QuestService` conectado al combate + botón compacto de `QUESTS` en la UI in-game:** invocar `QuestService.recordAction()` al castear, dañar y disparar reacciones + botón compacto directamente en la UI al entrar al juego para ver/reclamar misiones diarias/semanales y racha diaria (sin ocupar sección en el Menú Principal).
+- [x] **`QuestService` conectado al combate + botón compacto de `QUESTS` en la UI in-game:** `CombatProgressionBridge` llama `QuestService.recordAction()` en casteos/daño/reacciones + `QUESTSButton` y `QuestPopoverView.luau` *(verificado en Play Solo `041`: `LoginStreak` y `DailyCasts 3/15`)*.
 - [ ] **Rediseño completo de `EconomyDockView` (`IDEA-135`):** despegar contadores (`B 100` hoy choca con `I 0`), quitar abreviaturas crípticas (`B/I/M/A`), usar **5 logos esculpidos propios** (`Essences` + `Basic`/`Intermediate`/`Master`/`Arcane Rune`), tooltips claros y micro-efectos de brillo al ganar/gastar.
 
 ## Criterio de Listo (Gate Definitivo)

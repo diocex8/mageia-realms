@@ -1,5 +1,5 @@
 --!strict
--- Fusion Altar (Reference-First): 3 cámaras verticales esculpidas (Ice, Mist, Storm), Error #19 Surface.
+-- Fusion Altar reactivo (Ice, Mist, Storm): barras reales de MasteryStateSync y feedback de requisitos.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -8,11 +8,11 @@ local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 
 local FusionAltarModal = {}
 
-local panel: CanvasGroup? = nil
-local statusLabel: TextLabel? = nil
+type ChamberRefs = { fill: Frame, reqLabel: TextLabel, buttonCap: TextLabel?, parents: { string } }
+local panel: CanvasGroup?, statusLabel: TextLabel? = nil, nil
+local chamberRefs: { [string]: ChamberRefs } = {}
 local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
 
--- { id, subtitle, parentA, parentB, affinity }
 local CHAMBERS: { { string } } = {
 	{ "Ice", "PATH A · TACTICAL", "Water", "Wind", "TACTICAL" },
 	{ "Mist", "PATH B · KINETIC", "Water", "Wind", "KINETIC" },
@@ -20,15 +20,12 @@ local CHAMBERS: { { string } } = {
 }
 
 local function setCentered(lbl: TextLabel, font: Font, color: Color3, text: string): ()
-	lbl.FontFace, lbl.TextColor3 = font, color
-	lbl.TextXAlignment, lbl.Text = Enum.TextXAlignment.Center, text
+	lbl.FontFace, lbl.TextColor3, lbl.TextXAlignment, lbl.Text = font, color, Enum.TextXAlignment.Center, text
 end
-
 local function onCloseClick(): ()
 	FusionAltarModal.setVisible(false)
 	ModalKit.notifyClosed("ALTAR")
 end
-
 local function buildEquationRow(card: Frame, spec: { string }, accent: Color3): ()
 	local row = Instance.new("Frame")
 	row.Name, row.BackgroundTransparency = "EquationRow", 1
@@ -44,31 +41,48 @@ local function buildEquationRow(card: Frame, spec: { string }, accent: Color3): 
 	ModalKit.addDiamond(row, accent, UDim2.fromScale(0.83, 0.5), 0.56)
 end
 
-local function buildCostPanel(card: Frame, spec: { string }, accent: Color3): ()
+local function buildCostPanel(card: Frame, spec: { string }, accent: Color3): (Frame, TextLabel)
 	local req = ModalKit.makeLabel(card, "MasteryReq", 11)
 	req.Position, req.Size = UDim2.fromScale(0.08, 0.46), UDim2.fromScale(0.84, 0.08)
 	local reqLvl = tostring(MasteryFusionMath.FUSION_MASTERY_REQUIREMENT)
-	local reqText = string.upper(spec[3]) .. " + " .. string.upper(spec[4]) .. " · LV. " .. reqLvl .. "+"
-	setCentered(req, UITheme.FontLabel, UITheme.TextMuted, reqText)
+	setCentered(req, UITheme.FontLabel, UITheme.TextMuted, spec[3] .. " + " .. spec[4] .. " · LV." .. reqLvl .. "+")
 	local bar = ModalKit.makeBar(card, UDim2.fromScale(0.08, 0.55), UDim2.fromScale(0.84, 0.045), accent)
-	bar.Size = UDim2.fromScale(0.16, 1)
-	local recipe = MasteryFusionMath.FUSION_RECIPES[spec[1]]
-	local cost = ModalKit.makeLabel(card, "Cost", 11)
+	bar.Size = UDim2.fromScale(0.04, 1)
+	local recipe, cost = MasteryFusionMath.FUSION_RECIPES[spec[1]], ModalKit.makeLabel(card, "Cost", 11)
 	cost.Position, cost.Size = UDim2.fromScale(0.06, 0.63), UDim2.fromScale(0.88, 0.09)
-	local costText = tostring(recipe.runeCost) .. " INT. RUNES  ·  " .. tostring(recipe.essenceCost) .. " ESSENCES"
+	local costText = recipe.runeCost .. " INT. RUNES  ·  " .. recipe.essenceCost .. " ESSENCES"
 	setCentered(cost, UITheme.FontLabel, UITheme.DivineGold, costText)
 	local ribbon = ModalKit.makeLabel(card, "Affinity", 10)
 	ribbon.Position, ribbon.Size = UDim2.fromScale(0.06, 0.72), UDim2.fromScale(0.88, 0.08)
 	local pct = tostring(MasteryFusionMath.AFFINITY_DISCOUNT_RATE * 100)
 	setCentered(ribbon, UITheme.FontDisplay, UITheme.RunicCrystal, "-" .. pct .. "% AFFINITY: " .. spec[5])
+	return bar, req
+end
+
+local function makeFuseButton(card: Frame, recipeId: string, accent: Color3): TextLabel?
+	local spec: ModalKit.ButtonSpec = {
+		text = "FUSE ELEMENT",
+		x = 0.08,
+		y = 0.82,
+		width = 0.84,
+		height = 0.13,
+		accent = accent,
+		onClick = function()
+			ModalKit.fireRemote("FusionUnlockRequest", { recipeId = recipeId })
+		end,
+	}
+	local cap = ModalKit.addButton(card, spec, buttonCleanups):FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		return cap
+	end
+	return nil
 end
 
 local function buildChamber(container: Frame, index: number, spec: { string }): ()
 	local accent = UITheme.getElementPalette(spec[1]).Primary
 	local card = Instance.new("Frame")
 	card.Name, card.BackgroundColor3, card.BorderSizePixel = spec[1] .. "Chamber", UITheme.SheenLight, 0
-	card.Position = UDim2.fromScale((index - 1) * 0.34, 0)
-	card.Size, card.Parent = UDim2.fromScale(0.32, 1), container
+	card.Position, card.Size, card.Parent = UDim2.fromScale((index - 1) * 0.34, 0), UDim2.fromScale(0.32, 1), container
 	ModalKit.styleSurface(card, accent)
 	local title = ModalKit.makeLabel(card, "Title", 18)
 	title.Position, title.Size = UDim2.fromScale(0.06, 0.05), UDim2.fromScale(0.88, 0.11)
@@ -77,19 +91,13 @@ local function buildChamber(container: Frame, index: number, spec: { string }): 
 	sub.Position, sub.Size = UDim2.fromScale(0.06, 0.155), UDim2.fromScale(0.88, 0.08)
 	setCentered(sub, UITheme.FontLabel, UITheme.TextMuted, spec[2])
 	buildEquationRow(card, spec, accent)
-	buildCostPanel(card, spec, accent)
-	local fuseSpec: ModalKit.ButtonSpec = {
-		text = "FUSE ELEMENT",
-		x = 0.08,
-		y = 0.82,
-		width = 0.84,
-		height = 0.13,
-		accent = accent,
-		onClick = function()
-			ModalKit.fireRemote("FusionUnlockRequest", { recipeId = spec[1] })
-		end,
+	local fill, req = buildCostPanel(card, spec, accent)
+	chamberRefs[spec[1]] = {
+		fill = fill,
+		reqLabel = req,
+		buttonCap = makeFuseButton(card, spec[1], accent),
+		parents = { spec[3], spec[4] },
 	}
-	ModalKit.addButton(card, fuseSpec, buttonCleanups)
 end
 
 local function buildChrome(surface: Frame): ()
@@ -100,7 +108,7 @@ local function buildChrome(surface: Frame): ()
 	status.Position, status.Size = UDim2.fromScale(0.07, 0.095), UDim2.fromScale(0.86, 0.065)
 	setCentered(status, UITheme.FontLabel, UITheme.RunicCrystal, "COMBINE MASTERED ELEMENTS TO AWAKEN HIGHER ARCANUM")
 	statusLabel = status
-	local closeSpec: ModalKit.ButtonSpec = {
+	ModalKit.addButton(surface, {
 		text = "X",
 		x = 0.92,
 		y = 0,
@@ -108,19 +116,60 @@ local function buildChrome(surface: Frame): ()
 		height = 0.095,
 		accent = UITheme.DivineGold,
 		onClick = onCloseClick,
-	}
-	ModalKit.addButton(surface, closeSpec, buttonCleanups)
+	}, buttonCleanups)
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.172), UDim2.fromScale(1, 0.004)
 	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, surface
 end
 
+local function onMasterySync(payload: any): ()
+	if typeof(payload) ~= "table" or typeof(payload.mastery) ~= "table" then
+		return
+	end
+	local reqLv = MasteryFusionMath.FUSION_MASTERY_REQUIREMENT
+	local unlocked = typeof(payload.unlocked) == "table" and payload.unlocked or {}
+	for recipeId, refs in chamberRefs do
+		local lvA, lvB = payload.mastery[refs.parents[1]] or 1, payload.mastery[refs.parents[2]] or 1
+		local ratio = math.clamp(math.min(lvA, lvB) / reqLv, 0, 1)
+		UIAnimator.tweenBarFill(
+			refs.fill,
+			unlocked[recipeId] and 1 or ratio,
+			0.2,
+			UITheme.getElementPalette(recipeId).Primary
+		)
+		refs.reqLabel.Text =
+			string.format("%s %d/%d · %s %d/%d", refs.parents[1], lvA, reqLv, refs.parents[2], lvB, reqLv)
+		if refs.buttonCap then
+			refs.buttonCap.Text = unlocked[recipeId] and "UNLOCKED" or "FUSE ELEMENT"
+		end
+	end
+end
+
 local function onFusionSync(payload: any): ()
 	if typeof(payload) ~= "table" or typeof(payload.recipeId) ~= "string" or not statusLabel then
 		return
 	end
-	statusLabel.Text = "AWAKENED ELEMENT: " .. string.upper(payload.recipeId)
+	if payload.unlocked == true then
+		statusLabel.TextColor3 = UITheme.DivineGold
+		statusLabel.Text = "AWAKENED ELEMENT: " .. string.upper(payload.recipeId)
+	else
+		statusLabel.TextColor3 = UITheme.HealthGlow
+		statusLabel.Text = typeof(payload.reason) == "string" and payload.reason or "Requirements not met"
+	end
+end
+
+local function mountModalRemotes(root: CanvasGroup): ()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local syncObj = remotes and remotes:FindFirstChild("FusionStateSync")
+	local masteryObj = remotes and remotes:FindFirstChild("MasteryStateSync")
+	if syncObj and syncObj:IsA("RemoteEvent") then
+		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onFusionSync)
+	end
+	if masteryObj and masteryObj:IsA("RemoteEvent") then
+		connections[#connections + 1] = masteryObj.OnClientEvent:Connect(onMasterySync)
+	end
+	root.Destroying:Once(FusionAltarModal.destroy)
 end
 
 function FusionAltarModal.mount(screenGui: ScreenGui): CanvasGroup
@@ -136,25 +185,17 @@ function FusionAltarModal.mount(screenGui: ScreenGui): CanvasGroup
 	for index, spec in CHAMBERS do
 		buildChamber(grid, index, spec)
 	end
-	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-	local syncObj = remotes and remotes:FindFirstChild("FusionStateSync")
-	if syncObj and syncObj:IsA("RemoteEvent") then
-		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onFusionSync)
-	end
-	root.Destroying:Once(FusionAltarModal.destroy)
+	mountModalRemotes(root)
 	panel = root
 	return root
 end
 
 function FusionAltarModal.setVisible(isOpen: boolean): ()
-	if not panel then
-		return
-	end
-	if isOpen then
-		panel.Visible = true
-		UIAnimator.openModal(panel)
-	else
-		panel.Visible = false
+	if panel then
+		panel.Visible = isOpen
+		if isOpen then
+			UIAnimator.openModal(panel)
+		end
 	end
 end
 
@@ -167,14 +208,12 @@ function FusionAltarModal.destroy(): ()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)
+	table.clear(chamberRefs)
 	statusLabel = nil
-	if panel then
-		local target = panel
-		panel = nil
-		if target.Parent then
-			target:Destroy()
-		end
+	if panel and panel.Parent then
+		panel:Destroy()
 	end
+	panel = nil
 end
 
 return table.freeze(FusionAltarModal)

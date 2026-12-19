@@ -4,13 +4,13 @@ local Players, RunService = game:GetService("Players"), game:GetService("RunServ
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
+local CombatProgressionBridge = require(script.Parent.CombatProgressionBridge)
 local HitboxService = require(script.Parent.HitboxService)
 local StatusEffectService = require(script.Parent.StatusEffectService)
 local SpellDeliveryService = require(script.Parent.SpellDeliveryService)
 local CombatService = {}
 
 local MAX_MANA, MANA_REGEN, MANA_SYNC_INTERVAL, GUARD_DURATION, MAX_CAST_ID_LEN = 100, 12, 0.20, 0.5, 64
-
 type PlayerState = {
 	Mana: number,
 	SyncedMana: number,
@@ -43,7 +43,7 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		return
 	end
 	state.SyncedMana = state.Mana
-	local payload = {
+	stateSync:FireClient(player, {
 		mana = state.Mana,
 		maxMana = MAX_MANA,
 		manaRegen = MANA_REGEN,
@@ -51,16 +51,26 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		cooldownEnds = state.Cooldowns,
 		resetCooldowns = resetCooldowns == true,
 		statuses = StatusEffectService.getActiveStatuses(player),
-	}
-	stateSync:FireClient(player, payload)
+	})
 end
 
-local function replicatePhase(exec: CastExecution, phase: string, origin: Vector3): ()
+function CombatService.isGuarding(player: Player): boolean
+	return os.clock() <= getState(player).GuardUntil
+end
+
+function CombatService.syncPlayerState(player: Player): ()
+	syncState(player, getState(player), false)
+end
+
+local function replicatePhase(exec: CastExecution, phase: string, origin: Vector3, meta: any?): ()
 	if not vfxChannel then
 		return
 	end
-	local id, aim = exec.Def.Id, exec.Aim
-	local data = { castId = exec.CastId, spellId = id, phase = phase, origin = origin, aimDirection = aim }
+	local data: { [string]: any } =
+		{ castId = exec.CastId, spellId = exec.Def.Id, phase = phase, origin = origin, aimDirection = exec.Aim }
+	if typeof(meta) == "table" then
+		data.damage, data.damageType, data.reaction = meta.damage, meta.damageType, meta.reaction
+	end
 	vfxChannel:FireAllClients(data)
 end
 
@@ -155,22 +165,24 @@ local function validateRequest(player: Player, payload: any): any?
 	if typeof(aim) ~= "Vector3" or aim.Magnitude ~= aim.Magnitude or aim.Magnitude < 1e-4 or aim.Magnitude >= 1e6 then
 		return nil
 	end
+	if not CombatProgressionBridge.isElementUnlocked(player, def.Element) then
+		return nil
+	end
 	return def
 end
 
 local function commitCast(exec: CastExecution): ()
 	local state, def = getState(exec.Player), exec.Def
+	local mults = CombatProgressionBridge.computeCombatMultipliers(exec.Player, def.Element)
 	state.Mana -= def.ManaCost
-	state.Cooldowns[def.Id] = exec.Now + def.Cooldown
+	state.Cooldowns[def.Id] = exec.Now + (def.Cooldown * mults.cooldownScale)
 	if def.Delivery == "Shield" then
 		state.GuardStart, state.GuardUntil = exec.Now, exec.Now + GUARD_DURATION
 	end
 	local root = exec.Player.Character and exec.Player.Character:FindFirstChild("HumanoidRootPart")
-	local origin = Vector3.zero
-	if root and root:IsA("BasePart") then
-		origin = root.Position
-	end
-	replicatePhase(exec, "Release", origin)
+	local origin = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
+	replicatePhase(exec, "Release", origin, nil)
+	CombatProgressionBridge.onSpellCast(exec.Player, def.Element)
 	local deliveryReq: SpellDeliveryService.DeliveryRequest = {
 		player = exec.Player,
 		def = def,
@@ -178,8 +190,8 @@ local function commitCast(exec: CastExecution): ()
 		aim = exec.Aim,
 		castId = exec.CastId,
 		getGuard = getState,
-		emitVfx = function(phase: string, pos: Vector3)
-			replicatePhase(exec, phase, pos)
+		emitVfx = function(phase: string, pos: Vector3, meta: any?)
+			replicatePhase(exec, phase, pos, meta)
 		end,
 	}
 	SpellDeliveryService.execute(deliveryReq, HitboxService)

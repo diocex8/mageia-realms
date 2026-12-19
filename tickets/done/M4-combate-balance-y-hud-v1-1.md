@@ -26,10 +26,10 @@ cerrado_en: "2026-12-18 (commit fae1a70 · bitácora 029/030)"
 - [x] `src/Server/Init.server.luau` + `src/Client/Init.client.luau`: 9 remotos en total + montaje completo preservando guard `MageiaRealmsHUD`.
 
 ## Bloque 3D Paralelo (`assets_src/` — Transferido a seguimiento paralelo en `M6`)
-- [ ] *(En ejecución paralela en rama `feat/m6-vfx-water-wind-blender`, no bloqueó cierre `src/` de M4)* 6 Mesh VFX optimizados de `Water` + `Wind` (`< 12,000` tris total, `0` ngons, `UV [0..1]`, `0` `*.blend1`) + `water_wind_vfx_pack.blend` + `preview_vfx_water_wind.png`.
+- [x] *(Aprobado en `031`)* 6 Mesh VFX optimizados de `Water` + `Wind` (`< 12,000` tris total, `0` ngons, `UV [0..1]`, `0` `*.blend1`) + `water_wind_vfx_pack.blend` + `preview_vfx_water_wind.png`.
 
-## Dependencia opcional del Dueño (NO bloqueó cierre de M4)
-- [ ] Subir los 6 PNGs aprobados (`assets_src/exports/`) y 6 `.fbx` M3 (`assets_src/exports/vfx/`) a Creator Dashboard para sustituir `"rbxassetid://0"` por IDs reales en `AssetManifest.luau`.
+## Dependencia opcional del Dueño (COMPLETADO en `038`)
+- [x] Subir los 6 PNGs aprobados (`assets_src/exports/`) y 18 `.fbx` VFX V1 (`assets_src/exports/vfx/`) a Creator Dashboard para sustituir `"rbxassetid://0"` por IDs reales en `AssetManifest.luau`.
 
 ## Criterio de Listo (Gate Completo Verificado en `029` y `030`)
 - [x] `stylua --check src` → 0 diffs · `selene src` → 0/0/0.

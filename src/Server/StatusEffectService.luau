@@ -5,7 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 
 local StatusEffectService = {}
-local StatusKinds = { Burn = true, Stun = true, Freeze = true, Knockback = true }
+local StatusKinds = { Burn = true, Stun = true, Freeze = true, Knockback = true, ["Wet"] = true }
 
 type DREntry = {
 	stacks: number,
@@ -129,6 +129,23 @@ function StatusEffectService.getActiveStatuses(player: Player): { [string]: numb
 		end
 	end
 	return result
+end
+
+function StatusEffectService.resolveIncomingReaction(player: Player, incomingElement: string)
+	local record = records[player.UserId]
+	if typeof(incomingElement) ~= "string" or not record then
+		return nil
+	end
+	local now = os.clock()
+	for kind, untilTime in record.active do
+		if untilTime > now then
+			local reaction = CombatRules.resolveReaction(kind, incomingElement)
+			if reaction then
+				return reaction
+			end
+		end
+	end
+	return nil
 end
 
 function StatusEffectService.clearPlayer(player: Player): ()

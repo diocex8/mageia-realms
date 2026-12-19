@@ -1,8 +1,36 @@
 --!strict
 -- Catálogo declarativo de hechizos. El servidor lee SIEMPRE desde aquí.
 local Types = require(script.Parent.Types)
+local ElementCatalogV1 = require(script.Parent.ElementCatalogV1)
 
 local Spells: { [string]: Types.SpellDef } = {}
+
+-- Catálogo V1: 25 hechizos puros inyectados antes de congelar (35 en 7 kits).
+Spells.Water_1 = ElementCatalogV1.Water_1
+Spells.Water_2 = ElementCatalogV1.Water_2
+Spells.Water_3 = ElementCatalogV1.Water_3
+Spells.Water_4 = ElementCatalogV1.Water_4
+Spells.Water_5 = ElementCatalogV1.Water_5
+Spells.Wind_1 = ElementCatalogV1.Wind_1
+Spells.Wind_2 = ElementCatalogV1.Wind_2
+Spells.Wind_3 = ElementCatalogV1.Wind_3
+Spells.Wind_4 = ElementCatalogV1.Wind_4
+Spells.Wind_5 = ElementCatalogV1.Wind_5
+Spells.Ice_1 = ElementCatalogV1.Ice_1
+Spells.Ice_2 = ElementCatalogV1.Ice_2
+Spells.Ice_3 = ElementCatalogV1.Ice_3
+Spells.Ice_4 = ElementCatalogV1.Ice_4
+Spells.Ice_5 = ElementCatalogV1.Ice_5
+Spells.Mist_1 = ElementCatalogV1.Mist_1
+Spells.Mist_2 = ElementCatalogV1.Mist_2
+Spells.Mist_3 = ElementCatalogV1.Mist_3
+Spells.Mist_4 = ElementCatalogV1.Mist_4
+Spells.Mist_5 = ElementCatalogV1.Mist_5
+Spells.Storm_1 = ElementCatalogV1.Storm_1
+Spells.Storm_2 = ElementCatalogV1.Storm_2
+Spells.Storm_3 = ElementCatalogV1.Storm_3
+Spells.Storm_4 = ElementCatalogV1.Storm_4
+Spells.Storm_5 = ElementCatalogV1.Storm_5
 
 Spells.Fire_1 = {
 	Id = "Fire_1",

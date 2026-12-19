@@ -51,6 +51,16 @@ validado: 2026-12-06
     - **Qué pasó:** En Roblox, un `UIGradient` hijo directo de un `CanvasGroup` multiplica la textura compuesta de **todos los descendientes**, convirtiendo un modal o tarjeta en un rectángulo negro ilegible aunque el código y los tests pasen en verde.
     - **Regla anti-repetición:** Todo modal basado en `CanvasGroup` debe mantener `CanvasGroup.BackgroundTransparency = 1` sin `UIGradient`, y delegar el fondo/degradado/borde a un `Frame` hijo `Surface` (`BackgroundColor3 = UITheme.SheenLight` + `UIGradient`), validándolo siempre con `screen_capture` en Studio MCP.
 
+20. **Expresiones `if ... then ... else` inline en Luau y auditor de legibilidad (hallazgo M6 `036`, 2026-12-18):**
+    - **Qué pasó:** `local value = if cond then a else b` es válido en Luau, pero `auditor._balance` cuenta el `if` sin un `end` en la misma línea y deja un bloque abierto; las funciones vecinas se miden como una sola y el gate reporta falsamente `función de 90 líneas > 30`.
+    - **Regla anti-repetición:** en `src/*.luau` usar siempre bloques `if/end` (o `and/or` para valores simples); nunca la forma inline de expresión `if`.
+21. **IDs de hechizo generados dinámicamente frente a tests de texto (hallazgo M6 `036`, 2026-12-18):**
+    - **Qué pasó:** `ElementCatalogV1` construía `Id = element .. "_" .. slot`, por lo que el literal `Water_1` no aparecía en el archivo y `REQ-M6-01` fallaba aunque el hechizo existiera en runtime. `SpellDefinitions` inyectaba con un bucle y `auditar_paridad_catalogos` solo veía 10 hechizos.
+    - **Regla anti-repetición:** todo catálogo cuyo ID se valida por texto debe declarar los IDs como literales (`SPELL_IDS`) y asignar cada hechizo explícitamente en `SpellDefinitions` antes de `table.freeze`.
+22. **`screen_capture` de Studio MCP no persiste el PNG en disco (hallazgo M6 `036`, 2026-12-18):**
+    - **Qué pasó:** la herramienta devuelve la imagen en la conversación y el texto `"Captured the Client view."`, pero ni `capture_id` con ruta absoluta, ni `PrintWindow` sobre Studio minimizado, ni `video_capture` (`NoDeviceSupport`) producen un archivo utilizable.
+    - **Regla anti-repetición:** para evidencia visual guardada, pedir autorización para traer Studio al frente, capturar con `System.Drawing.CopyFromScreen`, guardar en `assets_src/exports/` y devolver el foco a la ventana original; documentar el límite en la bitácora.
+
 ## Relacionadas
 - [[wiki/INDEX]]
 - [[wiki/arquitectura-roblox-datamodel]]

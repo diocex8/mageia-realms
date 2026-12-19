@@ -18,6 +18,8 @@ local PlayerDataService = require(ServerScriptService.Server.PlayerDataService)
 local ArenaDropService = require(ServerScriptService.Server.ArenaDropService)
 local RuneForgeService = require(ServerScriptService.Server.RuneForgeService)
 local QuestService = require(ServerScriptService.Server.QuestService)
+local MasteryService = require(ServerScriptService.Server.MasteryService)
+local FusionService = require(ServerScriptService.Server.FusionService)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
 	if not container:FindFirstChild(name) then
@@ -44,6 +46,10 @@ local function initializeRemotes(): ()
 		"DropPickupRequest",
 		"QuestStateSync",
 		"QuestClaimRequest",
+		"MasteryUpgradeRequest",
+		"MasteryStateSync",
+		"FusionUnlockRequest",
+		"FusionStateSync",
 	}
 	for _, name in remoteNames do
 		ensureRemote(container, "RemoteEvent", name)
@@ -60,4 +66,6 @@ PlayerDataService.init()
 ArenaDropService.init()
 RuneForgeService.init()
 QuestService.init()
+MasteryService.init()
+FusionService.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

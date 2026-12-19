@@ -115,10 +115,19 @@ function CombatRules.resolveReaction(status: string, incomingElement: string): R
 	if status == "Burn" and incomingElement == "Wind" then
 		return { kind = "Firestorm", bonusMultiplier = math.min(1.2, MAX_REACTION_BONUS) }
 	end
+	if status == "Burn" and incomingElement == "Mist" then
+		return { kind = "VaporBurst", bonusMultiplier = math.min(1.15, MAX_REACTION_BONUS) }
+	end
+	if status == "Wet" and (incomingElement == "Lightning" or incomingElement == "Storm") then
+		return { kind = "Superconduct", bonusMultiplier = math.min(1.18, MAX_REACTION_BONUS) }
+	end
+	if status == "Wet" and incomingElement == "Fire" then
+		return { kind = "VaporBurst", bonusMultiplier = math.min(1.2, MAX_REACTION_BONUS) }
+	end
 	if status == "Freeze" and incomingElement == "Lightning" then
 		return { kind = "Superconduct", bonusMultiplier = math.min(1.18, MAX_REACTION_BONUS) }
 	end
-	if status == "Freeze" and incomingElement == "Fire" then
+	if status == "Freeze" and (incomingElement == "Fire" or incomingElement == "Storm") then
 		return { kind = "Shatter", bonusMultiplier = math.min(1.22, MAX_REACTION_BONUS) }
 	end
 	return nil

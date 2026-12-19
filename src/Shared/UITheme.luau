@@ -26,6 +26,7 @@ UITheme.FontSizeLabel = 14
 UITheme.CornerRadius = 0.16
 UITheme.SlotCornerRadius = 0.14
 UITheme.BadgeCornerRadius = 0.24
+UITheme.ModalCornerRadius = 8 -- Error #17: radios sobrios en píxeles para paneles/modales.
 UITheme.StrokeThickness = 1.6
 
 UITheme.HealthFill = Color3.fromRGB(214, 68, 82)
@@ -44,6 +45,31 @@ UITheme.Elements = {
 		Primary = Color3.fromRGB(124, 77, 255),
 		SecondaryGlow = Color3.fromRGB(92, 225, 230),
 		DarkShade = Color3.fromRGB(28, 36, 86),
+	},
+	Water = {
+		Primary = Color3.fromRGB(64, 148, 236),
+		SecondaryGlow = Color3.fromRGB(126, 232, 250),
+		DarkShade = Color3.fromRGB(18, 44, 86),
+	},
+	Wind = {
+		Primary = Color3.fromRGB(150, 220, 190),
+		SecondaryGlow = Color3.fromRGB(220, 250, 235),
+		DarkShade = Color3.fromRGB(28, 70, 58),
+	},
+	Ice = {
+		Primary = Color3.fromRGB(150, 210, 255),
+		SecondaryGlow = Color3.fromRGB(225, 245, 255),
+		DarkShade = Color3.fromRGB(30, 60, 95),
+	},
+	Mist = {
+		Primary = Color3.fromRGB(180, 195, 215),
+		SecondaryGlow = Color3.fromRGB(235, 240, 250),
+		DarkShade = Color3.fromRGB(50, 60, 78),
+	},
+	Storm = {
+		Primary = Color3.fromRGB(190, 150, 255),
+		SecondaryGlow = Color3.fromRGB(235, 220, 255),
+		DarkShade = Color3.fromRGB(55, 35, 95),
 	},
 }
 

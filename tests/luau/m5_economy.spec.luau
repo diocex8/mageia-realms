@@ -17,7 +17,10 @@ end
 local defaultProfile = ProfileSchema.createDefault()
 assert(defaultProfile.SchemaVersion == ProfileSchema.SCHEMA_VERSION, "SchemaVersion debe coincidir")
 assert(defaultProfile.Essences == 100, "Pack inicial debe otorgar 100 Essences")
-assert(defaultProfile.Runes.Basic == 100 and defaultProfile.Runes.Arcane == 0, "Pack inicial debe incluir 100 Basic Runes")
+assert(
+	defaultProfile.Runes.Basic == 100 and defaultProfile.Runes.Arcane == 0,
+	"Pack inicial debe incluir 100 Basic Runes"
+)
 assert(defaultProfile.PityCounter == 0, "PityCounter inicial debe ser 0")
 
 -- 2. ProfileSchema.migrate: normaliza datos nil/corruptos sin crashear ni permitir negativos/NaN
@@ -85,8 +88,16 @@ local day1 = EconomyForgeMath.computeLoginStreakReward(1)
 local day7 = EconomyForgeMath.computeLoginStreakReward(7)
 local day99 = EconomyForgeMath.computeLoginStreakReward(99)
 assert(day1.Essences > 0 and day7.Essences >= day1.Essences, "Streak diario debe escalar del día 1 al 7")
-assert(day99.Essences == day7.Essences and day99.BasicRunes == day7.BasicRunes, "Streak debe acotarse al máximo semanal")
+assert(
+	day99.Essences == day7.Essences and day99.BasicRunes == day7.BasicRunes,
+	"Streak debe acotarse al máximo semanal"
+)
 assertApprox(EconomyForgeMath.computeAfkRewardScale(0, 20), 1.0, 1e-4, "Sin spam debe dar escala 1.0")
-assertApprox(EconomyForgeMath.computeAfkRewardScale(25, 20), 0.0, 1e-4, "Superar límite/min debe cortar recompensa a 0")
+assertApprox(
+	EconomyForgeMath.computeAfkRewardScale(25, 20),
+	0.0,
+	1e-4,
+	"Superar límite/min debe cortar recompensa a 0"
+)
 
 print("[PASS] m5_economy.spec.luau: 10/10 aserciones REQ-M5-01..02 OK")

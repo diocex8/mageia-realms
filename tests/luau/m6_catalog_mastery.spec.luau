@@ -49,16 +49,25 @@ end
 
 -- 3. Reacciones Elementales V1: Firestorm, Superconduct (Wet/Freeze), Shatter (Fire/Storm), VaporBurst (Wet+Fire)
 local rFirestorm = CombatRules.resolveReaction("Burn", "Wind")
-assert(rFirestorm ~= nil and rFirestorm.kind == "Firestorm" and rFirestorm.bonusMultiplier <= 1.25, "Burn+Wind -> Firestorm")
+assert(
+	rFirestorm ~= nil and rFirestorm.kind == "Firestorm" and rFirestorm.bonusMultiplier <= 1.25,
+	"Burn+Wind -> Firestorm"
+)
 
 local rSuperWet = CombatRules.resolveReaction("Wet", "Lightning")
-assert(rSuperWet ~= nil and rSuperWet.kind == "Superconduct" and rSuperWet.bonusMultiplier <= 1.25, "Wet+Lightning -> Superconduct")
+assert(
+	rSuperWet ~= nil and rSuperWet.kind == "Superconduct" and rSuperWet.bonusMultiplier <= 1.25,
+	"Wet+Lightning -> Superconduct"
+)
 
 local rVapor = CombatRules.resolveReaction("Wet", "Fire")
 assert(rVapor ~= nil and rVapor.kind == "VaporBurst" and rVapor.bonusMultiplier <= 1.25, "Wet+Fire -> VaporBurst")
 
 local rShatterStorm = CombatRules.resolveReaction("Freeze", "Storm")
-assert(rShatterStorm ~= nil and rShatterStorm.kind == "Shatter" and rShatterStorm.bonusMultiplier <= 1.25, "Freeze+Storm -> Shatter")
+assert(
+	rShatterStorm ~= nil and rShatterStorm.kind == "Shatter" and rShatterStorm.bonusMultiplier <= 1.25,
+	"Freeze+Storm -> Shatter"
+)
 
 -- 4. MasteryFusionMath.computeMasteryLevel: acotado a 1..50 y anti-NaN/negativos
 assert(MasteryFusionMath.MAX_MASTERY_LEVEL == 50, "MAX_MASTERY_LEVEL debe ser 50")
@@ -125,7 +134,12 @@ local okAff, affRunes, affEssences = MasteryFusionMath.canUnlockFusion("Ice", {
 })
 assert(okBase == true and okAff == true, "Ambas ramas deben permitir desbloquear Ice sin bloquear camino alterno")
 assert(affEssences < baseEssences and affRunes <= baseRunes, "Afinidad Tactical debe descontar coste de Ice")
-assertApprox(affEssences / baseEssences, 1.0 - MasteryFusionMath.AFFINITY_DISCOUNT_RATE, 0.05, "Descuento de afinidad ~25%")
+assertApprox(
+	affEssences / baseEssences,
+	1.0 - MasteryFusionMath.AFFINITY_DISCOUNT_RATE,
+	0.05,
+	"Descuento de afinidad ~25%"
+)
 
 -- 11. Bifurcación real Water + Wind -> Mist (Path B, afinidad Kinetic) y Water + Lightning -> Storm (Offensive)
 local okMist, _, _ = MasteryFusionMath.canUnlockFusion("Mist", {

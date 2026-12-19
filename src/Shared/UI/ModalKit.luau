@@ -97,6 +97,14 @@ function ModalKit.notifyClosed(id: string): ()
 	end
 end
 
+function ModalKit.fireRemote(name: string, payload: any): ()
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local remote = remotes and remotes:FindFirstChild(name)
+	if remote and remote:IsA("RemoteEvent") then
+		remote:FireServer(payload)
+	end
+end
+
 function ModalKit.styleSurface(target: GuiObject, accent: Color3): ()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, UITheme.ModalCornerRadius)

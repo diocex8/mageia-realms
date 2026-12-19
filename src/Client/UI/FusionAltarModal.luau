@@ -19,17 +19,14 @@ local CHAMBERS: { { string } } = {
 	{ "Storm", "APEX · OFFENSIVE", "Water", "Lightning", "OFFENSIVE" },
 }
 
-local function fireRemote(name: string, payload: any): ()
-	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-	local remote = remotes and remotes:FindFirstChild(name)
-	if remote and remote:IsA("RemoteEvent") then
-		remote:FireServer(payload)
-	end
-end
-
 local function setCentered(lbl: TextLabel, font: Font, color: Color3, text: string): ()
 	lbl.FontFace, lbl.TextColor3 = font, color
 	lbl.TextXAlignment, lbl.Text = Enum.TextXAlignment.Center, text
+end
+
+local function onCloseClick(): ()
+	FusionAltarModal.setVisible(false)
+	ModalKit.notifyClosed("ALTAR")
 end
 
 local function buildEquationRow(card: Frame, spec: { string }, accent: Color3): ()
@@ -81,7 +78,7 @@ local function buildChamber(container: Frame, index: number, spec: { string }): 
 	setCentered(sub, UITheme.FontLabel, UITheme.TextMuted, spec[2])
 	buildEquationRow(card, spec, accent)
 	buildCostPanel(card, spec, accent)
-	ModalKit.addButton(card, {
+	local fuseSpec: ModalKit.ButtonSpec = {
 		text = "FUSE ELEMENT",
 		x = 0.08,
 		y = 0.82,
@@ -89,9 +86,10 @@ local function buildChamber(container: Frame, index: number, spec: { string }): 
 		height = 0.13,
 		accent = accent,
 		onClick = function()
-			fireRemote("FusionUnlockRequest", { recipeId = spec[1] })
+			ModalKit.fireRemote("FusionUnlockRequest", { recipeId = spec[1] })
 		end,
-	}, buttonCleanups)
+	}
+	ModalKit.addButton(card, fuseSpec, buttonCleanups)
 end
 
 local function buildChrome(surface: Frame): ()
@@ -102,18 +100,16 @@ local function buildChrome(surface: Frame): ()
 	status.Position, status.Size = UDim2.fromScale(0.07, 0.095), UDim2.fromScale(0.86, 0.065)
 	setCentered(status, UITheme.FontLabel, UITheme.RunicCrystal, "COMBINE MASTERED ELEMENTS TO AWAKEN HIGHER ARCANUM")
 	statusLabel = status
-	ModalKit.addButton(surface, {
+	local closeSpec: ModalKit.ButtonSpec = {
 		text = "X",
 		x = 0.92,
 		y = 0,
 		width = 0.08,
 		height = 0.095,
 		accent = UITheme.DivineGold,
-		onClick = function()
-			FusionAltarModal.setVisible(false)
-			ModalKit.notifyClosed("ALTAR")
-		end,
-	}, buttonCleanups)
+		onClick = onCloseClick,
+	}
+	ModalKit.addButton(surface, closeSpec, buttonCleanups)
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.172), UDim2.fromScale(1, 0.004)

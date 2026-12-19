@@ -25,14 +25,6 @@ local BRANCHES: { GrimoireBodyView.BranchDef } = {
 	{ Label = "KINETIC", Id = "Kinetic", Stat = "+8% SPD", Fill = 0.64, Accent = "DivineGold" },
 }
 
-local function fireRemote(name: string, payload: any): ()
-	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-	local remote = remotes and remotes:FindFirstChild(name)
-	if remote and remote:IsA("RemoteEvent") then
-		remote:FireServer(payload)
-	end
-end
-
 local function refreshElementView(): ()
 	local upper = string.upper(selectedElement)
 	if subtitleLabel then
@@ -56,6 +48,11 @@ local function refreshElementView(): ()
 	end
 end
 
+local function onPickElement(elem: string): ()
+	selectedElement = elem
+	refreshElementView()
+end
+
 local function selectBranch(branchId: string): ()
 	for id, stroke in branchStrokes do
 		if id == branchId then
@@ -64,43 +61,19 @@ local function selectBranch(branchId: string): ()
 			stroke.Color, stroke.Thickness = UITheme.StrokeNeutral, 1.4
 		end
 	end
-	fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
+	ModalKit.fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
 end
 
 local function onEquipClick(): ()
-	fireRemote("SelectElementRequest", { elementId = selectedElement })
+	ModalKit.fireRemote("SelectElementRequest", { elementId = selectedElement })
 	if onEquipCallback then
 		onEquipCallback(selectedElement)
 	end
 end
 
-local function buildBranchPanel(surface: Frame): ()
-	local right = Instance.new("Frame")
-	right.Name, right.BackgroundTransparency = "BranchPanel", 1
-	right.Position, right.Size, right.Parent = UDim2.fromScale(0.60, 0.14), UDim2.fromScale(0.40, 0.86), surface
-	local hdr = ModalKit.makeLabel(right, "PathHeader", 12)
-	hdr.Size, hdr.FontFace, hdr.TextColor3 = UDim2.fromScale(1, 0.08), UITheme.FontDisplay, UITheme.DivineGold
-	hdr.TextXAlignment, hdr.Text = Enum.TextXAlignment.Center, "MASTERY PATHS · MAX ±10% TRADE-OFF"
-	for idx, branch in BRANCHES do
-		local stroke, cleanup = GrimoireBodyView.buildBranchCard(right, idx, branch, selectBranch)
-		if stroke then
-			branchStrokes[branch.Id] = stroke
-		end
-		buttonCleanups[#buttonCleanups + 1] = cleanup
-	end
-	local eq = ModalKit.addButton(right, {
-		text = "EQUIP FIRE",
-		x = 0.06,
-		y = 0.82,
-		width = 0.88,
-		height = 0.16,
-		accent = UITheme.DivineGold,
-		onClick = onEquipClick,
-	}, buttonCleanups)
-	local cap = eq:FindFirstChild("Caption")
-	if cap and cap:IsA("TextLabel") then
-		equipCaption = cap
-	end
+local function onCloseClick(): ()
+	GrimoireModal.setVisible(false)
+	ModalKit.notifyClosed("GRIMOIRE")
 end
 
 local function buildChrome(surface: Frame): ()
@@ -111,18 +84,16 @@ local function buildChrome(surface: Frame): ()
 	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
 	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
 	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Right
-	ModalKit.addButton(surface, {
+	local closeSpec: ModalKit.ButtonSpec = {
 		text = "X",
 		x = 0.92,
 		y = 0,
 		width = 0.08,
 		height = 0.09,
 		accent = UITheme.DivineGold,
-		onClick = function()
-			GrimoireModal.setVisible(false)
-			ModalKit.notifyClosed("GRIMOIRE")
-		end,
-	}, buttonCleanups)
+		onClick = onCloseClick,
+	}
+	ModalKit.addButton(surface, closeSpec, buttonCleanups)
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.112), UDim2.fromScale(1, 0.004)
@@ -134,9 +105,10 @@ local function onMasterySync(payload: any): ()
 		return
 	end
 	if typeof(payload.level) == "number" then
-		local lv = math.clamp(math.floor(payload.level), 1, MasteryFusionMath.MAX_MASTERY_LEVEL)
-		centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
-		UIAnimator.tweenBarFill(centerRefs.XpFill, lv / MasteryFusionMath.MAX_MASTERY_LEVEL, 0.2, UITheme.DivineGold)
+		local maxLv = MasteryFusionMath.MAX_MASTERY_LEVEL
+		local lv = math.clamp(math.floor(payload.level), 1, maxLv)
+		centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(maxLv)
+		UIAnimator.tweenBarFill(centerRefs.XpFill, lv / maxLv, 0.2, UITheme.DivineGold)
 	end
 	if typeof(payload.circleTier) == "number" then
 		local aura = " · AURA LOCKED"
@@ -156,12 +128,14 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	local bounds = { Vector2.new(650, 400), Vector2.new(960, 580) }
 	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.72, 0.64), bounds)
 	buildChrome(surface)
-	tabBars = GrimoireBodyView.buildSidebar(surface, ELEMENTS, function(elem: string)
-		selectedElement = elem
-		refreshElementView()
-	end, buttonCleanups)
+	tabBars = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
 	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
-	buildBranchPanel(surface)
+	local branchActions: GrimoireBodyView.BranchActions = {
+		OnSelect = selectBranch,
+		OnEquip = onEquipClick,
+		Cleanups = buttonCleanups,
+	}
+	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, branchActions)
 	refreshElementView()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")

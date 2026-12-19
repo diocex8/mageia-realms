@@ -23,6 +23,12 @@ export type BranchDef = {
 	Accent: string,
 }
 
+export type BranchActions = {
+	OnSelect: (string) -> (),
+	OnEquip: () -> (),
+	Cleanups: { () -> () },
+}
+
 local function branchAccent(key: string): Color3
 	if key == "HealthFill" then
 		return UITheme.HealthFill
@@ -58,7 +64,7 @@ function GrimoireBodyView.buildSidebar(
 	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
 	for index, element in elements do
 		local palette = UITheme.getElementPalette(element)
-		local btn = ModalKit.addButton(rail, {
+		local spec: ModalKit.ButtonSpec = {
 			text = string.upper(element),
 			x = 0,
 			y = (index - 1) * 0.143,
@@ -68,7 +74,8 @@ function GrimoireBodyView.buildSidebar(
 			onClick = function()
 				onPick(element)
 			end,
-		}, cleanups)
+		}
+		local btn = ModalKit.addButton(rail, spec, cleanups)
 		tabBars[element] = decorateTab(btn, palette.Primary, index == 1)
 	end
 	return tabBars
@@ -115,7 +122,7 @@ function GrimoireBodyView.buildCenterChamber(surface: Frame): CenterRefs
 	return { LevelLabel = levelLabel, TierLabel = tierLabel, XpFill = xpFill, KitRows = kitRows }
 end
 
-function GrimoireBodyView.buildBranchCard(
+local function buildBranchCard(
 	parent: Frame,
 	index: number,
 	branch: BranchDef,
@@ -141,6 +148,46 @@ function GrimoireBodyView.buildBranchCard(
 		onSelect(branch.Id)
 	end)
 	return card:FindFirstChildOfClass("UIStroke"), cleanup
+end
+
+local function buildEquipButton(parent: Frame, actions: BranchActions): TextLabel?
+	local eqSpec: ModalKit.ButtonSpec = {
+		text = "EQUIP FIRE",
+		x = 0.06,
+		y = 0.82,
+		width = 0.88,
+		height = 0.16,
+		accent = UITheme.DivineGold,
+		onClick = actions.OnEquip,
+	}
+	local eq = ModalKit.addButton(parent, eqSpec, actions.Cleanups)
+	local cap = eq:FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		return cap
+	end
+	return nil
+end
+
+function GrimoireBodyView.buildBranchPanel(
+	surface: Frame,
+	branches: { BranchDef },
+	actions: BranchActions
+): ({ [string]: UIStroke }, TextLabel?)
+	local strokes: { [string]: UIStroke } = {}
+	local right = Instance.new("Frame")
+	right.Name, right.BackgroundTransparency = "BranchPanel", 1
+	right.Position, right.Size, right.Parent = UDim2.fromScale(0.60, 0.14), UDim2.fromScale(0.40, 0.86), surface
+	local hdr = ModalKit.makeLabel(right, "PathHeader", 12)
+	hdr.Size, hdr.FontFace, hdr.TextColor3 = UDim2.fromScale(1, 0.08), UITheme.FontDisplay, UITheme.DivineGold
+	hdr.TextXAlignment, hdr.Text = Enum.TextXAlignment.Center, "MASTERY PATHS · MAX ±10% TRADE-OFF"
+	for idx, branch in branches do
+		local stroke, cleanup = buildBranchCard(right, idx, branch, actions.OnSelect)
+		if stroke then
+			strokes[branch.Id] = stroke
+		end
+		actions.Cleanups[#actions.Cleanups + 1] = cleanup
+	end
+	return strokes, buildEquipButton(right, actions)
 end
 
 return table.freeze(GrimoireBodyView)

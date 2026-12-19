@@ -57,12 +57,13 @@ Cada archivo `.luau` se audita automáticamente contra estas **6 reglas obligato
   1. Registrar hallazgos o pruebas crudas en `kb/raw/YYYY-MM-DD-tema.md`.
   2. **Toda idea nueva** (mecánica, arte, UI, VFX, 3D o flujo) que surja en cualquier fase se agrega obligatoriamente a **`kb/ideas/BACKLOG.md`** con su ID `IDEA-XXX` y fase asignada.
   3. Actualizar `kb/` según las reglas necesarias: errores nuevos a `kb/wiki/errores-conocidos.md`, conocimiento validado (6 pruebas de `kb/README.md`) a `kb/wiki/tema.md` y actualizar `kb/wiki/INDEX.md`.
-  4. **Mantener `PLANNING.md` siempre vivo:** cada vez que avance/cierre una fase, cambie el alcance, se agreguen fases nuevas o cambie la arquitectura/orquestación, actualizar **`PLANNING.md`** en el mismo turno para que nunca quede desactualizado respecto a `GDD.md`, `ART_DIRECTION.md` y `tickets/`.
-  5. Crear el entregable de cierre en `kb/output/YYYY-MM-DD-sesion-mX.md` y mover el ticket en `tickets/` (`backlog/ → hacer/ → done/`).
+  4. **Mantener `PLANNING.md` y `tickets/backlog/` siempre vivos y completos:** cada vez que avance/cierre una fase, cambie el alcance, se agreguen fases nuevas o cambie la arquitectura/orquestación, actualizar **`PLANNING.md` y los tickets afectados en `tickets/backlog/`** en el mismo turno para que nunca queden desactualizados respecto a `GDD.md`, `ART_DIRECTION.md` y `kb/ideas/BACKLOG.md`.
+  5. **Auditoría Obligatoria de Cobertura al Abrir una Fase Nueva (Regla del Dueño — 2026-12-18):** antes de crear el contrato ODD/TDD de cualquier fase (`M3`–`M9`), contrastar el ticket contra `GDD.md`, `ART_DIRECTION.md`, `PLANNING.md` y `kb/ideas/BACKLOG.md`. Si falta cualquier mecánica, elemento, balance, economía, evento, gancho de retención o pieza visual ya acordada —o si una fase quedó demasiado inflada—, **actualizar el ticket y/o dividir la fase en `PLANNING.md` antes de empezar**.
+  6. Crear el entregable de cierre en `kb/output/YYYY-MM-DD-sesion-mX.md` y mover el ticket en `tickets/` (`backlog/ → hacer/ → done/`).
 
 ## 6. Regla General de Flujo Git (Ramas Independientes Obligatorias)
 - **Prohibido desarrollar features o cambios de código Luau directamente sobre `main`.**
-- Todo feature, fase (`M1`–`M7`), refactor o bugfix se trabaja en una rama:
+- Todo feature, fase (`M1`–`M9`), refactor o bugfix se trabaja en una rama:
   - Features/Fases: `git checkout -b feat/m<n>-<tema>`
   - Bugfixes: `git checkout -b fix/<tema>`
   - Tooling/Mantenimiento: `git checkout -b chore/<tema>`
@@ -182,7 +183,7 @@ Ninguna tarea o ticket se considera terminado sin:
 1. `python main.py --check` ejecutado con salida 100% verde mostrada en el reporte.
 2. Entrada o actualización en `kb/raw/` (si hubo hallazgos), promoción a `kb/wiki/` (si se validó un patrón/regla nueva) y entregable de sesión en `kb/output/`.
 3. Actualización obligatoria de `kb/ideas/BACKLOG.md` con toda idea nueva surgida durante la fase.
-4. Actualización obligatoria de `PLANNING.md` si avanzó una fase, cambió el roadmap o se modificó algún contrato/arquitectura.
+4. Actualización obligatoria de `PLANNING.md` y de los tickets futuros en `tickets/backlog/` si avanzó una fase, cambió el roadmap o se incorporaron sistemas acordados en `GDD.md`/`ART_DIRECTION.md`/`kb/ideas/BACKLOG.md`.
 5. Movimiento del ticket en `tickets/` (`backlog/ → hacer/ → done/`) y actualización de `contexto-agentes/bitacora-agentes/ESTADO_SINCRONIZACION.md`.
 
 ---

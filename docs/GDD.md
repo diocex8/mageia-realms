@@ -46,10 +46,10 @@
 ## 3. Economía Dual (100% Inglés In-Game): `Essences` y `Tiered Runes`
 
 ### 3.1 Experiencia Inicial: Pantalla de Carga Arcana + `Chamber of Origins` (3 Pilares — Anti-Bounce Rate `< 30 s`)
-1. **Pantalla de Carga Arcana (`Arcane Loading Screen`):** Mientras cargan los assets, el jugador ve 3 anillos mágicos geométricos concéntricos girando en sentidos alternos detrás del título **`MAGEIA REALMS`**, los 4 sellos elementales V1 en las esquinas y una barra esculpida de obsidiana y oro (`docs/ART_DIRECTION.md §5.3`).
+1. **Pantalla de Carga Arcana Original (`Astrolabe Awakening` — Anti-Clon):** Mientras cargan los assets, el jugador ve una silueta atmosférica del Valle Continental en penumbra con un astrolabio de anillos Blender giratorios que **encienden los 4 nodos cardinales (`Fire → Water → Wind → Lightning`) al cruzar `25/50/75/100%`**, el logotipo **`MAGEIA REALMS`** con respiración editorial, un lore-tip táctico de 1 línea y la barra reliquia esculpida (`docs/ART_DIRECTION.md §5.3`).
 2. **Cinemática de Despertar (`Chamber of Origins` — solo primera vez, validada en servidor):**
    - Reemplaza al típico menú plano de inicio: una cámara cinematográfica corta (`~4–5 s`) entra a un santuario antiguo con **3 Pilares Monumentales** frente al avatar: **`FIRE`**, **`WATER`** y **`WIND`**, cada uno coronado por un **círculo mágico 3D giratorio**.
-   - El jugador selecciona su pilar, ve un resumen mínimo de su estilo y pulsa **`AWAKEN`** para despertar su primer elemento con un estallido de `Essences` y entrar directo al **Arcane Dojo**.
+   - El jugador selecciona su pilar, ve un resumen mínimo de su estilo y pulsa **`AWAKEN`** para despertar su primer elemento con un estallido de `Essences`, entrar directo al **Arcane Dojo**, romper un **Cristal de Práctica** con recompensa instantánea y contar con protección **anti-spawnkill opcional hasta Lv. 5**.
 3. **Pack Inicial otorgado al despertar:**
    - **1 Starter Element elegido en los 3 Pilares** (`Fire`, `Water` o `Wind`, equivalente al coste inicial de `100 Basic Runes`, que además quedan disponibles si el Dueño quiere otorgar un bono adicional o reflejar la entrega en el altar).
    - **`100 Essences`** → desbloquea sus **primeros 2 spells** al instante y prueba combate en `< 30 s`.
@@ -104,9 +104,9 @@
 Para que `Mageia Realms` no sea solo "bonito" sino **imposible de soltar**, se integran 5 sistemas de dopamina limpios (`.agents/skills/gameplay-loop-retention/SKILL.md`):
 1. **`Arcane Surge Boons` (Dopamina Roguelite en Free Arena / PvPvE):** Cada 2 eliminaciones, racha de asistencias o *Mana Anomaly* destruida aparece una micro-barra rápida no bloqueante de **3 cartas aleatorias** (`Z/X/C`, rarezas `Common/Rare/Epic/Mythic` con animación y SFX de jackpot — ej. *"+18% Cast Speed 90s"*, *"Fireball splits into 2 sparks"*, *"Mana-Step resets on kill"*). Se pierden al morir (tensión de racha) y **jamás aplican en Ranked `1v1`/`2v2`**.
 2. **`Relic Trait Roll` en la Rune Forge (Emoción de Tirada Ética y Legal):** Además de la forja determinista `5→1`, el jugador puede gastar `Runes`/`Essences` en una **tirada con círculo mágico giratorio** para despertar *Relic Traits*, auras y modificadores cosméticos/tácticos (`<= ±10%` techo), siempre con **probabilidades exactas visibles + Pity Counter garantizado** (cumplimiento estricto de Roblox Paid Random Items).
-3. **Fricción Cero ("Una Pelea Más"):** Respawn **`<= 2.5 s`**, **Killstreak Bounties** (corona visible + multiplicador `1.2x → 2.0x` de `Essences`) y **Fail-Forward Daily Quests** (progresas incluso si pierdes: impactos, parries, reacciones).
-4. **Reacciones Elementales en Combate:** `Burn + Wind → Firestorm`, `Freeze + Lightning → Superconduct`, `Freeze + Heavy → Shatter` (recompensa la creatividad de builds Mix-and-Match con bonus acotado `<= +25%`).
-5. **Fallback PvPvE para Servidores Pequeños:** *Elemental Golems*, *Mana Anomaly Crystals* y jefes de *Blood Moon* en el Valle Continental para que siempre haya acción tipo horda y farmeo divertido aunque haya pocos jugadores conectados.
+3. **Fricción Cero ("Una Pelea Más") + Corona 3D, Auras y Bounties:** Respawn **`<= 2.5 s`**, **Killstreak Bounties** (racha 3+/5+ activa **corona 3D flotante + aura elemental visible** + multiplicador `1.2x → 1.5x → 2.0x` de `Essences` + recompensa de `Essences + Rune` para quien derroque al líder), **Grimorio Vivo + Auras de Prestigio** en la SafeZone y **Fail-Forward Daily/Weekly Quests** (progresas incluso si pierdes: impactos, parries, reacciones).
+4. **Reacciones Elementales en Combate:** `Burn + Wind → Firestorm`, `Wet/Freeze + Lightning → Superconduct`, `Freeze + Heavy → Shatter`, `Wet/Ice + Fire → Vapor Burst` (recompensa la creatividad de builds Mix-and-Match con bonus acotado `<= +25%`).
+5. **Eventos Emergentes cada 6–8 min + Fallback PvPvE + Party Co-Play:** Campana rúnica + cambio de clima (`Blood Moon`, `Astral Eclipse`, `Arcane Storm`, `Rune Rain`) con **World Bosses cooperativos** (*Elemental Guardian* / *Blood Moon Boss*, recompensa por **contribución de daño** anti-robo), **Lluvia de Runas / Meteoros** (`Intermediate`/`Master Rune`), hordas de *Elemental Golems* y *Mana Anomaly Crystals* para servidores pequeños, más **Escuadrones (`Party/Squad`)** sin fuego amigo con `+15% Essences` para impulsar *Intentional Co-Play Days* en RFY.
 
 ---
 
@@ -132,6 +132,7 @@ Para que `Mageia Realms` no sea solo "bonito" sino **imposible de soltar**, se i
 
 ---
 
-## 7. Pendientes Exclusivos del Dueño (No Bloquean M1)
-1. Confirmar o ajustar los nombres sugeridos de las 2 Fusiones V1 (`Ice`/`Mist` y `Storm`) antes de `M2/M3`.
-2. Aprobar el primer icono maestro en ForgeGUI (Style Lock tipo *Hades*) cuando lleguemos a producción visual (`M4`/`M5`).
+## 7. Pendientes Exclusivos del Dueño (No Bloquean M3)
+1. Subir los 6 PNGs aprobados de UI v1.1 (`assets_src/exports/`) a Roblox Creator Dashboard antes de **M4** para registrar sus `rbxassetid://` reales en `AssetManifest.luau`.
+2. Confirmar o ajustar los nombres sugeridos de las 2 Fusiones V1 (`Ice`/`Mist` y `Storm`) antes de **M6**.
+3. Aprobar el primer icono maestro en ForgeGUI (Style Lock tipo *Hades*) antes de producir el lote completo en **M8**.

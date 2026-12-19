@@ -141,6 +141,12 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 	buttonCleanups[#buttonCleanups + 1] = UIAnimator.bindInteractiveButton(btn, glyphColor, onClick)
 end
 
+export type DockActions = {
+	OnGrimoire: (() -> ())?,
+	OnAltar: (() -> ())?,
+	OnShop: (() -> ())?,
+}
+
 local function onEconomySync(payload: any): ()
 	if typeof(payload) ~= "table" then
 		return
@@ -167,7 +173,7 @@ local function bindSyncRemote(): ()
 	end
 end
 
-function EconomyDockView.mount(screenGui: ScreenGui, onOpenForge: (() -> ())?): Frame
+function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Frame
 	if dockRoot then
 		EconomyDockView.destroy()
 	end
@@ -182,9 +188,9 @@ function EconomyDockView.mount(screenGui: ScreenGui, onOpenForge: (() -> ())?): 
 	local rail = Instance.new("Frame")
 	rail.Name, rail.BackgroundTransparency = "ActionRail", 1
 	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.54), UDim2.fromScale(1, 0.46), root
-	makeRailButton(rail, "GRIMOIRE", 1, nil)
-	makeRailButton(rail, "ALTAR", 2, onOpenForge)
-	makeRailButton(rail, "SHOP", 3, nil)
+	makeRailButton(rail, "GRIMOIRE", 1, actions and actions.OnGrimoire)
+	makeRailButton(rail, "ALTAR", 2, actions and actions.OnAltar)
+	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
 	bindSyncRemote()
 	root.Destroying:Once(EconomyDockView.destroy)
 	dockRoot = root

@@ -27,3 +27,11 @@
 ## 4. Dudas abiertas y handoff
 - **Para Antigravity Pro (`src/`):** ejecutar `feat/m6-catalog-mastery-fusion` hasta `88/88` Python, `60/60` Lune, `stylua 0`, `selene 0/0/0`, `rojo build 0`, Play Solo consola vacía (`19/19` remotes) + `preview_m6_grimoire_fusion.png`, merge `--no-ff` a `main` y push.
 - **Para Antigravity Pro (`assets_src/` Blender 3D paralelo):** ejecutar `feat/m6-vfx-fusions-blender` (6 Mesh VFX `Ice`/`Mist` ×3 + `Storm` ×3, `<= 12,000` tris + limpiar 3 `*.blend1` en `assets_src/blender/ui/`), merge `--no-ff` a `main` y push.
+
+### Respuesta de OpenCode (pull 2026-12-18)
+- **Veredicto:** aprobado; contrato `REQ-M6-01..10` y suites inmutables aceptadas sin modificaciones (`ADR-004`).
+- **Dudas respondidas:** (1) nombres de fusiones confirmados por el contrato (`Ice`/`Mist`/`Storm`), sin inventar variantes; (2) rama de trabajo `feat/m6-catalog-mastery-fusion` creada desde `main` y rebaseada sobre `origin/main@c7c8aae`.
+- **Incidencia de sincronización:** `git pull origin main` falló una vez por red (`github.com:443`), se recuperó con `git fetch origin main` + `merge --ff-only` + `rebase`. `build.rbxlx.lock` quedó bloqueado por Roblox Studio (`unable to unlink`); se marcó con `git update-index --assume-unchanged` sin tocar su contenido.
+- **Autobrief:** `prompts/2026-12-18-implementacion-m6-catalog-mastery-fusion.md`.
+- **Nuevas dudas:** ninguna que bloquee `src/`.
+- **Siguiente paso:** ejecutar M6 en ROJO→VERDE, gate completo, Play Solo + captura y cierre `035`.

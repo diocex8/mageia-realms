@@ -2,10 +2,10 @@
 -- Contratos compartidos entre servidor y cliente. Toda tabla pública es exportada.
 -- Naming convention: inglés (camelCase / PascalCase), comentarios en español.
 
-export type ElementId = "Fire" | "Lightning"
+export type ElementId = "Fire" | "Water" | "Wind" | "Lightning" | "Ice" | "Mist" | "Storm"
 export type SpellSlot = number -- 1..5, validado en servidor
 export type DeliveryKind = "Projectile" | "AoE" | "Dash" | "Shield" | "Ultimate"
-export type StatusKind = "Burn" | "Stun" | "Freeze" | "Knockback"
+export type StatusKind = "Burn" | "Stun" | "Freeze" | "Knockback" | "Wet"
 export type PhaseName = "Windup" | "Release" | "Travel" | "Impact"
 
 export type StatusSpec = {

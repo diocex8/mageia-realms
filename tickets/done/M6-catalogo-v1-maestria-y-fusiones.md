@@ -1,11 +1,12 @@
 ---
 id: M6
 titulo: "Catálogo Elemental V1 (4 Base + 2 Fusiones Bifurcadas), Reacciones V1, Árbol de Maestría (3 Ramas) y Fusion Altar"
-estado: hacer
+estado: done
 depende_de: ["M5"]
 spec: "docs/specs/m6-catalog-mastery-fusion.md"
 tests_adr004: "tests/test_req_m6_catalog.py"
 lune_spec: "tests/luau/m6_catalog_mastery.spec.luau"
+cerrado_en: "2026-12-18 (bitácoras 035/036 · 88/88 Python · 60/60 Lune · 19/19 remotes)"
 ---
 
 # M6 — Catálogo Elemental V1, Reacciones V1, Árbol de Maestría (3 Ramas) y `Fusion Altar`

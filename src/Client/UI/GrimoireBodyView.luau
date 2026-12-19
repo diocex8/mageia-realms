@@ -155,7 +155,7 @@ local function buildBranchCard(
 	local accent = branchAccent(branch.Accent)
 	local card = Instance.new("TextButton")
 	card.Name, card.AutoButtonColor, card.Text = branch.Id .. "Card", false, ""
-	card.Position, card.Size = UDim2.fromScale((index - 1) * 0.34, 0.10), UDim2.fromScale(0.32, 0.67)
+	card.Position, card.Size = UDim2.fromScale((index - 1) * 0.34, 0.10), UDim2.fromScale(0.32, 0.50)
 	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.SheenLight, 0, parent
 	ModalKit.styleSurface(card, accent)
 	ModalKit.addDiamond(card, accent, UDim2.fromScale(0.5, 0.24), 0.28)
@@ -178,9 +178,9 @@ local function buildEquipButton(parent: Frame, actions: BranchActions): TextLabe
 	local eqSpec: ModalKit.ButtonSpec = {
 		text = "EQUIP FIRE",
 		x = 0.06,
-		y = 0.82,
+		y = 0.84,
 		width = 0.88,
-		height = 0.16,
+		height = 0.14,
 		accent = UITheme.DivineGold,
 		onClick = actions.OnEquip,
 	}

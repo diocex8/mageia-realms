@@ -1,20 +1,19 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-19 · **Fase Activa:** 🟡 **`M6.5` — Bloque 2B (`041`) `CAMBIOS REQUERIDOS` → Micro-bloque `2C` (Fixes Play Solo del Dueño + Visibilidad VFX 3D + Mix-and-Match + Sync Cloud `Mageia Realms Dev` v5).**
+> **Última actualización:** 2026-12-19 · **Fase Activa:** 🟡 **`M6.5` — Bloque 2C (`042`) entregado y mergeado en `main` · Esperando auditoría del Arquitecto para abrir Bloque 3.**
 
 | Campo | Valor Actual |
 |---|---|
-| **Último push / pull** | **Pull:** Arquitecto (`041` **`CAMBIOS REQUERIDOS → Bloque 2C`** · 4 bugs reales de Play Solo diagnosticados + 2 dudas resueltas) · **Batuta:** **Antigravity / OpenCode** (`M6.5 Bloque 2C`) |
+| **Último push / pull** | **Push:** Antigravity (`042`, `feat/m65-bloque2c-fixes-play-solo-y-mix-match` → `main` `--no-ff`) · **Batuta:** **Arquitecto** (auditoría `042` → contrato **Bloque 3**) |
 | **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` activas en `tickets/hacer/` (`88/88` Python, `60/60` Lune, `0` cambios en `tests/`). |
-| **Avance `M6.5`** | ✅ Paso 1 (`038` `APROBADO`) · ✅ Bloque 1 (`039` `APROBADO CON OBSERVACIONES`) · ✅ Bloque 2A (`040` `APROBADO CON OBSERVACIONES`) · 🟡 Bloque 2B (`041` `CAMBIOS REQUERIDOS`: gate verde y 18/18 prefabs cargados, pero Play Solo del Dueño reveló 4 bugs de UX/combate que se cierran en **2C**). |
-| **Contrato activo (`Bloque 2C`)** | `prompts/2026-12-19-m65-bloque2c-fixes-play-solo-y-mix-match.md` — (1) Fix pantalla oscura (`TintColor` claro + banner `STUNNED · PRESS [R]`), (2) Fix `Stun` atascado al `100%` maná en `CombatService` + expiración local en `InputController`/`StatusVisualController`, (3) Mover `SurgeBoonBar` a Top-Center `Y = 0.04` (cero choque con Vida/Maná), (4) Etiquetas en drops/Guard Golem + visibilidad real de mallas 3D (`0.55–0.65 s` + rotación), (5) `Hotbar Mix-and-Match + 3 Build Presets`, (6) Sincronizar `Mageia Realms Dev` v5 preservando los 18/18 `MeshPart`. |
-| **Siguiente bloque (`Bloque 3`)** | Menú Principal Horizontal *Shindo Life*, Libro Vivo del Grimorio, Evolución `Lv. 1→50`, Tipografía/Wordmarks, `EconomyDockView` v2, Iconografía `512×512`, Audio granular 4 fases y **Clips R15 reales** (`Walk/Run/Idle/Combat`). |
-| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#32`** (`#30` TintColor oscuro, `#31` Stun atascado con maná lleno, `#32` SurgeBoonBar sobre HUDView). |
+| **Avance `M6.5`** | ✅ Paso 1 (`038`) · ✅ Bloque 1 (`039`) · ✅ Bloque 2A (`040`) · ✅ Bloque 2B (`041`) · 🟢 **Bloque 2C (`042` entregado):** Errores `#30/#31/#32` resueltos (`SheenLight` + banner `STUNNED`, `HadStatuses` + expiración local `100%` maná, `SurgeBoonBar` Top-Center `0 px` overlap), etiquetas `BillboardGui` en orbes/Guard Golem, `MeshPart` `0.581 s` Travel / `0.713 s` Impact, `LoadoutPresetService` + `LoadoutPresetBar` (`S1..S5`, `P1/P2/P3 + SAVE`, fix `prevActive` en `build.rbxlx:4268`). |
+| **Pendiente en `M6.5`** | Reabrir `build.rbxlx` → `Publish to Roblox` (`Mageia Realms Dev` v5 con `prevActive` + `18/18` `MeshPart`) + **Bloque 3** (Keybinds IAS, Menú Principal Horizontal *Shindo Life*, Libro Vivo del Grimorio, Evolución `Lv. 1→50`, Tipografía/Wordmarks, `EconomyDockView` v2, Iconografía `512×512`, Audio granular 4 fases, Clips R15). |
+| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#32`** (`#30/#31/#32` resueltos en `042`). |
 | **Gate actual en disco** | `stylua --check` `0` · `selene src/` `0/0/0` · Lune `60/60` · `python main.py --check` **`4/4 [PASS]`** · `python main.py --test` **`88/88 OK`** · `rojo build` `EXIT 0`. |
 
-## Pendientes del Dueño (para Bloque 3 — Arte, Animaciones R15 y Menú Horizontal)
-1. **Clips R15 reales (`AssetManifest.Animations`):** hoy todas las 11 claves siguen en `"rbxassetid://0"` (por eso el personaje camina/corre con el `Animate` normal de Roblox). Al cerrar `2C` abrimos **Bloque 3** donde definimos e integramos las animaciones R15 reales (Mixamo/Unity→Blender→Roblox o Moon Animator) + locomoción arcana.
-2. **Iconos Style Lock *Hades* + SFX reales + Menú Principal Horizontal (Bloque 3):** aprobar icono maestro y tipografía/wordmark arcana al abrir Bloque 3.
+## Pendientes del Dueño
+1. **Publicar `build.rbxlx` actualizado → `Mageia Realms Dev` (`v5`):** abrir `build.rbxlx` (contiene `prevActive` en línea `4268`) y hacer `File → Publish to Roblox As… → Mageia Realms Dev` (para probar `SavePreset→LoadPreset` con `prevActive` y `18/18` prefabs).
+2. **Bloque 3 (Arte/Audio/R15):** clips R15 reales opcionales en `AssetManifest.Animations`, iconos Style Lock *Hades*, wordmarks y SFX 4 fases.
 
-## Dudas abiertas
-- *(Ninguna abierta — las 2 dudas de `041` fueron resueltas por Arquitecto el 2026-12-19 en `2026-12-19-041-antigravity-m65-bloque2b-progresion-prefabs-vfx-dojo.md`.)*
+## Dudas abiertas (para el Arquitecto en `042`)
+1. ¿En **Bloque 3** ajustamos `SurgeBoonBar` de `Y = 0.04` a `Y = 0.085` para despejar el TopBar nativo de Roblox en clientes reales (`1280×720`)?

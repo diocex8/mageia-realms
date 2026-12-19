@@ -18,7 +18,7 @@ local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaS
 local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
 local hudHandle: any, castRemote: RemoteEvent? = nil, nil
 local connections: { RBXScriptConnection } = {}
-local cooldownEnds: { [string]: number }, activeStatuses: { [string]: any } = {}, {}
+local cooldownEnds: { [string]: number }, statusExpiries: { [string]: number } = {}, {}
 local currentMana, maxMana, manaRegenRate = 100, 100, 12
 local manaStepReadyAt, hudSyncAccum, castCounter = 0, 0, 0
 local wasAlive, initialized = true, false
@@ -43,6 +43,11 @@ local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, n
 	end
 end
 
+local function isStunnedNow(): boolean
+	return CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
+		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
+end
+
 local function tryCastSlot(slotIndex: number): ()
 	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
 		return
@@ -52,7 +57,7 @@ local function tryCastSlot(slotIndex: number): ()
 	if not spellId or not def then
 		return
 	end
-	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
+	local now, stunned = os.clock(), isStunnedNow()
 	local cdEnd = cooldownEnds[spellId] or 0
 	local ctx = { mana = currentMana, manaCost = def.ManaCost, now = now, cooldownEnd = cdEnd, isStunned = stunned }
 	if not CombatRules.canCast(ctx) then
@@ -70,7 +75,7 @@ local function tryManaStep(): ()
 	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
 		return
 	end
-	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
+	local now, stunned = os.clock(), isStunnedNow()
 	if not MobilityController.triggerManaStep(now, stunned) then
 		if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
 			AudioController.playUiSfx("Error")
@@ -99,11 +104,12 @@ local function onStateSync(snapshot: any): ()
 		local resetAll = snapshot.resetCooldowns == true
 		if resetAll then
 			manaStepReadyAt = 0
+			table.clear(statusExpiries)
 		end
 		CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, resetAll)
 	end
 	if typeof(snapshot.statuses) == "table" then
-		activeStatuses = snapshot.statuses
+		statusExpiries = CombatHudSync.resolveStatusExpiries(snapshot.statuses)
 	end
 end
 
@@ -115,6 +121,7 @@ local function onHeartbeat(dt: number): ()
 		if wasAlive then
 			CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
 		end
+		table.clear(statusExpiries)
 		wasAlive = false
 		return
 	end

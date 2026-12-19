@@ -1,5 +1,5 @@
 --!strict
--- Arcane Grimoire reactivo: 7 elementos, [LOCKED] + LockedTooltip, maestría, 5 hechizos y 3 ramas.
+-- Arcane Grimoire reactivo: 7 elementos, [LOCKED] + LockedTooltip, maestría, presets y 3 ramas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -7,6 +7,7 @@ local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local GrimoireBodyView = require(script.Parent.GrimoireBodyView)
+local LoadoutPresetBar = require(script.Parent.LoadoutPresetBar)
 local GrimoireModal = {}
 
 local panel: CanvasGroup?, subtitleLabel: TextLabel?, equipCaption: TextLabel? = nil, nil, nil
@@ -14,9 +15,8 @@ local centerRefs: GrimoireBodyView.CenterRefs? = nil
 local tabBars: { [string]: Frame }, tabCaptions: { [string]: TextLabel } = {}, {}
 local branchStrokes: { [string]: UIStroke } = {}
 local unlockedMap: { [string]: boolean }, masteryMap: { [string]: number } = { Fire = true }, { Fire = 1 }
-local selectedElement = "Fire"
-local onEquipCallback: ((string) -> ())? = nil
-local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
+local selectedElement, connections, buttonCleanups = "Fire", {}, {}
+local onEquipCallback: ((string) -> ())?, onLoadoutCallback: (({ string }) -> ())? = nil, nil
 local ELEMENTS = { "Fire", "Water", "Wind", "Lightning", "Ice", "Mist", "Storm" }
 local BRANCHES: { GrimoireBodyView.BranchDef } = {
 	{ Label = "OFFENSIVE", Id = "Offensive", Stat = "+8% DMG", Fill = 0.72, Accent = "HealthFill" },
@@ -39,7 +39,6 @@ local function formatLockedReason(elem: string): string
 	end
 	return "LOCKED · Unlock this element first"
 end
-
 local function refreshCenterDetails(isUnlocked: boolean): ()
 	if not centerRefs then
 		return
@@ -59,7 +58,6 @@ local function refreshCenterDetails(isUnlocked: boolean): ()
 		end
 	end
 end
-
 local function refreshElementView(): ()
 	local upper, isUnlocked = string.upper(selectedElement), unlockedMap[selectedElement] == true
 	if subtitleLabel then
@@ -76,36 +74,27 @@ local function refreshElementView(): ()
 	end
 	refreshCenterDetails(isUnlocked)
 end
-
 local function onPickElement(elem: string): ()
 	selectedElement = elem
 	refreshElementView()
 end
-
 local function selectBranch(branchId: string): ()
 	for id, stroke in branchStrokes do
-		if id == branchId then
-			stroke.Color, stroke.Thickness = UITheme.DivineGold, 2.2
-		else
-			stroke.Color, stroke.Thickness = UITheme.StrokeNeutral, 1.4
-		end
+		stroke.Color = (id == branchId) and UITheme.DivineGold or UITheme.StrokeNeutral
+		stroke.Thickness = (id == branchId) and 2.2 or 1.4
 	end
 	ModalKit.fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
 end
-
 local function onEquipClick(): ()
 	ModalKit.fireRemote("SelectElementRequest", { elementId = selectedElement })
 	if unlockedMap[selectedElement] ~= true and centerRefs then
-		centerRefs.LockedTooltip.Visible = true
-		centerRefs.LockedTooltip.Text = formatLockedReason(selectedElement)
+		centerRefs.LockedTooltip.Visible, centerRefs.LockedTooltip.Text = true, formatLockedReason(selectedElement)
 	end
 end
-
 local function onCloseClick(): ()
 	GrimoireModal.setVisible(false)
 	ModalKit.notifyClosed("GRIMOIRE")
 end
-
 local function buildChrome(surface: Frame): ()
 	local title = ModalKit.makeLabel(surface, "Title", 20)
 	title.Size, title.FontFace = UDim2.fromScale(0.52, 0.09), UITheme.FontDisplay
@@ -128,48 +117,45 @@ local function buildChrome(surface: Frame): ()
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.112), UDim2.fromScale(1, 0.004)
 	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, surface
 end
-
-local function onMasterySync(payload: any): ()
-	if typeof(payload) ~= "table" then
-		return
+local function syncLoadoutAndTier(payload: any): ()
+	if typeof(payload.loadout) == "table" then
+		LoadoutPresetBar.setLoadout(payload.loadout)
+		if onLoadoutCallback then
+			onLoadoutCallback(payload.loadout)
+		end
 	end
-	if typeof(payload.unlocked) == "table" then
-		unlockedMap = payload.unlocked
-	end
-	if typeof(payload.mastery) == "table" then
-		masteryMap = payload.mastery
-	end
-	if typeof(payload.equipped) == "string" and onEquipCallback then
-		onEquipCallback(payload.equipped)
+	if typeof(payload.activePreset) == "number" then
+		LoadoutPresetBar.setActivePreset(payload.activePreset)
 	end
 	if centerRefs and typeof(payload.circleTier) == "number" then
 		local aura = payload.auraUnlocked == true and " · AURA ACTIVE" or " · AURA LOCKED"
 		centerRefs.TierLabel.Text = "CIRCLE TIER " .. tostring(payload.circleTier) .. aura
 	end
+end
+local function onMasterySync(payload: any): ()
+	if typeof(payload) ~= "table" then
+		return
+	end
+	unlockedMap = typeof(payload.unlocked) == "table" and payload.unlocked or unlockedMap
+	masteryMap = typeof(payload.mastery) == "table" and payload.mastery or masteryMap
+	if typeof(payload.equipped) == "string" and onEquipCallback then
+		onEquipCallback(payload.equipped)
+	end
+	syncLoadoutAndTier(payload)
 	refreshElementView()
 	if typeof(payload.rejectedElement) == "string" and centerRefs then
 		centerRefs.LockedTooltip.Visible = true
 		centerRefs.LockedTooltip.Text = formatLockedReason(payload.rejectedElement)
 	end
 end
-
-function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): CanvasGroup
-	if panel then
-		GrimoireModal.destroy()
+local function getSelectedElement(): string
+	return selectedElement
+end
+local function finishMount(root: CanvasGroup, surface: Frame): ()
+	local branchPanel = surface:FindFirstChild("BranchPanel")
+	if branchPanel and branchPanel:IsA("Frame") then
+		LoadoutPresetBar.mount(branchPanel, LoadoutPresetBar.makeDefaultCallbacks(getSelectedElement, buttonCleanups))
 	end
-	onEquipCallback = onEquip
-	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
-	local bounds = { Vector2.new(640, 360), Vector2.new(940, 520) }
-	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.70, 0.58), bounds)
-	buildChrome(surface)
-	tabBars, tabCaptions = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
-	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
-	local actions: GrimoireBodyView.BranchActions = {
-		OnSelect = selectBranch,
-		OnEquip = onEquipClick,
-		Cleanups = buttonCleanups,
-	}
-	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, actions)
 	refreshElementView()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")
@@ -178,20 +164,36 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	end
 	root.Destroying:Once(GrimoireModal.destroy)
 	panel = root
+end
+function GrimoireModal.mount(
+	screenGui: ScreenGui,
+	onEquip: ((string) -> ())?,
+	onLoadout: (({ string }) -> ())?
+): CanvasGroup
+	if panel then
+		GrimoireModal.destroy()
+	end
+	onEquipCallback, onLoadoutCallback = onEquip, onLoadout
+	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
+	local bounds = { Vector2.new(640, 360), Vector2.new(940, 520) }
+	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.70, 0.58), bounds)
+	buildChrome(surface)
+	tabBars, tabCaptions = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
+	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
+	local actions = { OnSelect = selectBranch, OnEquip = onEquipClick, Cleanups = buttonCleanups }
+	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, actions)
+	finishMount(root, surface)
 	return root
 end
-
 function GrimoireModal.setVisible(isOpen: boolean): ()
-	if not panel then
-		return
-	end
-	panel.Visible = isOpen
-	if isOpen then
-		UIAnimator.openModal(panel)
+	if panel then
+		panel.Visible = isOpen
+		if isOpen then
+			UIAnimator.openModal(panel)
+		end
 	end
 end
-
-function GrimoireModal.destroy(): ()
+local function cleanupLists(): ()
 	for _, conn in connections do
 		conn:Disconnect()
 	end
@@ -203,14 +205,13 @@ function GrimoireModal.destroy(): ()
 	table.clear(tabBars)
 	table.clear(tabCaptions)
 	table.clear(branchStrokes)
-	subtitleLabel, equipCaption, centerRefs = nil, nil, nil
-	if panel then
-		local target = panel
-		panel = nil
-		if target.Parent then
-			target:Destroy()
-		end
-	end
 end
-
+function GrimoireModal.destroy(): ()
+	cleanupLists()
+	subtitleLabel, equipCaption, centerRefs = nil, nil, nil
+	if panel and panel.Parent then
+		panel:Destroy()
+	end
+	panel = nil
+end
 return table.freeze(GrimoireModal)

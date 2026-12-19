@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local LoadoutPresetService = require(script.Parent.LoadoutPresetService)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 
 local MasteryService = {}
@@ -88,6 +89,8 @@ local function syncState(player: Player, element: string, rejected: string?): ()
 		auraUnlocked = visual.auraUnlocked,
 		mastery = buildMasteryLevels(profile.Mastery),
 		unlocked = profile.UnlockedElements,
+		loadout = LoadoutPresetService.getActiveLoadout(player),
+		activePreset = LoadoutPresetService.getActivePresetIndex(player),
 		rejectedElement = rejected,
 	})
 end

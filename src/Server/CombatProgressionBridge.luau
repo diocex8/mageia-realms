@@ -5,6 +5,7 @@ local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local EconomyForgeMath = require(ReplicatedStorage.Shared.Logic.EconomyForgeMath)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local PlayerDataService = require(script.Parent.PlayerDataService)
+local LoadoutPresetService = require(script.Parent.LoadoutPresetService)
 local MasteryService = require(script.Parent.MasteryService)
 local QuestService = require(script.Parent.QuestService)
 local SurgeBoonService = require(script.Parent.SurgeBoonService)
@@ -54,12 +55,20 @@ local function extractElementId(payload: any): string?
 end
 
 local function handleSelectElement(player: Player, payload: any): ()
-	if isRateLimited(player.UserId) then
+	if isRateLimited(player.UserId) or not PlayerDataService.isLoaded(player) then
+		return
+	end
+	local profile = PlayerDataService.getProfile(player)
+	if not profile then
+		return
+	end
+	if typeof(payload) == "table" and typeof(payload.action) == "string" then
+		local ok, lockedElem = LoadoutPresetService.handleAction(player, payload)
+		MasteryService.syncFullSnapshot(player, equippedByUser[player.UserId] or "Fire", ok and nil or lockedElem)
 		return
 	end
 	local elementId = extractElementId(payload)
-	local profile = elementId and PlayerDataService.isLoaded(player) and PlayerDataService.getProfile(player) or nil
-	if not elementId or not profile then
+	if not elementId then
 		return
 	end
 	if profile.UnlockedElements[elementId] ~= true then
@@ -67,6 +76,7 @@ local function handleSelectElement(player: Player, payload: any): ()
 		return
 	end
 	equippedByUser[player.UserId] = elementId
+	LoadoutPresetService.setFullElement(player, elementId)
 	MasteryService.syncFullSnapshot(player, elementId, nil)
 	PlayerDataService.syncClient(player)
 end
@@ -192,6 +202,7 @@ function CombatProgressionBridge.init(): ()
 	connections[#connections + 1] = Players.PlayerRemoving:Connect(function(player)
 		local uid = player.UserId
 		equippedByUser[uid], damageStreak[uid], hitStreak[uid], requestCounts[uid] = nil, nil, nil, nil
+		LoadoutPresetService.clearPlayer(uid)
 	end)
 	script.Destroying:Once(cleanup)
 end

@@ -1,5 +1,5 @@
 --!strict
--- Utilidades cliente de estado vivo, resolución de slot y sincronización de barra/cooldowns en el HUD.
+-- Utilidades cliente de estado vivo, expiración local de estados, resolución de slot y cooldowns en HUD.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
@@ -14,7 +14,48 @@ function CombatHudSync.isLocalAlive(): boolean
 	return hum ~= nil and hum.Health > 0 and hum:GetState() ~= Enum.HumanoidStateType.Dead
 end
 
+function CombatHudSync.resolveStatusExpiries(rawStatuses: any): { [string]: number }
+	local expiries: { [string]: number } = {}
+	if typeof(rawStatuses) ~= "table" then
+		return expiries
+	end
+	local now = os.clock()
+	for kind, value in rawStatuses do
+		if typeof(kind) == "string" then
+			if typeof(value) == "number" and value == value and value > 0 then
+				expiries[kind] = now + math.clamp(value, 0.05, 30)
+			elseif value == true then
+				expiries[kind] = now + 2.0
+			end
+		end
+	end
+	return expiries
+end
+
+function CombatHudSync.hasActiveStatus(expiries: { [string]: number }, kind: string): boolean
+	local untilAt = expiries[kind]
+	return untilAt ~= nil and os.clock() < untilAt
+end
+
+function CombatHudSync.getMaxStatusRemaining(expiries: { [string]: number }): number
+	local now, maxRem = os.clock(), 0
+	for _, untilAt in expiries do
+		local rem = untilAt - now
+		if rem > maxRem then
+			maxRem = rem
+		end
+	end
+	return maxRem
+end
+
 function CombatHudSync.getSpellIdForSlot(hudHandle: any, slotIndex: number): string?
+	if
+		hudHandle
+		and typeof(hudHandle.SlotSpells) == "table"
+		and typeof(hudHandle.SlotSpells[slotIndex]) == "string"
+	then
+		return hudHandle.SlotSpells[slotIndex]
+	end
 	local element: string = (hudHandle and typeof(hudHandle.Element) == "string") and hudHandle.Element or "Fire"
 	for spellId, def in SpellDefinitions do
 		if def.Element == element and def.Slot == slotIndex then

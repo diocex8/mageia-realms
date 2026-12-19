@@ -1,5 +1,5 @@
 --!strict
--- Spawner periódico de drops físicos en el Dojo/Arena (tope 4 simultáneos, cada 12s).
+-- Spawner periódico de drops físicos en el Dojo/Arena (tope 4 simultáneos, cada 12s, BillboardGui limpio).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -8,21 +8,17 @@ local ArenaDropService = require(script.Parent.ArenaDropService)
 
 local ArenaDropSpawner = {}
 
-local SPAWN_INTERVAL = 12.0
-local INITIAL_DELAY = 2.0
-local MAX_ACTIVE_DROPS = 4
+local SPAWN_INTERVAL, INITIAL_DELAY, MAX_ACTIVE_DROPS = 12.0, 2.0, 4
 local ARENA_CENTER = Vector3.new(0, 2.2, -12)
 
-type DropSpec = { dropType: string, amount: number }
+type DropSpec = { dropType: string, amount: number, label: string }
 local ROTATION: { DropSpec } = {
-	{ dropType = "Essences", amount = 25 },
-	{ dropType = "BasicRune", amount = 5 },
-	{ dropType = "ManaCrystal", amount = 20 },
+	{ dropType = "Essences", amount = 25, label = "ESSENCES +25" },
+	{ dropType = "BasicRune", amount = 5, label = "BASIC RUNE +5" },
+	{ dropType = "ManaCrystal", amount = 20, label = "MANA ORB" },
 }
 
-local active = false
-local initialized = false
-local cursor = 0
+local active, initialized, cursor = false, false, 0
 
 local function getDropTint(dropType: string): Color3
 	if dropType == "Essences" then
@@ -33,18 +29,39 @@ local function getDropTint(dropType: string): Color3
 	return UITheme.HealthFill
 end
 
-local function styleDropPart(dropId: string, dropType: string): ()
+local function attachDropLabel(part: BasePart, text: string, color: Color3): ()
+	local board = Instance.new("BillboardGui")
+	board.Name = "DropLabel"
+	board.AlwaysOnTop = false
+	board.MaxDistance = 45
+	board.StudsOffset = Vector3.new(0, 1.9, 0)
+	board.Size = UDim2.fromScale(4.6, 1.0)
+	board.Adornee = part
+	board.Parent = part
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.FontFace = UITheme.FontDisplay
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextStrokeColor3 = UITheme.BackgroundDeep
+	label.TextStrokeTransparency = 0.2
+	label.Text = text
+	label.Parent = board
+end
+
+local function styleDropPart(dropId: string, spec: DropSpec): ()
 	local folder = Workspace:FindFirstChild("Drops")
 	if not folder then
 		return
 	end
 	for _, child in folder:GetChildren() do
 		if child:IsA("BasePart") and child:GetAttribute("DropId") == dropId then
-			child.Shape = Enum.PartType.Ball
-			child.Size = Vector3.new(1.5, 1.5, 1.5)
-			child.Color = getDropTint(dropType)
+			local tint = getDropTint(spec.dropType)
+			child.Shape, child.Size, child.Color = Enum.PartType.Ball, Vector3.new(1.5, 1.5, 1.5), tint
 			child:SetAttribute("MageiaDropId", dropId)
-			child:SetAttribute("MageiaDropType", dropType)
+			child:SetAttribute("MageiaDropType", spec.dropType)
+			attachDropLabel(child, spec.label, tint)
 			break
 		end
 	end
@@ -57,12 +74,11 @@ local function trySpawnDrop(): ()
 	end
 	cursor = (cursor % #ROTATION) + 1
 	local spec = ROTATION[cursor]
-	local angle = math.random() * math.pi * 2
-	local radius = 12 + math.random() * 14
+	local angle, radius = math.random() * math.pi * 2, 12 + math.random() * 14
 	local pos = ARENA_CENTER + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
 	local dropId = ArenaDropService.spawnDrop(spec.dropType, spec.amount, pos)
 	if dropId then
-		styleDropPart(dropId, spec.dropType)
+		styleDropPart(dropId, spec)
 	end
 end
 
@@ -75,17 +91,14 @@ local function spawnLoop(): ()
 end
 
 local function cleanup(): ()
-	active = false
-	initialized = false
-	cursor = 0
+	active, initialized, cursor = false, false, 0
 end
 
 function ArenaDropSpawner.init(): ()
 	if initialized then
 		return
 	end
-	initialized = true
-	active = true
+	initialized, active = true, true
 	task.spawn(spawnLoop)
 	script.Destroying:Once(cleanup)
 end

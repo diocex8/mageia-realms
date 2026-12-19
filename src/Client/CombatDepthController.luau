@@ -13,12 +13,13 @@ local AnimController = require(script.Parent.CharacterAnimationController)
 local CombatDepthController = {}
 local M1_DEBOUNCE, EVASIVE_COOLDOWN, SOFT_LOCK_RANGE, SOFT_LOCK_MAX_DEG = 0.28, 12.0, 70.0, 28.0
 local attackRemote: RemoteEvent?, evasiveRemote: RemoteEvent? = nil, nil
-local activeStatuses: { [string]: any }, connections: { RBXScriptConnection } = {}, {}
+local statusExpiries: { [string]: number }, connections: { RBXScriptConnection } = {}, {}
 local lastM1At, evasiveReadyAt, comboStep, initialized = 0, 0, 0, false
 local lockedModel: Model?, lockHighlight: Highlight? = nil, nil
 
 function CombatDepthController.isStunned(): boolean
-	return activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
+	return CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
+		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
 end
 local function getOriginAndAim(): (Vector3, Vector3)
 	local char = Players.LocalPlayer and Players.LocalPlayer.Character
@@ -139,7 +140,9 @@ local function onStateSync(snap: any): ()
 	if typeof(snap) ~= "table" then
 		return
 	end
-	activeStatuses = typeof(snap.statuses) == "table" and snap.statuses or activeStatuses
+	if typeof(snap.statuses) == "table" then
+		statusExpiries = CombatHudSync.resolveStatusExpiries(snap.statuses)
+	end
 	if typeof(snap.evasiveReadyAt) == "number" and snap.evasiveReadyAt == snap.evasiveReadyAt then
 		local serverNow = typeof(snap.serverNow) == "number" and snap.serverNow or os.clock()
 		evasiveReadyAt = os.clock() + math.max(0, snap.evasiveReadyAt - serverNow)
@@ -200,7 +203,7 @@ function CombatDepthController.init(): ()
 	if Players.LocalPlayer then
 		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(function()
 			evasiveReadyAt, lastM1At, comboStep = 0, 0, 0
-			table.clear(activeStatuses)
+			table.clear(statusExpiries)
 			clearSoftLock()
 		end)
 	end

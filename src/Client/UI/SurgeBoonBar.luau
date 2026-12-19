@@ -141,12 +141,19 @@ function SurgeBoonBar.mount(screenGui: ScreenGui): Frame
 		SurgeBoonBar.destroy()
 	end
 	local bar = Instance.new("Frame")
-	bar.Name, bar.AnchorPoint = "SurgeBoonBar", Vector2.new(0.5, 1)
-	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.815), UDim2.fromScale(0.42, 0.085)
+	bar.Name, bar.AnchorPoint = "SurgeBoonBar", Vector2.new(0.5, 0)
+	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.04), UDim2.fromScale(0.36, 0.11)
 	bar.BackgroundTransparency, bar.Visible, bar.ZIndex, bar.Parent = 1, false, 18, screenGui
-	ModalKit.constrain(bar, Vector2.new(420, 56), Vector2.new(620, 74))
+	ModalKit.constrain(bar, Vector2.new(360, 72), Vector2.new(500, 88))
+	local header = ModalKit.makeLabel(bar, "SurgeHeader", 12)
+	header.Position, header.Size = UDim2.fromScale(0, 0), UDim2.fromScale(1, 0.25)
+	header.FontFace, header.TextColor3 = UITheme.FontDisplay, UITheme.DivineGold
+	header.TextXAlignment, header.Text = Enum.TextXAlignment.Center, "ARCANE SURGE · PICK 1 [Z / X / C]"
+	local cardsRow = Instance.new("Frame")
+	cardsRow.Name, cardsRow.BackgroundTransparency = "CardsRow", 1
+	cardsRow.Position, cardsRow.Size, cardsRow.Parent = UDim2.fromScale(0, 0.28), UDim2.fromScale(1, 0.72), bar
 	for index = 1, 3 do
-		buildCard(bar, index)
+		buildCard(cardsRow, index)
 	end
 	bindRemotes()
 	bar.Destroying:Once(SurgeBoonBar.destroy)

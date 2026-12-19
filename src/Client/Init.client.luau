@@ -1,5 +1,5 @@
 --!strict
--- Bootstrap cliente: monta HUD, gestor único de modales, VFX, Audio, Input y DojoDebugOverlay.
+-- Bootstrap cliente: monta HUD, modales, Quests, Surge Boons, StatusTint, Drops, VFX, Audio e Input.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
@@ -23,8 +23,12 @@ local EconomyDockView = require(player.PlayerScripts.Client.UI.EconomyDockView)
 local RuneForgeModal = require(player.PlayerScripts.Client.UI.RuneForgeModal)
 local GrimoireModal = require(player.PlayerScripts.Client.UI.GrimoireModal)
 local FusionAltarModal = require(player.PlayerScripts.Client.UI.FusionAltarModal)
+local QuestPopoverView = require(player.PlayerScripts.Client.UI.QuestPopoverView)
+local SurgeBoonBar = require(player.PlayerScripts.Client.UI.SurgeBoonBar)
 local VFXController = require(player.PlayerScripts.Client.VFXController)
 local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
+local StatusVisualController = require(player.PlayerScripts.Client.StatusVisualController)
+local ArenaDropController = require(player.PlayerScripts.Client.ArenaDropController)
 local CharacterAnimationController = require(player.PlayerScripts.Client.CharacterAnimationController)
 local CombatDepthController = require(player.PlayerScripts.Client.CombatDepthController)
 local MobilityController = require(player.PlayerScripts.Client.MobilityController)
@@ -47,10 +51,13 @@ GrimoireModal.mount(screenGui, function(elementId: string)
 	HUDView.setElement(hud, elementId)
 end)
 FusionAltarModal.mount(screenGui)
+QuestPopoverView.mount(screenGui)
+SurgeBoonBar.mount(screenGui)
 
 ModalKit.registerModal("GRIMOIRE", GrimoireModal.setVisible)
 ModalKit.registerModal("ALTAR", FusionAltarModal.setVisible)
 ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
+ModalKit.registerModal("QUESTS", QuestPopoverView.setVisible)
 
 EconomyDockView.mount(screenGui, {
 	OnGrimoire = function()
@@ -62,10 +69,15 @@ EconomyDockView.mount(screenGui, {
 	OnShop = function()
 		ModalKit.toggleModal("SHOP")
 	end,
+	OnQuests = function()
+		ModalKit.toggleModal("QUESTS")
+	end,
 })
 
 VFXController.init()
 ImpactJuiceController.init()
+StatusVisualController.init()
+ArenaDropController.init(screenGui)
 CharacterAnimationController.init()
 CombatDepthController.init()
 MobilityController.init(CombatDepthController.isStunned)

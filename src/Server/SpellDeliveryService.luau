@@ -2,7 +2,6 @@
 -- Física server-authoritative de Delivery (Projectile stepped, Dash anti-clipping, AoE/Shield/Ultimate).
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local CombatImpactResolver = require(script.Parent.CombatImpactResolver)
-local TrainingDummyService = require(script.Parent.TrainingDummyService)
 local SpellDeliveryService = {}
 local DEFAULT_PROJ_SPEED, MAX_PROJ_LIFE = 110, 1.5
 local MAX_DASH_DISTANCE, WALL_PADDING, MAX_ULT_ANCHOR, DEFAULT_WALK_SPEED = 28, 2.5, 0.45, 16
@@ -14,7 +13,7 @@ export type DeliveryRequest = {
 	aim: Vector3,
 	castId: string,
 	getGuard: (Player) -> CombatImpactResolver.GuardWindow,
-	emitVfx: (string, Vector3) -> (),
+	emitVfx: (string, Vector3, any?) -> (),
 }
 type ActiveProjectile = {
 	req: DeliveryRequest,
@@ -30,21 +29,14 @@ local projectiles: { ActiveProjectile }, anchors: { [number]: AnchorState } = {}
 local heartbeatConn: RBXScriptConnection?, removeConn: RBXScriptConnection? = nil, nil
 local cleanupBound = false
 
-local function getStunDuration(def: any): number
-	local effect = def and def.StatusEffect
-	if effect and (effect.Kind == "Stun" or effect.Kind == "Freeze") then
-		return effect.Duration or 0
-	end
-	return 0
-end
-
 local function applyHitTarget(target: any, req: DeliveryRequest): ()
 	if target.player then
-		CombatImpactResolver.applyImpact(target.player, req.def, req.aim, req.getGuard(target.player))
-		req.emitVfx("Impact", target.position)
+		local outcome =
+			CombatImpactResolver.applyImpact(target.player, req.def, req.aim, req.getGuard(target.player), req.player)
+		req.emitVfx("Impact", target.position, outcome)
 	elseif target.dummyId then
-		TrainingDummyService.recordHit(target.dummyId, req.def.Damage, getStunDuration(req.def))
-		req.emitVfx("Impact", target.position)
+		local outcome = CombatImpactResolver.applyDummyImpact(req.player, target.dummyId, req.def)
+		req.emitVfx("Impact", target.position, outcome)
 	end
 end
 
@@ -77,7 +69,7 @@ local function stepProjectile(proj: ActiveProjectile, dt: number, now: number): 
 	end
 	local wallHit = workspace:Raycast(proj.pos, proj.dir * stepDist, makeWorldRayParams(proj.req.player.Character))
 	if wallHit and isWorldObstacle(wallHit) then
-		proj.req.emitVfx("Impact", wallHit.Position)
+		proj.req.emitVfx("Impact", wallHit.Position, nil)
 		return false
 	end
 	proj.pos, proj.traveled = nextPos, proj.traveled + stepDist
@@ -144,7 +136,7 @@ local function spawnProjectile(req: DeliveryRequest, hitbox: any): ()
 	if typeof(rawSpeed) == "number" and rawSpeed > 0 then
 		speed = math.clamp(rawSpeed, 60, 180)
 	end
-	req.emitVfx("Travel", req.origin)
+	req.emitVfx("Travel", req.origin, nil)
 	projectiles[#projectiles + 1] = {
 		req = req,
 		hitbox = hitbox,
@@ -168,7 +160,7 @@ local function executeDash(req: DeliveryRequest, hitbox: any): ()
 	local rayHit = workspace:Raycast(root.Position, dir * desired, makeWorldRayParams(character))
 	local distance = (rayHit and isWorldObstacle(rayHit)) and math.max(0, rayHit.Distance - WALL_PADDING) or desired
 	local endPos = root.Position + dir * distance
-	req.emitVfx("Travel", root.Position)
+	req.emitVfx("Travel", root.Position, nil)
 	for _, target in hitbox.querySegment(req.player, root.Position, endPos, req.def.HitboxRadius or 3) do
 		applyHitTarget(target, req)
 	end
@@ -204,6 +196,7 @@ function SpellDeliveryService.execute(req: DeliveryRequest, hitbox: any): ()
 		executeDash(req, hitbox)
 	else
 		if delivery == "Ultimate" then
+			req.emitVfx("Windup", req.origin, nil)
 			applyUltimateAnchor(req.player, req.def.Windup or MAX_ULT_ANCHOR)
 		end
 		local query = { origin = req.origin, aimDirection = req.aim, range = req.def.Range }

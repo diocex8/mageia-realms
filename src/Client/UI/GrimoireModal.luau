@@ -1,5 +1,5 @@
 --!strict
--- Arcane Grimoire (Reference-First): 7 elementos, círculo de maestría, 5 hechizos y 3 ramas.
+-- Arcane Grimoire reactivo: 7 elementos, [LOCKED] + LockedTooltip, maestría, 5 hechizos y 3 ramas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -7,17 +7,16 @@ local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local GrimoireBodyView = require(script.Parent.GrimoireBodyView)
-
 local GrimoireModal = {}
 
-local panel: CanvasGroup? = nil
-local subtitleLabel: TextLabel?, equipCaption: TextLabel? = nil, nil
+local panel: CanvasGroup?, subtitleLabel: TextLabel?, equipCaption: TextLabel? = nil, nil, nil
 local centerRefs: GrimoireBodyView.CenterRefs? = nil
-local tabBars: { [string]: Frame }, branchStrokes: { [string]: UIStroke } = {}, {}
+local tabBars: { [string]: Frame }, tabCaptions: { [string]: TextLabel } = {}, {}
+local branchStrokes: { [string]: UIStroke } = {}
+local unlockedMap: { [string]: boolean }, masteryMap: { [string]: number } = { Fire = true }, { Fire = 1 }
 local selectedElement = "Fire"
 local onEquipCallback: ((string) -> ())? = nil
 local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
-
 local ELEMENTS = { "Fire", "Water", "Wind", "Lightning", "Ice", "Mist", "Storm" }
 local BRANCHES: { GrimoireBodyView.BranchDef } = {
 	{ Label = "OFFENSIVE", Id = "Offensive", Stat = "+8% DMG", Fill = 0.72, Accent = "HealthFill" },
@@ -25,27 +24,57 @@ local BRANCHES: { GrimoireBodyView.BranchDef } = {
 	{ Label = "KINETIC", Id = "Kinetic", Stat = "+8% SPD", Fill = 0.64, Accent = "DivineGold" },
 }
 
-local function refreshElementView(): ()
-	local upper = string.upper(selectedElement)
-	if subtitleLabel then
-		subtitleLabel.Text = upper .. " MASTERY  ·  7 ELEMENTS"
+local function formatLockedReason(elem: string): string
+	local recipe = MasteryFusionMath.FUSION_RECIPES[elem]
+	if recipe then
+		local reqLv = MasteryFusionMath.FUSION_MASTERY_REQUIREMENT
+		return string.format(
+			"LOCKED · %s+%s Lv.%d · %d Int · %d E",
+			recipe.parents[1],
+			recipe.parents[2],
+			reqLv,
+			recipe.runeCost,
+			recipe.essenceCost
+		)
 	end
-	if equipCaption then
-		equipCaption.Text = "EQUIP " .. upper
-	end
-	for elem, bar in tabBars do
-		bar.Visible = elem == selectedElement
-	end
+	return "LOCKED · Unlock this element first"
+end
+
+local function refreshCenterDetails(isUnlocked: boolean): ()
 	if not centerRefs then
 		return
 	end
+	local maxLv = MasteryFusionMath.MAX_MASTERY_LEVEL
+	local lv = math.clamp(math.floor(masteryMap[selectedElement] or 1), 1, maxLv)
+	centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(maxLv)
+	UIAnimator.tweenBarFill(centerRefs.XpFill, lv / maxLv, 0.2, UITheme.DivineGold)
+	centerRefs.LockedTooltip.Visible = not isUnlocked
+	if not isUnlocked then
+		centerRefs.LockedTooltip.Text = formatLockedReason(selectedElement)
+	end
 	for slot = 1, 5 do
-		local row = centerRefs.KitRows[slot]
-		local def = SpellDefinitions[selectedElement .. "_" .. tostring(slot)]
+		local row, def = centerRefs.KitRows[slot], SpellDefinitions[selectedElement .. "_" .. tostring(slot)]
 		if row and def then
 			row.Text = string.format("%d. %s  (%d DMG · %.1fs)", slot, def.Name, def.Damage, def.Cooldown)
 		end
 	end
+end
+
+local function refreshElementView(): ()
+	local upper, isUnlocked = string.upper(selectedElement), unlockedMap[selectedElement] == true
+	if subtitleLabel then
+		subtitleLabel.Text = upper .. " MASTERY  ·  7 ELEMENTS"
+	end
+	if equipCaption then
+		equipCaption.Text = isUnlocked and ("EQUIP " .. upper) or (upper .. " [LOCKED]")
+	end
+	for elem, bar in tabBars do
+		bar.Visible = elem == selectedElement
+	end
+	for elem, caption in tabCaptions do
+		caption.Text = unlockedMap[elem] == true and string.upper(elem) or (string.upper(elem) .. " [LOCKED]")
+	end
+	refreshCenterDetails(isUnlocked)
 end
 
 local function onPickElement(elem: string): ()
@@ -66,8 +95,9 @@ end
 
 local function onEquipClick(): ()
 	ModalKit.fireRemote("SelectElementRequest", { elementId = selectedElement })
-	if onEquipCallback then
-		onEquipCallback(selectedElement)
+	if unlockedMap[selectedElement] ~= true and centerRefs then
+		centerRefs.LockedTooltip.Visible = true
+		centerRefs.LockedTooltip.Text = formatLockedReason(selectedElement)
 	end
 end
 
@@ -84,7 +114,7 @@ local function buildChrome(surface: Frame): ()
 	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
 	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
 	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Right
-	local closeSpec: ModalKit.ButtonSpec = {
+	ModalKit.addButton(surface, {
 		text = "X",
 		x = 0.92,
 		y = 0,
@@ -92,8 +122,7 @@ local function buildChrome(surface: Frame): ()
 		height = 0.09,
 		accent = UITheme.DivineGold,
 		onClick = onCloseClick,
-	}
-	ModalKit.addButton(surface, closeSpec, buttonCleanups)
+	}, buttonCleanups)
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.112), UDim2.fromScale(1, 0.004)
@@ -101,21 +130,26 @@ local function buildChrome(surface: Frame): ()
 end
 
 local function onMasterySync(payload: any): ()
-	if typeof(payload) ~= "table" or not centerRefs then
+	if typeof(payload) ~= "table" then
 		return
 	end
-	if typeof(payload.level) == "number" then
-		local maxLv = MasteryFusionMath.MAX_MASTERY_LEVEL
-		local lv = math.clamp(math.floor(payload.level), 1, maxLv)
-		centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(maxLv)
-		UIAnimator.tweenBarFill(centerRefs.XpFill, lv / maxLv, 0.2, UITheme.DivineGold)
+	if typeof(payload.unlocked) == "table" then
+		unlockedMap = payload.unlocked
 	end
-	if typeof(payload.circleTier) == "number" then
-		local aura = " · AURA LOCKED"
-		if payload.auraUnlocked == true then
-			aura = " · AURA ACTIVE"
-		end
+	if typeof(payload.mastery) == "table" then
+		masteryMap = payload.mastery
+	end
+	if typeof(payload.equipped) == "string" and onEquipCallback then
+		onEquipCallback(payload.equipped)
+	end
+	if centerRefs and typeof(payload.circleTier) == "number" then
+		local aura = payload.auraUnlocked == true and " · AURA ACTIVE" or " · AURA LOCKED"
 		centerRefs.TierLabel.Text = "CIRCLE TIER " .. tostring(payload.circleTier) .. aura
+	end
+	refreshElementView()
+	if typeof(payload.rejectedElement) == "string" and centerRefs then
+		centerRefs.LockedTooltip.Visible = true
+		centerRefs.LockedTooltip.Text = formatLockedReason(payload.rejectedElement)
 	end
 end
 
@@ -128,14 +162,14 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?): 
 	local bounds = { Vector2.new(640, 360), Vector2.new(940, 520) }
 	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.70, 0.58), bounds)
 	buildChrome(surface)
-	tabBars = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
+	tabBars, tabCaptions = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
 	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
-	local branchActions: GrimoireBodyView.BranchActions = {
+	local actions: GrimoireBodyView.BranchActions = {
 		OnSelect = selectBranch,
 		OnEquip = onEquipClick,
 		Cleanups = buttonCleanups,
 	}
-	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, branchActions)
+	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, actions)
 	refreshElementView()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")
@@ -151,11 +185,9 @@ function GrimoireModal.setVisible(isOpen: boolean): ()
 	if not panel then
 		return
 	end
+	panel.Visible = isOpen
 	if isOpen then
-		panel.Visible = true
 		UIAnimator.openModal(panel)
-	else
-		panel.Visible = false
 	end
 end
 
@@ -169,6 +201,7 @@ function GrimoireModal.destroy(): ()
 	table.clear(connections)
 	table.clear(buttonCleanups)
 	table.clear(tabBars)
+	table.clear(tabCaptions)
 	table.clear(branchStrokes)
 	subtitleLabel, equipCaption, centerRefs = nil, nil, nil
 	if panel then

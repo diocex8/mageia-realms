@@ -1,5 +1,5 @@
 --!strict
--- Dock Top-Right Magitec seguro bajo TopBar (ZIndex 20, 100% inglés): CurrencyStrip + ActionRail.
+-- Dock Top-Right Magitec seguro bajo TopBar (ZIndex 20, 100% inglés): CurrencyStrip + ActionRail (4 botones).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
@@ -18,7 +18,12 @@ local RUNE_META = {
 	{ Tier = "Arcane", Tag = "A", ColorKey = "DivineGold", X = 0.830, W = 0.12 },
 }
 
-export type DockActions = { OnGrimoire: (() -> ())?, OnAltar: (() -> ())?, OnShop: (() -> ())? }
+export type DockActions = {
+	OnGrimoire: (() -> ())?,
+	OnAltar: (() -> ())?,
+	OnShop: (() -> ())?,
+	OnQuests: (() -> ())?,
+}
 
 local function getRuneColor(colorKey: string): Color3
 	if colorKey == "ManaGlow" then
@@ -74,7 +79,7 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 	end
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = labelText .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.34, 0), UDim2.fromScale(0.32, 1)
+	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.255, 0), UDim2.fromScale(0.235, 1)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel = UITheme.SheenLight, 0.04, 0
 	btn.Parent = rail
 	ModalKit.styleSurface(btn, border)
@@ -84,7 +89,7 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 	end
 	ModalKit.addDiamond(btn, glyph, UDim2.fromScale(0.14, 0.5), 0.22)
 	local caption = ModalKit.makeLabel(btn, "Label", 11)
-	caption.Position, caption.Size = UDim2.fromScale(0.26, 0.16), UDim2.fromScale(0.68, 0.68)
+	caption.Position, caption.Size = UDim2.fromScale(0.24, 0.16), UDim2.fromScale(0.70, 0.68)
 	caption.FontFace, caption.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
 	caption.Text = labelText
 	if isAccent then
@@ -128,10 +133,9 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
 	root.AnchorPoint = Vector2.new(1, 0)
-	-- Error #24: despejar TopBar y controles de voz/cámara de Roblox (Y >= 0.085).
-	root.Position, root.Size = UDim2.fromScale(0.988, 0.085), UDim2.fromScale(0.24, 0.084)
+	root.Position, root.Size = UDim2.fromScale(0.988, 0.085), UDim2.fromScale(0.26, 0.084)
 	root.Parent = screenGui
-	ModalKit.constrain(root, Vector2.new(350, 74), Vector2.new(460, 92))
+	ModalKit.constrain(root, Vector2.new(380, 74), Vector2.new(490, 92))
 	buildCurrencyStrip(root)
 	local rail = Instance.new("Frame")
 	rail.Name, rail.BackgroundTransparency, rail.ZIndex = "ActionRail", 1, 20
@@ -139,6 +143,7 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	makeRailButton(rail, "GRIMOIRE", 1, actions and actions.OnGrimoire)
 	makeRailButton(rail, "ALTAR", 2, actions and actions.OnAltar)
 	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
+	makeRailButton(rail, "QUESTS", 4, actions and actions.OnQuests)
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("EconomyStateSync")
 	if syncObj and syncObj:IsA("RemoteEvent") then

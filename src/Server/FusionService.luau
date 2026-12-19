@@ -51,13 +51,23 @@ local function clearPlayer(player: Player): ()
 end
 
 local function buildUnlockContext(profile: any, recipeId: string, userId: number)
+	local masteryLevels: { [string]: number } = {}
+	for elem, xp in profile.Mastery do
+		masteryLevels[elem] = MasteryFusionMath.computeMasteryLevel(xp)
+	end
 	return {
-		mastery = profile.Mastery,
+		mastery = masteryLevels,
 		intermediateRunes = profile.Runes.Intermediate,
 		essences = profile.Essences,
 		dominantBranch = MasteryService.getDominantBranch(userId),
 		recipeId = recipeId,
 	}
+end
+
+local function emitFailure(player: Player, recipeId: string, reason: string): ()
+	if syncRemote then
+		syncRemote:FireClient(player, { recipeId = recipeId, unlocked = false, reason = reason })
+	end
 end
 
 local function syncState(player: Player, recipeId: string, runeCost: number, essenceCost: number): ()
@@ -84,17 +94,22 @@ local function handleFusionRequest(player: Player, payload: any): ()
 	local context = buildUnlockContext(profile, payload.recipeId, player.UserId)
 	local allowed, runeCost, essenceCost = MasteryFusionMath.canUnlockFusion(payload.recipeId, context)
 	if not allowed or not isSafeCost(runeCost) or not isSafeCost(essenceCost) then
+		emitFailure(player, payload.recipeId, "Requires Lv.25+ parents, Int. Runes and Essences")
 		return
 	end
 	if not PlayerDataService.addRunes(player, "Intermediate", -runeCost) then
+		emitFailure(player, payload.recipeId, "Not enough Intermediate Runes")
 		return
 	end
 	if not PlayerDataService.addEssences(player, -essenceCost) then
 		PlayerDataService.addRunes(player, "Intermediate", runeCost)
+		emitFailure(player, payload.recipeId, "Not enough Essences")
 		return
 	end
 	profile.UnlockedElements[payload.recipeId] = true
 	syncState(player, payload.recipeId, runeCost, essenceCost)
+	PlayerDataService.syncClient(player)
+	MasteryService.syncFullSnapshot(player, payload.recipeId, nil)
 end
 
 function FusionService.init(): ()

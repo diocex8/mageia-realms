@@ -72,8 +72,12 @@ local function isAlive(player: Player): boolean
 	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
 end
 
-local function isInvulnerable(target: Player): boolean
+function CombatDepthService.isInvulnerable(target: Player): boolean
 	return os.clock() <= getState(target).invulnerableUntil
+end
+
+local function isInvulnerable(target: Player): boolean
+	return CombatDepthService.isInvulnerable(target)
 end
 
 local function handleBasicAttack(player: Player, payload: any): ()

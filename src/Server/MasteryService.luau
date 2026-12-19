@@ -60,7 +60,15 @@ local function clearPlayer(player: Player): ()
 	lastRequest[userId], dominantBranch[userId] = nil, nil
 end
 
-local function syncState(player: Player, element: string): ()
+local function buildMasteryLevels(masteryXp: { [string]: number }): { [string]: number }
+	local levels: { [string]: number } = {}
+	for elem, xp in masteryXp do
+		levels[elem] = MasteryFusionMath.computeMasteryLevel(xp)
+	end
+	return levels
+end
+
+local function syncState(player: Player, element: string, rejected: string?): ()
 	if not syncRemote then
 		return
 	end
@@ -68,16 +76,24 @@ local function syncState(player: Player, element: string): ()
 	if not profile then
 		return
 	end
-	local xp = profile.Mastery[element]
+	local xp = profile.Mastery[element] or 1
 	local level = MasteryFusionMath.computeMasteryLevel(xp)
 	local visual = MasteryFusionMath.computeCircleVisualTier(level)
 	syncRemote:FireClient(player, {
 		element = element,
+		equipped = element,
 		level = level,
 		branch = MasteryService.getDominantBranch(player.UserId),
 		circleTier = visual.tier,
 		auraUnlocked = visual.auraUnlocked,
+		mastery = buildMasteryLevels(profile.Mastery),
+		unlocked = profile.UnlockedElements,
+		rejectedElement = rejected,
 	})
+end
+
+function MasteryService.syncFullSnapshot(player: Player, element: string, rejected: string?): ()
+	syncState(player, element, rejected)
 end
 
 local function handleUpgradeRequest(player: Player, payload: any): ()
@@ -95,7 +111,7 @@ local function handleUpgradeRequest(player: Player, payload: any): ()
 	if typeof(payload.element) == "string" then
 		element = payload.element
 	end
-	syncState(player, element)
+	syncState(player, element, nil)
 end
 
 function MasteryService.getDominantBranch(userId: number): string
@@ -115,7 +131,7 @@ function MasteryService.awardMasteryXp(player: Player, element: string, amount: 
 		current = 1
 	end
 	profile.Mastery[element] = math.clamp(current + amount, 1, 100000)
-	syncState(player, element)
+	syncState(player, element, nil)
 end
 
 function MasteryService.getVisualTier(player: Player, element: string)

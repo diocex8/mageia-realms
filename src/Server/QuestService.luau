@@ -7,11 +7,7 @@ local EconomyForgeMath = require(ReplicatedStorage.Shared.Logic.EconomyForgeMath
 local PlayerDataService = require(script.Parent.PlayerDataService)
 
 local QuestService = {}
-
-local RATE_LIMIT = 6
-local WINDOW_SECONDS = 1
-local MAX_ACTIONS_PER_MINUTE = 60
-local SECONDS_PER_DAY = 86400
+local RATE_LIMIT, WINDOW_SECONDS, MAX_ACTIONS_PER_MINUTE, SECONDS_PER_DAY = 6, 1, 60, 86400
 
 type QuestDef = {
 	Id: string,
@@ -57,8 +53,7 @@ local questSyncRemote: RemoteEvent? = nil
 local initialized = false
 
 local function isRateLimited(userId: number): boolean
-	local now = os.clock()
-	local entry = requestCounts[userId]
+	local now, entry = os.clock(), requestCounts[userId]
 	if not entry or now >= entry.resetAt then
 		requestCounts[userId] = { count = 1, resetAt = now + WINDOW_SECONDS }
 		return false
@@ -68,8 +63,7 @@ local function isRateLimited(userId: number): boolean
 end
 
 local function consumeActionScale(userId: number): number
-	local now = os.clock()
-	local entry = minuteActions[userId]
+	local now, entry = os.clock(), minuteActions[userId]
 	if not entry or now >= entry.resetAt then
 		entry = { count = 0, resetAt = now + 60 }
 		minuteActions[userId] = entry
@@ -90,6 +84,10 @@ local function syncQuestState(player: Player): ()
 		LoginStreak = profile.LoginStreak,
 		Claimed = claimedFlags[player.UserId] or {},
 	})
+end
+
+function QuestService.syncPlayer(player: Player): ()
+	syncQuestState(player)
 end
 
 local function claimLoginStreak(player: Player): ()
@@ -115,8 +113,7 @@ local function claimLoginStreak(player: Player): ()
 end
 
 local function claimQuest(player: Player, questId: string): ()
-	local quest = QUEST_CATALOG[questId]
-	local profile = PlayerDataService.getProfile(player)
+	local quest, profile = QUEST_CATALOG[questId], PlayerDataService.getProfile(player)
 	if not quest or not profile then
 		return
 	end
@@ -129,8 +126,7 @@ local function claimQuest(player: Player, questId: string): ()
 		return
 	end
 	local bucket = (profile.Quests :: any)[quest.Category]
-	local progress = bucket[questId] or 0
-	if progress < quest.Target then
+	if (bucket[questId] or 0) < quest.Target then
 		return
 	end
 	claimed[questId] = true
@@ -141,10 +137,7 @@ local function claimQuest(player: Player, questId: string): ()
 end
 
 local function handleClaimRequest(player: Player, claimId: any): ()
-	if isRateLimited(player.UserId) then
-		return
-	end
-	if typeof(claimId) ~= "string" or not PlayerDataService.isLoaded(player) then
+	if isRateLimited(player.UserId) or typeof(claimId) ~= "string" or not PlayerDataService.isLoaded(player) then
 		return
 	end
 	local magnitude = #claimId
@@ -163,16 +156,14 @@ function QuestService.recordAction(player: Player, actionType: string, amount: n
 	if not profile or typeof(actionType) ~= "string" or typeof(amount) ~= "number" or amount ~= amount then
 		return
 	end
-	local scale = consumeActionScale(player.UserId)
-	local scaledDelta = amount * scale
+	local scaledDelta = amount * consumeActionScale(player.UserId)
 	if scaledDelta <= 0 then
 		return
 	end
 	for questId, quest in QUEST_CATALOG do
 		if quest.ActionType == actionType then
 			local bucket = (profile.Quests :: any)[quest.Category]
-			local current = bucket[questId] or 0
-			local updated = EconomyForgeMath.computeQuestProgress(current, scaledDelta, quest.Target)
+			local updated = EconomyForgeMath.computeQuestProgress(bucket[questId] or 0, scaledDelta, quest.Target)
 			bucket[questId] = updated
 		end
 	end
@@ -196,23 +187,19 @@ function QuestService.init(): ()
 	end
 	initialized = true
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local syncObj = remotes:WaitForChild("QuestStateSync")
-	local claimObj = remotes:WaitForChild("QuestClaimRequest")
+	local syncObj, claimObj = remotes:WaitForChild("QuestStateSync"), remotes:WaitForChild("QuestClaimRequest")
 	if syncObj:IsA("RemoteEvent") then
 		questSyncRemote = syncObj
 	end
 	if claimObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = claimObj.OnServerEvent:Connect(function(player, claimId)
-			if typeof(claimId) ~= "string" then
-				return
+			if typeof(claimId) == "string" then
+				handleClaimRequest(player, claimId)
 			end
-			handleClaimRequest(player, claimId)
 		end)
 	end
 	connections[#connections + 1] = Players.PlayerRemoving:Connect(function(player)
-		requestCounts[player.UserId] = nil
-		minuteActions[player.UserId] = nil
-		claimedFlags[player.UserId] = nil
+		requestCounts[player.UserId], minuteActions[player.UserId], claimedFlags[player.UserId] = nil, nil, nil
 	end)
 	script.Destroying:Once(cleanup)
 end

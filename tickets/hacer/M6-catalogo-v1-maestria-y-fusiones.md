@@ -24,10 +24,10 @@ reabierto_en: "2026-12-19 (faltan SelectElementRequest real, XP/Ramas en combate
 - [x] **6 Mesh VFX de Fusión en Blender (`035`):** `ice_shard_cluster.fbx`, `ice_frost_ring.fbx`, `mist_veil_ribbon.fbx`, `storm_cyclone_funnel.fbx`, `storm_thunder_ring.fbx`, `storm_bolt_trident.fbx` + `preview_vfx_fusions_v1.png`.
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
-- [ ] **Autoridad real de `SelectElementRequest`:** servicio servidor que valida `profile.UnlockedElements`, guarda elemento equipado, bloquea `Ice`/`Mist`/`Storm` hasta desbloquearlos y muestra candado real en el Grimorio.
+- [x] **Autoridad real de `SelectElementRequest`:** `CombatProgressionBridge.luau` valida `profile.UnlockedElements`, persiste elemento equipado, bloquea `Ice`/`Mist`/`Storm` hasta desbloquearlos y muestra `[LOCKED]` + `LockedTooltip` en `GrimoireModal` *(verificado en Play Solo `041`)*.
 - [ ] **Hotbar Mix-and-Match + 3 Build Presets + Keybinds IAS (`ADR-005`):** mezclar hechizos de distintos elementos desbloqueados en los 5 slots, guardar/cargar 3 presets y remapear teclas (bloqueando `W/A/S/D/Space/Shift/Esc`).
-- [ ] **XP de Maestría real en combate:** invocar `MasteryService.awardMasteryXp()` en impactos/casteos válidos para subir `Lv. 1 → 50` jugando.
-- [ ] **`FusionAltarModal` conectado al perfil real:** barras de progreso leyendo `profile.Mastery` real, feedback visual/sonoro si faltan recursos/nivel y refresco inmediato al desbloquear.
+- [x] **XP de Maestría real en combate:** `CombatProgressionBridge` invoca `MasteryService.awardMasteryXp()` en impactos/casteos válidos y aplica bonos de rama + `Relic Trait` (`±10%` techo) en `CombatService` *(verificado `MasteryStateSync` en Play Solo `041`)*.
+- [x] **`FusionAltarModal` conectado al perfil real:** barras de progreso leyendo `MasteryStateSync` real, feedback de error/éxito y refresco inmediato al desbloquear *(verificado en `041`)*.
 - [ ] **Animación de Libro Vivo del Grimorio (`IDEA-132`):** al abrir el Grimorio o desbloquear un elemento, animar un libro arcano abriéndose con efecto distinto por cada uno de los 7 elementos + gancho preparado para futuras **Estrellas / Sellos Constelación** (por forma y color, inspiración *Black Clover*, 100% propio).
 - [ ] **Evolución Visual de Nivel (`Lv. 1 → 50` — `IDEA-133`):** 5 escalones visuales de poder (`Initiate 1–10` → `Adept 11–24` → `Archmage 25–39` → `Sovereign 40–49` → `Celestial 50`) transformando marco, cresta, ornamentos y brillo.
 - [ ] **Rediseño Anti-Plantilla de Grimorio y Altar (`IDEA-134`):**

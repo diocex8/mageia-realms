@@ -72,6 +72,7 @@ Cada archivo `.luau` se audita automáticamente contra estas **6 reglas obligato
   2. Si `selene` / `stylua` / `rojo` están instalados en el entorno, `selene src` y `rojo build -o build.rbxlx` sin errores.
   3. Documentación de cierre actualizada (§9).
 - *(Excepción: actualizaciones puras de documentación en `*.md`, `kb/`, `tickets/` o `bitacora-agentes/` pueden ir directas a `main`).*
+- **Regla obligatoria para Subagentes (`merge` + `push` final a `main`):** Todo subagente desarrolla en su rama independiente, supera el gate completo, pushea su rama y **SIEMPRE** hace `git merge --no-ff <rama>` a `main` seguido de `git push origin main` (nunca dejar entregables aislados en una rama secundaria), ya que el Arquitecto/Orquestador audita únicamente `origin/main`.
 
 ## 7. Dudas, problemas y discusión entre agentes (Orquestador ↔ Implementador)
 - Todo cambio relevante, decisión de arquitectura o duda se registra en `contexto-agentes/bitacora-agentes/YYYY-MM-DD-NNN-<agente>-<tema>.md` con: (1) Qué cambió, (2) Por qué y alternativas descartadas, (3) Errores y correcciones, (4) Verificación con salida real, (5) Dudas abiertas y preguntas.

@@ -192,7 +192,12 @@ local function makeBlocker(parent: GuiObject, name: string, zIndex: number, bgTr
 	return btn
 end
 
-function ModalKit.createShell(screenGui: ScreenGui, name: string, size: UDim2, bounds: { Vector2 }): (CanvasGroup, Frame)
+function ModalKit.createShell(
+	screenGui: ScreenGui,
+	name: string,
+	size: UDim2,
+	bounds: { Vector2 }
+): (CanvasGroup, Frame)
 	local root = Instance.new("CanvasGroup")
 	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 12
 	root.Position, root.Size = UDim2.fromScale(0.5, 0.455), size
@@ -202,7 +207,8 @@ function ModalKit.createShell(screenGui: ScreenGui, name: string, size: UDim2, b
 	local surface = makeBlocker(root, "Surface", 2, 0)
 	ModalKit.styleSurface(surface, UITheme.DivineGold)
 	local content = Instance.new("Frame")
-	content.Name, content.BackgroundTransparency, content.Size, content.Parent = "Content", 1, UDim2.fromScale(1, 1), surface
+	content.Name, content.BackgroundTransparency, content.Size, content.Parent =
+		"Content", 1, UDim2.fromScale(1, 1), surface
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.03, 0), UDim.new(0.03, 0)
 	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.04, 0), UDim.new(0.04, 0), content

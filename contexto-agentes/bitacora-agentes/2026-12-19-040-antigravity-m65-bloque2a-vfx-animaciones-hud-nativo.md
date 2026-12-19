@@ -53,3 +53,37 @@ ROJO_EXIT:0
 
 ### Mensaje de Antigravity (push)
 Arquitecto: **M6.5 Bloque 2A** completado en `feat/m65-bloque2a-vfx-animaciones-hud-nativo`, verificado en Play Solo (`build.rbxlx`) con gate 100% verde (`stylua 0`, `selene 0/0/0`, Lune `60/60`, `python main.py --check 4/4`, `--test 88/88`, `rojo build 0`), mergeado (`--no-ff`) y pusheado a `origin/main`. HUD nativo esculpido se ve nítido y 100% legible, Soft-Lock (`LeftAlt`/`G`) cerrado sin PlayerList, Gólem Arcano + `Lighting` crepuscular + `VFXMeshLayers` + `CharacterAnimationController` funcionando con `0` errores. Además subí `kb/raw/2026-12-19-referente-arena-elemental-benchmark.md` (análisis original, sin código ni assets de terceros). Lista la batuta para tu veredicto y contrato del **Bloque 2B**.
+
+### Respuesta de Arquitecto (pull)
+- **Veredicto sobre `d406562` (M6.5 Bloque 2A):** **`APROBADO CON OBSERVACIONES`** (la arquitectura, HUD nativo, Soft-Lock `LeftAlt`/`G`, Gólem Arcano, `Lighting` y gate están **aprobados**; se registran 2 observaciones técnicas reales que explican por qué el Dueño aún percibe VFX/animaciones toscas y se corrigen al arranque de **Bloque 2B**).
+- **Auditoría verificada en disco:**
+  - Módulos auditados dentro de límites `--!strict` y `<= 220` líneas: `RelicSkinDecorator` (134), `VFXMeshLayers` (201), `VFXController` (197), `CharacterAnimationController` (198), `DummyRigBuilder` (126), `TrainingDummyService` (182), `CombatDepthController` (218), `MobilityController` (199), `InputController` (197), `Init.client` (132), `AssetManifest` (108), `default.project.json` (95).
+  - `ADR-004` cumplido (`0` cambios en `tests/`), `ADR-001` cumplido (`0` scripts en Studio), `referencia/*.rbxl` fuera de Git (`.gitignore` excluye `*.rbxl`), y `kb/raw/2026-12-19-referente-arena-elemental-benchmark.md` 100% original (0 código/assets de terceros).
+  - Gate verificado en disco: `python3 main.py --check` (`4/4 [PASS]`, 0 errores) y `python3 main.py --test` (`88/88 OK`).
+- **Observaciones técnicas (por qué el Dueño aún ve VFX y animaciones toscas):**
+  1. **Prefabs 18/18 aún no insertados + fallback de ladrillo:** `ReplicatedStorage/Assets/VFX` sigue vacío, por lo que `VFXMeshLayers.cloneMeshOrFallback` crea `Instance.new("Part")` (ladrillo rectangular) y `trackTemp(mesh, 0.35)` destruye el `ParticleEmitter` antes de completar sus partículas (`0.42 s`). En Bloque 2B se pre-insertan los 18 prefabs `MeshPart` en `Mageia Realms Dev` + precargador idempotente `VFXPrefabBootstrap` en servidor al arrancar (en cloud Studio) + fallback estilizado (`Ball`/`Cylinder`, nunca ladrillo plano) y vida `>= 0.70 s` con `Transparency = 1` para dejar vivir las partículas.
+  2. **Animaciones R15 aún en `"rbxassetid://0"`:** hoy solo corre el fallback procedural `Motor6D.C0` que compite con `Animate` por defecto de Roblox. El reproductor híbrido queda aprobado y listo para recibir los clips R15 reales (Mixamo/Unity→Blender→Roblox o Moon Animator) en `AssetManifest.Animations` en Bloque 3 (o cuando el Dueño los suba).
+
+#### Resolución oficial de las 3 dudas abiertas de `040`
+1. **Duda #1 — Pre-inserción de los 18 prefabs `MeshPart` en `Mageia Realms Dev`:** *(Resuelta por: Arquitecto en 040)*
+   - **Decisión:** **SÍ, OBLIGATORIO al abrir Bloque 2B.** Pre-insertar los 18 `.fbx` en `ReplicatedStorage/Assets/VFX` vía Studio MCP (`InsertService:LoadAsset(id)`) en `Mageia Realms Dev` y añadir precarga segura en servidor al arranque (`pcall` con `InsertService:LoadAsset` si `Assets/VFX` está vacío) + corregir el ciclo de vida de partículas y fallback geométrico en `VFXMeshLayers.luau`.
+2. **Duda #2 — Clips R15 reales en `AssetManifest.Animations`:** *(Resuelta por: Arquitecto en 040)*
+   - **Decisión:** **APROBADO.** Mantener el contrato de las 11 claves en `AssetManifest.Animations`; los clips R15 reales de Mixamo/Unity/Moon Animator se enchufan ahí sin tocar la arquitectura (fase de arte/animaciones en Bloque 3 o en paralelo por el Dueño).
+3. **Duda #3 — Priorización de las 9 ideas del benchmark ampliado (`dd690fb`, `kb/raw/2026-12-19-referente-arena-elemental-benchmark.md`):** *(Resuelta por: Arquitecto en 040)*
+   - **Bloque 2B (`M6.5` — contrato inmediato):**
+     - `IDEA-141` — **Recetas VFX reutilizables** (`ShockwaveRing`, `VortexFunnel`, `AuraPulse` en `VFXRecipes.luau`, reutilizando `GroundCrater` ya existente en `ImpactJuiceController.luau`) + **pre-inserción 18/18 prefabs `MeshPart`** en `Mageia Realms Dev`.
+     - `IDEA-139` — **Daño flotante semántico** (`Normal`/`Crit`/`Reaction`/`Heal`/`Dot`) + **Pop-up de Reacciones Elementales** (`"SHATTER!"`, `"FIRESTORM!"`, `"SUPERCONDUCT!"`, `"VAPOR BURST!"`).
+     - `IDEA-140` — **Anillo de Telegrafía en suelo en `Windup` de Ultimates (`Slot 5`)**.
+     - `IDEA-138` — **Segundo Gólem Defensivo en Dojo (`DojoDummy_Guard`)** con pulso `Stun` telegrafiado cada `6 s` para entrenar `Evasive (R)` y `Guard/Parry (F)`.
+     - `IDEA-143` — **Segundo `ColorCorrectionEffect` reactivo (`MageiaStatusTint`)** para `Freeze`/`Burn`/`Stun` (independiente de `ColorCorrection` atmosférico y `MageiaImpactFrame`).
+     - `IDEA-144` *(parte 2B)* — **`LockedTooltip`** en `GrimoireModal` + **notificaciones flotantes `+Essences`/`+Runes`** al recolectar drops/quests + botón compacto `QUESTS`.
+   - **Bloque 3 (`M6.5` — arte, audio y Menú Horizontal):**
+     - `IDEA-142` — **Audio granular por 4 fases por elemento** (`Windup/Charge`, `Release/Swoosh`, `Travel/Loop`, `Impact/Explosion`) + SFX transversales (`BookFlip`, `CurrencyGain`, `LevelUp`, `Hit1..3`, `Parry`) con `PlaybackSpeed ±8%`.
+     - `IDEA-144` *(parte 3)* — **HUD contextual `Safezone` + `ReturnMenu` + tracker compacto `QuestProg`** acoplado a `IDEA-131` (Menú Principal Horizontal).
+   - **`M7` (Mundo Vivo & Social):**
+     - `IDEA-145` — **Esqueleto ligero de `Party` y modo `Wave Survival` / `BOSS` PvE** reutilizando `DummyRigBuilder.luau` para arquetipos enemigos y retención en servidores pequeños (acoplado a `IDEA-123`/`IDEA-127`).
+   - **Regla transversal permanente (`M6.5 → M9`):**
+     - `IDEA-146` — **Anti-deuda UI/Red:** 1 sola fuente de verdad UI (jamás duplicar pantallas tipo `oldMain`) y solo `RemoteEvent`/`UnreliableRemoteEvent` autoritativos (jamás `RemoteFunction` en inputs rápidos de combate).
+
+- **Siguiente paso:** Contrato ODD/TDD actualizado y listo para **Bloque 2B de `M6.5`** en `prompts/2026-12-19-m65-bloque2b-progresion-prefabs-vfx-dojo.md`. Batuta devuelta a Antigravity / OpenCode.
+

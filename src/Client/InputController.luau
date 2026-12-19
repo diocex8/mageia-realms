@@ -20,10 +20,7 @@ local currentMana, maxMana, manaRegenRate = 100, 100, 12
 local manaStepReadyAt, hudSyncAccum, castCounter, initialized = 0, 0, 0, false
 
 local function getSpellIdForSlot(slotIndex: number): string?
-	local element = "Fire"
-	if hudHandle and typeof(hudHandle.Element) == "string" then
-		element = hudHandle.Element
-	end
+	local element: string = (hudHandle and typeof(hudHandle.Element) == "string") and hudHandle.Element or "Fire"
 	for spellId, def in SpellDefinitions do
 		if def.Element == element and def.Slot == slotIndex then
 			return spellId
@@ -35,14 +32,10 @@ end
 local function getOriginAndAim(): (Vector3, Vector3)
 	local player = Players.LocalPlayer
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local origin, aim = Vector3.zero, Vector3.new(0, 0, -1)
-	if root and root:IsA("BasePart") then
-		origin = root.Position
-	end
+	local origin = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
 	local camera = Workspace.CurrentCamera
-	if camera and camera.CFrame.LookVector.Magnitude > 1e-4 then
-		aim = camera.CFrame.LookVector.Unit
-	end
+	local look = camera and camera.CFrame.LookVector
+	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
 	return origin, aim
 end
 
@@ -74,13 +67,8 @@ local function tryCastSlot(slotIndex: number): ()
 		return
 	end
 	local now, stunned = os.clock(), activeStatuses.Stun ~= nil or activeStatuses.Freeze ~= nil
-	local ctx = {
-		mana = currentMana,
-		manaCost = def.ManaCost,
-		now = now,
-		cooldownEnd = cooldownEnds[spellId] or 0,
-		isStunned = stunned,
-	}
+	local cdEnd = cooldownEnds[spellId] or 0
+	local ctx = { mana = currentMana, manaCost = def.ManaCost, now = now, cooldownEnd = cdEnd, isStunned = stunned }
 	if not CombatRules.canCast(ctx) then
 		rejectLocal(slotIndex)
 		return
@@ -104,12 +92,20 @@ local function syncCooldowns(snapshot: any): ()
 		return
 	end
 	cooldownEnds = snapshot.cooldownEnds
-	local now = os.clock()
+	local now, resetAll = os.clock(), snapshot.resetCooldowns == true
+	if resetAll then
+		manaStepReadyAt = 0
+	end
+	if not hudHandle then
+		return
+	end
 	for slotIndex = 1, 5 do
 		local spellId = getSpellIdForSlot(slotIndex)
 		local remaining = (spellId and cooldownEnds[spellId] or 0) - now
-		if hudHandle and remaining > 0 then
+		if remaining > 0 then
 			HUDView.triggerCooldown(hudHandle, slotIndex, remaining)
+		elseif resetAll then
+			HUDView.triggerCooldown(hudHandle, slotIndex, 0)
 		end
 	end
 end
@@ -200,11 +196,9 @@ function InputController.init(hudController: any): ()
 end
 
 function InputController.destroy(): ()
-	for _, actionName in ACTION_SPELLS do
+	for _, actionName in { ACTION_MANA_STEP, ACTION_GUARD, table.unpack(ACTION_SPELLS) } do
 		ContextActionService:UnbindAction(actionName)
 	end
-	ContextActionService:UnbindAction(ACTION_MANA_STEP)
-	ContextActionService:UnbindAction(ACTION_GUARD)
 	for _, connection in connections do
 		connection:Disconnect()
 	end

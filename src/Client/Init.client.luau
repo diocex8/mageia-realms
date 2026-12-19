@@ -59,3 +59,36 @@ EconomyDockView.mount(screenGui, {
 VFXController.init()
 ImpactJuiceController.init()
 InputController.init(hud)
+
+local healthConns: { RBXScriptConnection } = {}
+local function bindCharacterHealth(character: Model): ()
+	for _, conn in healthConns do
+		conn:Disconnect()
+	end
+	table.clear(healthConns)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if not humanoid or not humanoid:IsA("Humanoid") then
+		return
+	end
+	local function syncHealth()
+		local maxHp = math.max(1, humanoid.MaxHealth)
+		HUDView.updateHealth(hud, humanoid.Health / maxHp)
+	end
+	syncHealth()
+	healthConns[#healthConns + 1] = humanoid.HealthChanged:Connect(syncHealth)
+	healthConns[#healthConns + 1] = humanoid.Died:Connect(function()
+		HUDView.updateHealth(hud, 0)
+	end)
+end
+
+if player.Character then
+	task.spawn(bindCharacterHealth, player.Character)
+end
+local respawnConn = player.CharacterAdded:Connect(bindCharacterHealth)
+screenGui.Destroying:Once(function()
+	respawnConn:Disconnect()
+	for _, conn in healthConns do
+		conn:Disconnect()
+	end
+	table.clear(healthConns)
+end)

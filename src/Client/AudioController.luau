@@ -1,5 +1,5 @@
 --!strict
--- Controlador de audio cliente con variación anti-fatiga (±8%) y reciclaje de instancias Sound.
+-- Controlador de audio cliente granular 4 fases (IDEA-142) con variación anti-fatiga (±8%) y pooling.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +16,10 @@ local PHASE_VOLUME: { [string]: number } = {
 	Release = 0.55,
 	Travel = 0.25,
 	Impact = 0.72,
+}
+local UI_ALIASES: { [string]: string } = {
+	Click = "InterfaceClick",
+	Error = "InterfaceError",
 }
 
 local soundPool: { Sound } = {}
@@ -74,8 +78,17 @@ local function acquireAnchor(position: Vector3): Attachment?
 	return attachment
 end
 
-local function isPlayableSoundId(soundId: string): boolean
-	return soundId ~= "" and soundId ~= "rbxassetid://0"
+local function isPlayableSoundId(soundId: any): boolean
+	return typeof(soundId) == "string" and soundId ~= "" and soundId ~= "rbxassetid://0"
+end
+
+local function resolvePhaseSoundId(element: string, phase: string, fallback: string): string
+	local elemPhases = (AssetManifest.SpellPhases :: any)[element]
+	local granular = elemPhases and elemPhases[phase]
+	if isPlayableSoundId(granular) then
+		return granular
+	end
+	return fallback
 end
 
 function AudioController.playSpellPhase(element: string, phase: string, position: Vector3?): ()
@@ -83,7 +96,7 @@ function AudioController.playSpellPhase(element: string, phase: string, position
 		return
 	end
 	local profile = ElementVFXProfile.getProfile(element)
-	local soundId = profile.SoundId
+	local soundId = resolvePhaseSoundId(element, phase, profile.SoundId)
 	if not isPlayableSoundId(soundId) then
 		return
 	end
@@ -104,13 +117,11 @@ function AudioController.playSpellPhase(element: string, phase: string, position
 end
 
 function AudioController.playUiSfx(kind: string): ()
-	if destroyed then
+	if destroyed or typeof(kind) ~= "string" then
 		return
 	end
-	local soundId = AssetManifest.Audio.InterfaceClick
-	if kind == "Error" then
-		soundId = AssetManifest.Audio.InterfaceError
-	end
+	local key = UI_ALIASES[kind] or kind
+	local soundId = (AssetManifest.Audio :: any)[key]
 	if not isPlayableSoundId(soundId) then
 		return
 	end
@@ -118,8 +129,8 @@ function AudioController.playUiSfx(kind: string): ()
 	sound:Stop()
 	sound.Parent = ensurePoolFolder()
 	sound.SoundId = soundId
-	sound.Volume = 0.4
-	sound.PlaybackSpeed = ArcaneFlowMath.computePitch(0.95, 1.05, math.random())
+	sound.Volume = 0.42
+	sound.PlaybackSpeed = ArcaneFlowMath.computePitch(0.92, 1.08, math.random())
 	sound:Play()
 end
 
@@ -141,5 +152,4 @@ function AudioController.destroy(): ()
 end
 
 script.Destroying:Once(AudioController.destroy)
-
 return table.freeze(AudioController)

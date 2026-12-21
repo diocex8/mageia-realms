@@ -1,5 +1,5 @@
 --!strict
--- Entrada cliente (CAS 1..5, Q ManaStep, F Guard, clicks Hotbar) + predicción fluida de recarga de maná.
+-- Entrada cliente (CAS High priority + Sink en Arena, Keybinds IAS, debounce 0.12s y predicción fluida).
 local ContextActionService = game:GetService("ContextActionService")
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
@@ -7,49 +7,67 @@ local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local CombatHudSync = require(script.Parent.CombatHudSync)
-local VFXController = require(script.Parent.VFXController)
-local AudioController = require(script.Parent.AudioController)
-local MobilityController = require(script.Parent.MobilityController)
-local CombatDepthController = require(script.Parent.CombatDepthController)
-local AnimController = require(script.Parent.CharacterAnimationController)
+local UIFolder = script.Parent.UI
+local HUDView, LobbyMenuView = require(UIFolder.HUDView), require(UIFolder.LobbyMenuView)
+local ArenaContextBar = require(UIFolder.ArenaContextBar)
+local CombatHudSync, VFXController = require(script.Parent.CombatHudSync), require(script.Parent.VFXController)
+local AudioController, MobilityController =
+	require(script.Parent.AudioController), require(script.Parent.MobilityController)
+local CombatDepthController, AnimController =
+	require(script.Parent.CombatDepthController), require(script.Parent.CharacterAnimationController)
+local KeybindController = require(script.Parent.KeybindController)
 local InputController = {}
+
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
-local ACTION_MANA_STEP, ACTION_GUARD, MANA_STEP_COOLDOWN = "MageiaManaStep", "MageiaArcaneGuard", 2.0
+local ACTION_MANA_STEP, ACTION_GUARD = "MageiaManaStep", "MageiaArcaneGuard"
+local MANA_STEP_COOLDOWN, SLOT_DEBOUNCE = 2.0, 0.12
+local HIGH_PRIORITY = Enum.ContextActionPriority.High.Value
 local hudHandle: any, castRemote: RemoteEvent? = nil, nil
-local connections: { RBXScriptConnection } = {}
+local connections: { RBXScriptConnection }, unsubKeys: (() -> ())? = {}, nil
 local cooldownEnds: { [string]: number }, statusExpiries: { [string]: number } = {}, {}
+local lastSlotAttempt: { [number]: number } = {}
 local currentMana, maxMana, manaRegenRate = 100, 100, 12
 local manaStepReadyAt, hudSyncAccum, castCounter = 0, 0, 0
 local wasAlive, initialized = true, false
 
+local function isUiBlocking(): boolean
+	return ModalKit.isOpen() or LobbyMenuView.isOpen()
+end
 local function getOriginAndAim(): (Vector3, Vector3)
 	local player = Players.LocalPlayer
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local origin = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
-	local camera = Workspace.CurrentCamera
-	local look = camera and camera.CFrame.LookVector
+	local look = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.LookVector
 	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
 	return origin, CombatDepthController.getSoftLockAim(aim)
 end
-
 local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
 	castCounter += 1
 	VFXController.playPhase({ spellId = spellId, phase = "Windup", origin = origin, aimDirection = aim })
 	AudioController.playUiSfx("Click")
+	ArenaContextBar.notifyCombatActivity()
 	if castRemote then
 		local castId = string.format("c_%d_%d", math.floor(now * 1000), castCounter)
 		castRemote:FireServer({ spellId = spellId, aimDirection = aim, castId = castId, clientTimestamp = now })
 	end
 end
-
 local function isStunnedNow(): boolean
 	return CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
 		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
 end
-
+local function canCastSpell(spellId: string, manaCost: number, now: number): boolean
+	return CombatRules.canCast({
+		mana = currentMana,
+		manaCost = manaCost,
+		now = now,
+		cooldownEnd = cooldownEnds[spellId] or 0,
+		isStunned = isStunnedNow(),
+	})
+end
 local function tryCastSlot(slotIndex: number): ()
-	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
+	local now = os.clock()
+	local blocked = not CombatHudSync.isLocalAlive() or isUiBlocking()
+	if blocked or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE then
 		return
 	end
 	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
@@ -57,62 +75,54 @@ local function tryCastSlot(slotIndex: number): ()
 	if not spellId or not def then
 		return
 	end
-	local now, stunned = os.clock(), isStunnedNow()
-	local cdEnd = cooldownEnds[spellId] or 0
-	local ctx = { mana = currentMana, manaCost = def.ManaCost, now = now, cooldownEnd = cdEnd, isStunned = stunned }
-	if not CombatRules.canCast(ctx) then
+	if not canCastSpell(spellId, def.ManaCost, now) then
 		CombatHudSync.rejectSlot(hudHandle, slotIndex)
 		AudioController.playUiSfx("Error")
 		return
 	end
+	lastSlotAttempt[slotIndex] = now
 	local origin, aim = getOriginAndAim()
 	local animMap = { "Cast_Light", "Cast_Heavy", "Dash", "Guard", "Ultimate" }
 	AnimController.play(animMap[slotIndex] or "Cast_Light", slotIndex == 5 and 0.45 or 0.28)
 	sendCastRequest(spellId, origin, aim, now)
 end
-
 local function tryManaStep(): ()
-	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() then
+	if not CombatHudSync.isLocalAlive() or isUiBlocking() then
 		return
 	end
 	local now, stunned = os.clock(), isStunnedNow()
-	if not MobilityController.triggerManaStep(now, stunned) then
-		if not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
-			AudioController.playUiSfx("Error")
-		end
-		return
+	if MobilityController.triggerManaStep(now, stunned) then
+		manaStepReadyAt = now + MANA_STEP_COOLDOWN
+	elseif not ArcaneFlowMath.canTriggerManaStep(now, manaStepReadyAt, stunned) then
+		AudioController.playUiSfx("Error")
 	end
-	manaStepReadyAt = now + MANA_STEP_COOLDOWN
 end
-
-local function onStateSync(snapshot: any): ()
-	if typeof(snapshot) ~= "table" then
+local function onStateSync(snap: any): ()
+	if typeof(snap) ~= "table" then
 		return
 	end
-	if typeof(snapshot.maxMana) == "number" and snapshot.maxMana > 0 then
-		maxMana = snapshot.maxMana
+	if typeof(snap.maxMana) == "number" and snap.maxMana > 0 then
+		maxMana = snap.maxMana
 	end
-	if typeof(snapshot.manaRegen) == "number" and snapshot.manaRegen >= 0 then
-		manaRegenRate = snapshot.manaRegen
+	if typeof(snap.manaRegen) == "number" and snap.manaRegen >= 0 then
+		manaRegenRate = snap.manaRegen
 	end
-	if typeof(snapshot.mana) == "number" and snapshot.mana == snapshot.mana then
-		currentMana = math.clamp(snapshot.mana, 0, maxMana)
+	if typeof(snap.mana) == "number" and snap.mana == snap.mana then
+		currentMana = math.clamp(snap.mana, 0, maxMana)
 		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
 	end
-	if typeof(snapshot.cooldownEnds) == "table" then
-		cooldownEnds = CombatHudSync.resolveCooldowns(snapshot.cooldownEnds, snapshot.serverNow)
-		local resetAll = snapshot.resetCooldowns == true
-		if resetAll then
+	if typeof(snap.cooldownEnds) == "table" then
+		cooldownEnds = CombatHudSync.resolveCooldowns(snap.cooldownEnds, snap.serverNow)
+		if snap.resetCooldowns == true then
 			manaStepReadyAt = 0
 			table.clear(statusExpiries)
 		end
-		CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, resetAll)
+		CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, snap.resetCooldowns == true)
 	end
-	if typeof(snapshot.statuses) == "table" then
-		statusExpiries = CombatHudSync.resolveStatusExpiries(snapshot.statuses)
+	if typeof(snap.statuses) == "table" then
+		statusExpiries = CombatHudSync.resolveStatusExpiries(snap.statuses)
 	end
 end
-
 local function onHeartbeat(dt: number): ()
 	if dt <= 0 or dt ~= dt then
 		return
@@ -126,51 +136,54 @@ local function onHeartbeat(dt: number): ()
 		return
 	end
 	wasAlive = true
-	if currentMana >= maxMana then
-		return
-	end
-	currentMana = CombatRules.computeManaRegen(currentMana, maxMana, manaRegenRate, dt)
-	hudSyncAccum += dt
-	if hudSyncAccum >= 0.08 or currentMana >= maxMana then
-		hudSyncAccum = 0
-		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+	if currentMana < maxMana then
+		currentMana = CombatRules.computeManaRegen(currentMana, maxMana, manaRegenRate, dt)
+		hudSyncAccum += dt
+		if hudSyncAccum >= 0.08 or currentMana >= maxMana then
+			hudSyncAccum = 0
+			CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+		end
 	end
 end
-
-local function bindPress(actionName: string, callback: () -> (), keyA: Enum.KeyCode, keyB: Enum.KeyCode?): ()
+local function bindPress(actionName: string, callback: () -> (), ...: Enum.KeyCode): ()
 	local function handler(_: string, state: Enum.UserInputState): Enum.ContextActionResult
+		if isUiBlocking() then
+			return Enum.ContextActionResult.Pass
+		end
 		if state == Enum.UserInputState.Begin then
 			callback()
 		end
-		return Enum.ContextActionResult.Pass
+		return Enum.ContextActionResult.Sink
 	end
-	if keyB then
-		ContextActionService:BindAction(actionName, handler, true, keyA, keyB)
-	else
-		ContextActionService:BindAction(actionName, handler, true, keyA)
-	end
+	ContextActionService:UnbindAction(actionName)
+	ContextActionService:BindActionAtPriority(actionName, handler, true, HIGH_PRIORITY, ...)
 end
-
-local function bindActionControls(): ()
-	local keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four, Enum.KeyCode.Five }
+local function bindKeyboardActions(): ()
 	for index = 1, 5 do
-		local function castSlot()
+		local actionKey = "Spell" .. tostring(index)
+		bindPress(ACTION_SPELLS[index], function()
 			tryCastSlot(index)
+		end, KeybindController.getKey(actionKey))
+		if hudHandle then
+			HUDView.setKeyLabel(hudHandle, index, KeybindController.getDisplayName(actionKey))
 		end
-		bindPress(ACTION_SPELLS[index], castSlot, keys[index], nil)
+	end
+	bindPress(ACTION_MANA_STEP, tryManaStep, KeybindController.getKey("ManaStep"), Enum.KeyCode.ButtonL2)
+	bindPress(ACTION_GUARD, function()
+		tryCastSlot(4)
+	end, KeybindController.getKey("Guard"), Enum.KeyCode.ButtonL1)
+end
+local function bindSlotButtons(): ()
+	for index = 1, 5 do
 		local slot = hudHandle and typeof(hudHandle.Slots) == "table" and hudHandle.Slots[index]
 		local btn = slot and slot:FindFirstChild("Button")
 		if btn and btn:IsA("GuiButton") then
-			connections[#connections + 1] = btn.Activated:Connect(castSlot)
+			connections[#connections + 1] = btn.Activated:Connect(function()
+				tryCastSlot(index)
+			end)
 		end
 	end
-	local function castGuard()
-		tryCastSlot(4)
-	end
-	bindPress(ACTION_MANA_STEP, tryManaStep, Enum.KeyCode.Q, Enum.KeyCode.ButtonL2)
-	bindPress(ACTION_GUARD, castGuard, Enum.KeyCode.F, Enum.KeyCode.ButtonL1)
 end
-
 function InputController.init(hudController: any): ()
 	if initialized then
 		return
@@ -178,17 +191,20 @@ function InputController.init(hudController: any): ()
 	initialized, hudHandle = true, hudController
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local castObj, syncObj = remotes:WaitForChild("CastSpellRequest"), remotes:WaitForChild("CombatStateSync")
-	if castObj:IsA("RemoteEvent") then
-		castRemote = castObj
-	end
+	castRemote = castObj:IsA("RemoteEvent") and castObj or nil
 	if syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
 	end
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
-	bindActionControls()
+	bindSlotButtons()
+	bindKeyboardActions()
+	unsubKeys = KeybindController.onChanged(bindKeyboardActions)
 end
-
 function InputController.destroy(): ()
+	if unsubKeys then
+		unsubKeys()
+		unsubKeys = nil
+	end
 	for _, actionName in { ACTION_MANA_STEP, ACTION_GUARD, table.unpack(ACTION_SPELLS) } do
 		ContextActionService:UnbindAction(actionName)
 	end
@@ -198,6 +214,5 @@ function InputController.destroy(): ()
 	table.clear(connections)
 	initialized = false
 end
-
 script.Destroying:Once(InputController.destroy)
 return table.freeze(InputController)

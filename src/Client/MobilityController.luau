@@ -7,10 +7,11 @@ local Workspace = game:GetService("Workspace")
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
 local CombatBalanceMath = require(ReplicatedStorage.Shared.Logic.CombatBalanceMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local CombatHudSync = require(script.Parent.CombatHudSync)
-local VFXController = require(script.Parent.VFXController)
-local AudioController = require(script.Parent.AudioController)
-local AnimController = require(script.Parent.CharacterAnimationController)
+local LobbyMenuView = require(script.Parent.UI.LobbyMenuView)
+local CombatHudSync, VFXController = require(script.Parent.CombatHudSync), require(script.Parent.VFXController)
+local AudioController, AnimController =
+	require(script.Parent.AudioController), require(script.Parent.CharacterAnimationController)
+local KeybindController = require(script.Parent.KeybindController)
 local MobilityController = {}
 local ACTION_SLIDE, GROUND_STEP_CD, AIR_STEP_CD, SLIDE_CD = "MageiaSlide", 2.0, 0.45, 1.2
 local STEP_DURATION, SLIDE_DURATION, STEP_SPEED, AIR_LIFT, SLIDE_SPEED, SLOPE_BOOST = 0.16, 0.50, 68, 18, 42, 14
@@ -21,7 +22,7 @@ local activeForce: LinearVelocity?, activeAttachment: Attachment? = nil, nil
 local stunGetter: () -> boolean = function()
 	return false
 end
-local connections: { RBXScriptConnection } = {}
+local connections: { RBXScriptConnection }, unsubKeys: (() -> ())? = {}, nil
 
 local function getCharacterParts(): (Model?, Humanoid?, BasePart?)
 	local character = Players.LocalPlayer and Players.LocalPlayer.Character
@@ -89,7 +90,7 @@ local function isDownhill(character: Model, root: BasePart, dir: Vector3): boole
 end
 
 function MobilityController.triggerManaStep(now: number, isStunned: boolean): boolean
-	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or isStunned then
+	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or LobbyMenuView.isOpen() or isStunned then
 		return false
 	end
 	local _, humanoid, root = getCharacterParts()
@@ -118,7 +119,13 @@ end
 
 function MobilityController.triggerSlide(): boolean
 	local now = os.clock()
-	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or stunGetter() or now < slideReadyAt then
+	if
+		not CombatHudSync.isLocalAlive()
+		or ModalKit.isOpen()
+		or LobbyMenuView.isOpen()
+		or stunGetter()
+		or now < slideReadyAt
+	then
 		return false
 	end
 	local character, humanoid, root = getCharacterParts()
@@ -161,6 +168,12 @@ local function onSlideAction(_: string, state: Enum.UserInputState): Enum.Contex
 	return Enum.ContextActionResult.Pass
 end
 
+local function bindSlideKey(): ()
+	ContextActionService:UnbindAction(ACTION_SLIDE)
+	local key = KeybindController.getKey("Slide")
+	ContextActionService:BindAction(ACTION_SLIDE, onSlideAction, true, Enum.KeyCode.LeftControl, key)
+end
+
 function MobilityController.init(getStunnedFn: (() -> boolean)?): ()
 	if initialized then
 		return
@@ -169,7 +182,8 @@ function MobilityController.init(getStunnedFn: (() -> boolean)?): ()
 	if getStunnedFn then
 		stunGetter = getStunnedFn
 	end
-	ContextActionService:BindAction(ACTION_SLIDE, onSlideAction, true, Enum.KeyCode.LeftControl, Enum.KeyCode.C)
+	bindSlideKey()
+	unsubKeys = KeybindController.onChanged(bindSlideKey)
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
 	connections[#connections + 1] = UserInputService.JumpRequest:Connect(function()
 		if sliding then
@@ -186,6 +200,10 @@ function MobilityController.init(getStunnedFn: (() -> boolean)?): ()
 end
 
 function MobilityController.destroy(): ()
+	if unsubKeys then
+		unsubKeys()
+		unsubKeys = nil
+	end
 	ContextActionService:UnbindAction(ACTION_SLIDE)
 	for _, conn in connections do
 		conn:Disconnect()

@@ -113,12 +113,21 @@ end
 
 function HUDView.setElement(view: HUDViewHandle, elementId: string): ()
 	view.Element = elementId
-	for index, slot in view.Slots do
-		local id = spellIdFor(elementId, index)
-		view.SlotSpells[index] = id
-		HotbarSlot.setCooldown(slot, 0)
-		HotbarSlot.setSpell(slot, id)
-		HotbarSlot.ready(slot)
+	for index = 1, 5 do
+		HUDView.setSlotSpell(view, index, spellIdFor(elementId, index))
+	end
+end
+
+function HUDView.setVisible(view: HUDViewHandle, visible: boolean): ()
+	if view.Root then
+		view.Root.Visible = visible
+	end
+end
+
+function HUDView.setKeyLabel(view: HUDViewHandle, slotIndex: number, text: string): ()
+	local slot = view.Slots[slotIndex]
+	if slot then
+		HotbarSlot.setKeyLabel(slot, text)
 	end
 end
 

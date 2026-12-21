@@ -1,13 +1,13 @@
 --!strict
--- Bootstrap cliente: monta HUD, modales, Quests, Surge Boons, StatusTint, Drops, VFX, Audio e Input.
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Bootstrap cliente: LoadingScreen -> LobbyMenuView -> HUD Arena + ContextBar, Modales, Keybinds, VFX e Input.
+local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 end)
 
 -- Guard local idempotente (ADR-001 / error conocido #14).
@@ -16,15 +16,20 @@ if playerGui:FindFirstChild("MageiaRealmsHUD") then
 end
 
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local ScreenScaler = require(player.PlayerScripts.Client.UI.ScreenScaler)
-local HUDView = require(player.PlayerScripts.Client.UI.HUDView)
-local DojoDebugOverlay = require(player.PlayerScripts.Client.UI.DojoDebugOverlay)
-local EconomyDockView = require(player.PlayerScripts.Client.UI.EconomyDockView)
-local RuneForgeModal = require(player.PlayerScripts.Client.UI.RuneForgeModal)
-local GrimoireModal = require(player.PlayerScripts.Client.UI.GrimoireModal)
-local FusionAltarModal = require(player.PlayerScripts.Client.UI.FusionAltarModal)
-local QuestPopoverView = require(player.PlayerScripts.Client.UI.QuestPopoverView)
-local SurgeBoonBar = require(player.PlayerScripts.Client.UI.SurgeBoonBar)
+local UIFolder = player.PlayerScripts.Client.UI
+local ScreenScaler = require(UIFolder.ScreenScaler)
+local LoadingScreen = require(UIFolder.LoadingScreen)
+local LobbyMenuView = require(UIFolder.LobbyMenuView)
+local ArenaContextBar = require(UIFolder.ArenaContextBar)
+local HUDView = require(UIFolder.HUDView)
+local DojoDebugOverlay = require(UIFolder.DojoDebugOverlay)
+local EconomyDockView = require(UIFolder.EconomyDockView)
+local RuneForgeModal = require(UIFolder.RuneForgeModal)
+local GrimoireModal = require(UIFolder.GrimoireModal)
+local FusionAltarModal = require(UIFolder.FusionAltarModal)
+local QuestPopoverView = require(UIFolder.QuestPopoverView)
+local KeybindModal = require(UIFolder.KeybindModal)
+local SurgeBoonBar = require(UIFolder.SurgeBoonBar)
 local VFXController = require(player.PlayerScripts.Client.VFXController)
 local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
 local StatusVisualController = require(player.PlayerScripts.Client.StatusVisualController)
@@ -33,6 +38,9 @@ local CharacterAnimationController = require(player.PlayerScripts.Client.Charact
 local CombatDepthController = require(player.PlayerScripts.Client.CombatDepthController)
 local MobilityController = require(player.PlayerScripts.Client.MobilityController)
 local InputController = require(player.PlayerScripts.Client.InputController)
+
+local loadingHandle = LoadingScreen.mount(playerGui)
+LoadingScreen.setProgress(loadingHandle, 0.25)
 
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = "MageiaRealmsHUD"
@@ -46,6 +54,22 @@ local hud = HUDView.mount(screenGui, "Fire")
 DojoDebugOverlay.init(screenGui)
 ModalKit.attachBackdrop(screenGui, EconomyDockView.setActiveTab)
 
+local function enterArena(): ()
+	ModalKit.closeAll()
+	LobbyMenuView.setOpen(false)
+	HUDView.setVisible(hud, true)
+	ArenaContextBar.setVisible(true)
+	EconomyDockView.setVisible(true)
+end
+
+local function returnToLobby(): ()
+	ModalKit.closeAll()
+	HUDView.setVisible(hud, false)
+	ArenaContextBar.setVisible(false)
+	EconomyDockView.setVisible(false)
+	LobbyMenuView.setOpen(true)
+end
+
 RuneForgeModal.mount(screenGui)
 GrimoireModal.mount(screenGui, function(elementId: string)
 	HUDView.setElement(hud, elementId)
@@ -54,12 +78,14 @@ end, function(spells: { string })
 end)
 FusionAltarModal.mount(screenGui)
 QuestPopoverView.mount(screenGui)
-SurgeBoonBar.mount(screenGui)
+KeybindModal.mount(screenGui)
+SurgeBoonBar.mount(screenGui, LobbyMenuView.isOpen)
 
 ModalKit.registerModal("GRIMOIRE", GrimoireModal.setVisible)
 ModalKit.registerModal("ALTAR", FusionAltarModal.setVisible)
 ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
 ModalKit.registerModal("QUESTS", QuestPopoverView.setVisible)
+ModalKit.registerModal("KEYS", KeybindModal.setVisible)
 
 EconomyDockView.mount(screenGui, {
 	OnGrimoire = function()
@@ -74,7 +100,36 @@ EconomyDockView.mount(screenGui, {
 	OnQuests = function()
 		ModalKit.toggleModal("QUESTS")
 	end,
+	OnKeys = function()
+		ModalKit.toggleModal("KEYS")
+	end,
 })
+
+ArenaContextBar.mount(screenGui, {
+	OnReturnMenu = returnToLobby,
+	OnOpenQuests = function()
+		ModalKit.toggleModal("QUESTS")
+	end,
+	OnCombatStateChanged = EconomyDockView.setCombatMode,
+})
+
+LobbyMenuView.mount(screenGui, {
+	OnPlayArena = enterArena,
+	OnOpenGrimoire = function()
+		ModalKit.toggleModal("GRIMOIRE")
+	end,
+	OnOpenAltar = function()
+		ModalKit.toggleModal("ALTAR")
+	end,
+	OnOpenShop = function()
+		ModalKit.toggleModal("SHOP")
+	end,
+	OnOpenKeys = function()
+		ModalKit.toggleModal("KEYS")
+	end,
+})
+
+returnToLobby()
 
 VFXController.init()
 ImpactJuiceController.init()
@@ -84,6 +139,17 @@ CharacterAnimationController.init()
 CombatDepthController.init()
 MobilityController.init(CombatDepthController.isStunned)
 InputController.init(hud)
+
+task.spawn(function()
+	task.wait(0.28)
+	LoadingScreen.setProgress(loadingHandle, 0.50)
+	task.wait(0.28)
+	LoadingScreen.setProgress(loadingHandle, 0.75)
+	task.wait(0.28)
+	LoadingScreen.setProgress(loadingHandle, 1.00)
+	task.wait(0.14)
+	LoadingScreen.dismiss(loadingHandle)
+end)
 
 local healthConns: { RBXScriptConnection } = {}
 local function clearHealthConns(): ()

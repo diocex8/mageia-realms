@@ -69,6 +69,26 @@ local function buildMasteryLevels(masteryXp: { [string]: number }): { [string]: 
 	return levels
 end
 
+local function syncMasteryProgress(player: Player, element: string): ()
+	if not syncRemote then
+		return
+	end
+	local profile = PlayerDataService.getProfile(player)
+	if not profile then
+		return
+	end
+	local level = MasteryFusionMath.computeMasteryLevel(profile.Mastery[element] or 1)
+	local visual = MasteryFusionMath.computeCircleVisualTier(level)
+	syncRemote:FireClient(player, {
+		element = element,
+		level = level,
+		branch = MasteryService.getDominantBranch(player.UserId),
+		circleTier = visual.tier,
+		auraUnlocked = visual.auraUnlocked,
+		mastery = buildMasteryLevels(profile.Mastery),
+	})
+end
+
 local function syncState(player: Player, element: string, rejected: string?): ()
 	if not syncRemote then
 		return
@@ -114,7 +134,7 @@ local function handleUpgradeRequest(player: Player, payload: any): ()
 	if typeof(payload.element) == "string" then
 		element = payload.element
 	end
-	syncState(player, element, nil)
+	syncMasteryProgress(player, element)
 end
 
 function MasteryService.getDominantBranch(userId: number): string
@@ -134,7 +154,7 @@ function MasteryService.awardMasteryXp(player: Player, element: string, amount: 
 		current = 1
 	end
 	profile.Mastery[element] = math.clamp(current + amount, 1, 100000)
-	syncState(player, element, nil)
+	syncMasteryProgress(player, element)
 end
 
 function MasteryService.getVisualTier(player: Player, element: string)

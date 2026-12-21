@@ -23,7 +23,8 @@ type CastExecution = { Player: Player, Def: any, Aim: Vector3, Now: number, Cast
 
 local stateSync: RemoteEvent?, vfxChannel: UnreliableRemoteEvent? = nil, nil
 local states: { [number]: PlayerState }, respawnConns: { [number]: RBXScriptConnection } = {}, {}
-local connections: { RBXScriptConnection }, initialized, regenSyncAccum = {}, false, 0
+local lastRejectSync: { [number]: number }, connections: { RBXScriptConnection } = {}, {}
+local initialized, regenSyncAccum = false, 0
 
 local function getState(player: Player): PlayerState
 	local state = states[player.UserId]
@@ -50,7 +51,7 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 	end
 	local statuses = StatusEffectService.getActiveStatuses(player)
 	state.SyncedMana, state.HadStatuses = state.Mana, next(statuses) ~= nil
-	stateSync:FireClient(player, {
+	local data = {
 		mana = state.Mana,
 		maxMana = MAX_MANA,
 		manaRegen = MANA_REGEN,
@@ -58,7 +59,8 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		cooldownEnds = state.Cooldowns,
 		resetCooldowns = resetCooldowns == true,
 		statuses = statuses,
-	})
+	}
+	stateSync:FireClient(player, data)
 end
 function CombatService.isGuarding(player: Player): boolean
 	return os.clock() <= getState(player).GuardUntil
@@ -119,11 +121,10 @@ local function onPlayerRemoving(player: Player): ()
 		respawnConns[player.UserId]:Disconnect()
 		respawnConns[player.UserId] = nil
 	end
-	states[player.UserId] = nil
+	states[player.UserId], lastRejectSync[player.UserId] = nil, nil
 	StatusEffectService.clearPlayer(player)
 	SpellDeliveryService.clearPlayer(player)
 end
-
 local function cleanupConnections(): ()
 	for _, conn in connections do
 		conn:Disconnect()
@@ -134,9 +135,9 @@ local function cleanupConnections(): ()
 	table.clear(connections)
 	table.clear(respawnConns)
 	table.clear(states)
+	table.clear(lastRejectSync)
 	initialized, regenSyncAccum = false, 0
 end
-
 function CombatService.init(): ()
 	if initialized then
 		return
@@ -144,12 +145,8 @@ function CombatService.init(): ()
 	initialized = true
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local syncObj, vfxObj = remotes:WaitForChild("CombatStateSync"), remotes:WaitForChild("ReplicateSpellVFX")
-	if syncObj:IsA("RemoteEvent") then
-		stateSync = syncObj
-	end
-	if vfxObj:IsA("UnreliableRemoteEvent") then
-		vfxChannel = vfxObj
-	end
+	stateSync = syncObj:IsA("RemoteEvent") and syncObj or nil
+	vfxChannel = vfxObj:IsA("UnreliableRemoteEvent") and vfxObj or nil
 	for _, player in Players:GetPlayers() do
 		bindRespawn(player)
 	end
@@ -213,6 +210,9 @@ function CombatService.handleCastRequest(player: Player, payload: any): ()
 	local ctx = { mana = state.Mana, manaCost = def.ManaCost, now = now, cooldownEnd = cd, isStunned = stunned }
 	if CombatRules.canCast(ctx) then
 		commitCast({ Player = player, Def = def, Aim = payload.aimDirection, Now = now, CastId = payload.castId })
+	elseif now - (lastRejectSync[player.UserId] or 0) >= 0.25 then
+		lastRejectSync[player.UserId] = now
+		syncState(player, state, false)
 	end
 end
 

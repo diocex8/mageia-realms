@@ -1,31 +1,34 @@
 --!strict
--- Dock Top-Right Magitec seguro bajo TopBar (ZIndex 20, 100% inglés): CurrencyStrip + ActionRail (4 botones).
+-- Dock Top-Right Magitec v2 (IDEA-135): sin abreviaturas B/I/M/A, sin solapes, pulso + modo combate.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-
+local AudioController = require(script.Parent.Parent.AudioController)
 local EconomyDockView = {}
 
-local dockRoot: Frame?, essenceLabel: TextLabel? = nil, nil
-local runeLabels: { [string]: TextLabel }, tabStrokes: { [string]: UIStroke } = {}, {}
-local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
-
-local RUNE_META = {
-	{ Tier = "Basic", Tag = "B", ColorKey = "TextMuted", X = 0.352, W = 0.145 },
-	{ Tier = "Intermediate", Tag = "I", ColorKey = "ManaGlow", X = 0.525, W = 0.12 },
-	{ Tier = "Master", Tag = "M", ColorKey = "Lightning", X = 0.678, W = 0.12 },
-	{ Tier = "Arcane", Tag = "A", ColorKey = "DivineGold", X = 0.830, W = 0.12 },
+type CurrencySpec = { key: string, shortTag: string, fullName: string, colorKey: string, initial: number }
+local CURRENCIES: { CurrencySpec } = {
+	{ key = "Essences", shortTag = "ESS", fullName = "Essences", colorKey = "DivineGold", initial = 100 },
+	{ key = "Basic", shortTag = "BAS", fullName = "Basic Runes", colorKey = "TextMuted", initial = 100 },
+	{ key = "Intermediate", shortTag = "INT", fullName = "Intermediate Runes", colorKey = "ManaGlow", initial = 0 },
+	{ key = "Master", shortTag = "MST", fullName = "Master Runes", colorKey = "Lightning", initial = 0 },
+	{ key = "Arcane", shortTag = "ARC", fullName = "Arcane Runes", colorKey = "DivineGold", initial = 0 },
 }
-
 export type DockActions = {
 	OnGrimoire: (() -> ())?,
 	OnAltar: (() -> ())?,
 	OnShop: (() -> ())?,
 	OnQuests: (() -> ())?,
+	OnKeys: (() -> ())?,
 }
 
-local function getRuneColor(colorKey: string): Color3
+local dockRoot: Frame?, stripFrame: Frame?, tooltipLabel: TextLabel? = nil, nil, nil
+local valueLabels: { [string]: TextLabel }, prevBalances: { [string]: number } = {}, {}
+local tabStrokes: { [string]: UIStroke }, railButtons: { [string]: TextButton } = {}, {}
+local connections: { RBXScriptConnection }, buttonCleanups: { () -> () }, syncedOnce = {}, {}, false
+
+local function resolveColor(colorKey: string): Color3
 	if colorKey == "ManaGlow" then
 		return UITheme.ManaGlow
 	elseif colorKey == "Lightning" then
@@ -35,21 +38,39 @@ local function getRuneColor(colorKey: string): Color3
 	end
 	return UITheme.TextMuted
 end
-
-local function addRuneCounters(strip: Frame): ()
-	for _, entry in RUNE_META do
-		ModalKit.addDiamond(strip, getRuneColor(entry.ColorKey), UDim2.fromScale(entry.X + 0.012, 0.5), 0.2)
-		local label = ModalKit.makeLabel(strip, entry.Tier .. "RuneValue", 12)
-		label.FontFace = UITheme.FontLabel
-		label.Position, label.Size = UDim2.fromScale(entry.X + 0.034, 0.16), UDim2.fromScale(entry.W, 0.68)
-		label.Text = entry.Tag .. " 0"
-		if entry.Tier == "Basic" then
-			label.Text = "B 100"
+local function bindCellHover(cell: Frame, fullName: string): ()
+	connections[#connections + 1] = cell.MouseEnter:Connect(function()
+		if tooltipLabel then
+			tooltipLabel.Text, tooltipLabel.Visible = fullName, true
 		end
-		runeLabels[entry.Tier] = label
-	end
+	end)
+	connections[#connections + 1] = cell.MouseLeave:Connect(function()
+		if tooltipLabel then
+			tooltipLabel.Visible = false
+		end
+	end)
 end
-
+local function buildCurrencyCell(strip: Frame, index: number, spec: CurrencySpec): ()
+	local cell = Instance.new("Frame")
+	cell.Name, cell.BackgroundTransparency = spec.key .. "Cell", 1
+	cell.Position, cell.Size, cell.Parent =
+		UDim2.fromScale((index - 1) * 0.20, 0.08), UDim2.fromScale(0.194, 0.84), strip
+	local color = resolveColor(spec.colorKey)
+	local iconUri = (AssetManifest.EconomyIcons :: any)[spec.key] or "rbxassetid://0"
+	if iconUri ~= "rbxassetid://0" then
+		local img = Instance.new("ImageLabel")
+		img.Name, img.BackgroundTransparency, img.Image = "Icon", 1, iconUri
+		img.Position, img.Size, img.ScaleType, img.Parent =
+			UDim2.fromScale(0.02, 0.16), UDim2.fromScale(0.24, 0.68), Enum.ScaleType.Fit, cell
+	else
+		ModalKit.addDiamond(cell, color, UDim2.fromScale(0.14, 0.5), 0.24)
+	end
+	local lbl = ModalKit.makeLabel(cell, spec.key .. "Value", 11)
+	lbl.Position, lbl.Size = UDim2.fromScale(0.28, 0.12), UDim2.fromScale(0.70, 0.76)
+	lbl.FontFace, lbl.TextColor3, lbl.Text = UITheme.FontDisplay, color, spec.shortTag .. " " .. tostring(spec.initial)
+	valueLabels[spec.key] = lbl
+	bindCellHover(cell, spec.fullName)
+end
 local function buildCurrencyStrip(root: Frame): ()
 	local strip = Instance.new("Frame")
 	strip.Name, strip.Size = "CurrencyStrip", UDim2.fromScale(1, 0.44)
@@ -57,86 +78,84 @@ local function buildCurrencyStrip(root: Frame): ()
 	strip.Parent = root
 	ModalKit.styleSurface(strip, UITheme.DivineGoldDark)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight, pad.Parent = UDim.new(0.025, 0), UDim.new(0.025, 0), strip
-	ModalKit.addDiamond(strip, UITheme.DivineGold, UDim2.fromScale(0.022, 0.5), 0.24)
-	local ess = ModalKit.makeLabel(strip, "EssencesValue", 12)
-	ess.Position, ess.Size = UDim2.fromScale(0.052, 0.14), UDim2.fromScale(0.27, 0.72)
-	ess.FontFace, ess.TextColor3, ess.Text = UITheme.FontDisplay, UITheme.DivineGold, "ESSENCES 100"
-	essenceLabel = ess
-	local divider = Instance.new("Frame")
-	divider.Name, divider.AnchorPoint = "Divider", Vector2.new(0.5, 0.5)
-	divider.Position, divider.Size = UDim2.fromScale(0.332, 0.5), UDim2.fromScale(0.004, 0.56)
-	divider.BackgroundColor3, divider.BorderSizePixel, divider.Parent = UITheme.DivineGoldDark, 0, strip
-	addRuneCounters(strip)
+	pad.PaddingLeft, pad.PaddingRight, pad.Parent = UDim.new(0.02, 0), UDim.new(0.02, 0), strip
+	for idx, spec in CURRENCIES do
+		buildCurrencyCell(strip, idx, spec)
+	end
+	stripFrame = strip
 end
-
 local function makeRailButton(rail: Frame, labelText: string, index: number, onClick: (() -> ())?): ()
 	local isAccent = labelText == "ALTAR"
-	local border = UITheme.DivineGoldDark
-	local glyph = UITheme.DivineGold
-	if isAccent then
-		border, glyph = UITheme.DivineGold, UITheme.RunicCrystal
-	end
+	local border, glyph =
+		isAccent and UITheme.DivineGold or UITheme.DivineGoldDark,
+		isAccent and UITheme.RunicCrystal or UITheme.DivineGold
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = labelText .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.255, 0), UDim2.fromScale(0.235, 1)
-	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel = UITheme.SheenLight, 0.04, 0
-	btn.Parent = rail
+	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.204, 0), UDim2.fromScale(0.192, 1)
+	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.Parent =
+		UITheme.SheenLight, 0.04, 0, rail
 	ModalKit.styleSurface(btn, border)
 	local stroke = btn:FindFirstChildOfClass("UIStroke")
 	if stroke then
 		tabStrokes[labelText] = stroke
 	end
-	ModalKit.addDiamond(btn, glyph, UDim2.fromScale(0.14, 0.5), 0.22)
-	local caption = ModalKit.makeLabel(btn, "Label", 11)
-	caption.Position, caption.Size = UDim2.fromScale(0.24, 0.16), UDim2.fromScale(0.70, 0.68)
-	caption.FontFace, caption.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
-	caption.Text = labelText
-	if isAccent then
-		caption.TextColor3 = UITheme.DivineGold
-	end
+	local caption = ModalKit.makeLabel(btn, "Label", 10)
+	caption.Position, caption.Size = UDim2.fromScale(0.06, 0.14), UDim2.fromScale(0.88, 0.72)
+	caption.FontFace, caption.TextXAlignment, caption.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, labelText
+	caption.TextColor3 = isAccent and UITheme.DivineGold or UITheme.TextPrimary
+	railButtons[labelText] = btn
 	buttonCleanups[#buttonCleanups + 1] = UIAnimator.bindInteractiveButton(btn, glyph, onClick)
 end
-
+local function updateSingleBalance(spec: CurrencySpec, amount: any): boolean
+	if typeof(amount) ~= "number" then
+		return false
+	end
+	local floored, lbl = math.floor(amount), valueLabels[spec.key]
+	if lbl then
+		lbl.Text = spec.shortTag .. " " .. tostring(floored)
+	end
+	local gained = syncedOnce and prevBalances[spec.key] ~= nil and floored > prevBalances[spec.key]
+	prevBalances[spec.key] = floored
+	return gained
+end
 local function onEconomySync(payload: any): ()
 	if typeof(payload) ~= "table" then
 		return
 	end
-	if essenceLabel and typeof(payload.Essences) == "number" then
-		essenceLabel.Text = "ESSENCES " .. tostring(math.floor(payload.Essences))
-	end
+	local gained = updateSingleBalance(CURRENCIES[1], payload.Essences)
 	if typeof(payload.Runes) == "table" then
-		for _, entry in RUNE_META do
-			local amount = payload.Runes[entry.Tier]
-			local label = runeLabels[entry.Tier]
-			if label and typeof(amount) == "number" then
-				label.Text = entry.Tag .. " " .. tostring(math.floor(amount))
+		for idx = 2, #CURRENCIES do
+			if updateSingleBalance(CURRENCIES[idx], payload.Runes[CURRENCIES[idx].key]) then
+				gained = true
 			end
 		end
 	end
+	syncedOnce = true
+	if gained and stripFrame then
+		UIAnimator.pulseReady(stripFrame)
+		AudioController.playUiSfx("CurrencyGain")
+	end
 end
-
 function EconomyDockView.setActiveTab(activeTab: string?): ()
 	for name, stroke in tabStrokes do
-		if name == activeTab then
-			stroke.Color, stroke.Thickness = UITheme.RunicCrystal, 2.0
-		else
-			stroke.Color, stroke.Thickness = UITheme.DivineGoldDark, 1.4
-		end
+		stroke.Color = (name == activeTab) and UITheme.RunicCrystal or UITheme.DivineGoldDark
+		stroke.Thickness = (name == activeTab) and 2.0 or 1.4
 	end
 end
-
-function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Frame
+function EconomyDockView.setVisible(visible: boolean): ()
 	if dockRoot then
-		EconomyDockView.destroy()
+		dockRoot.Visible = visible
 	end
-	local root = Instance.new("Frame")
-	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
-	root.AnchorPoint = Vector2.new(1, 0)
-	root.Position, root.Size = UDim2.fromScale(0.988, 0.085), UDim2.fromScale(0.26, 0.084)
-	root.Parent = screenGui
-	ModalKit.constrain(root, Vector2.new(380, 74), Vector2.new(490, 92))
-	buildCurrencyStrip(root)
+end
+function EconomyDockView.setCombatMode(inCombat: boolean): ()
+	if railButtons.ALTAR then
+		railButtons.ALTAR.Visible = not inCombat
+	end
+	if railButtons.SHOP then
+		railButtons.SHOP.Visible = not inCombat
+	end
+end
+local function buildActionRail(root: Frame, actions: DockActions?): ()
 	local rail = Instance.new("Frame")
 	rail.Name, rail.BackgroundTransparency, rail.ZIndex = "ActionRail", 1, 20
 	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.54), UDim2.fromScale(1, 0.46), root
@@ -144,8 +163,26 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	makeRailButton(rail, "ALTAR", 2, actions and actions.OnAltar)
 	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
 	makeRailButton(rail, "QUESTS", 4, actions and actions.OnQuests)
-	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-	local syncObj = remotes and remotes:FindFirstChild("EconomyStateSync")
+	makeRailButton(rail, "KEYS", 5, actions and actions.OnKeys)
+	local tip = ModalKit.makeLabel(root, "CurrencyTooltip", 11)
+	tip.Position, tip.Size = UDim2.fromScale(0, -0.26), UDim2.fromScale(1, 0.24)
+	tip.FontFace, tip.TextColor3, tip.TextXAlignment, tip.Visible =
+		UITheme.FontLabel, UITheme.DivineGold, Enum.TextXAlignment.Right, false
+	tooltipLabel = tip
+end
+function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Frame
+	if dockRoot then
+		EconomyDockView.destroy()
+	end
+	local root = Instance.new("Frame")
+	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
+	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.988, 0.085)
+	root.Size, root.Parent = UDim2.fromScale(0.29, 0.088), screenGui
+	ModalKit.constrain(root, Vector2.new(440, 78), Vector2.new(560, 96))
+	buildCurrencyStrip(root)
+	buildActionRail(root, actions)
+	local syncObj = ReplicatedStorage:FindFirstChild("Remotes")
+		and ReplicatedStorage.Remotes:FindFirstChild("EconomyStateSync")
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onEconomySync)
 	end
@@ -153,7 +190,6 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	dockRoot = root
 	return root
 end
-
 function EconomyDockView.destroy(): ()
 	for _, conn in connections do
 		conn:Disconnect()
@@ -163,16 +199,14 @@ function EconomyDockView.destroy(): ()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)
-	table.clear(runeLabels)
+	table.clear(valueLabels)
+	table.clear(prevBalances)
 	table.clear(tabStrokes)
-	essenceLabel = nil
-	if dockRoot then
-		local target = dockRoot
-		dockRoot = nil
-		if target.Parent then
-			target:Destroy()
-		end
+	table.clear(railButtons)
+	stripFrame, tooltipLabel, syncedOnce = nil, nil, false
+	if dockRoot and dockRoot.Parent then
+		dockRoot:Destroy()
 	end
+	dockRoot = nil
 end
-
 return table.freeze(EconomyDockView)

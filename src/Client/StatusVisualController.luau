@@ -42,7 +42,7 @@ local function ensureBanner(screenGui: ScreenGui?): ()
 	end
 	local banner = Instance.new("Frame")
 	banner.Name, banner.AnchorPoint = "StunAlertBanner", Vector2.new(0.5, 0)
-	banner.Position, banner.Size = UDim2.fromScale(0.5, 0.165), UDim2.fromScale(0.28, 0.042)
+	banner.Position, banner.Size = UDim2.fromScale(0.5, 0.21), UDim2.fromScale(0.28, 0.042)
 	banner.BackgroundColor3, banner.BackgroundTransparency, banner.BorderSizePixel = UITheme.BackgroundDeep, 0.18, 0
 	banner.ZIndex, banner.Visible, banner.Parent = 22, false, screenGui
 	local corner = Instance.new("UICorner")

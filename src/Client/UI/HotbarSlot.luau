@@ -202,6 +202,13 @@ local function animateSurface(group: CanvasGroup, runner: (GuiObject) -> ()): ()
 	end
 end
 
+function HotbarSlot.setKeyLabel(group: CanvasGroup, label: string): ()
+	local badge = group:FindFirstChild("KeyBadge")
+	if badge and badge:IsA("TextLabel") then
+		badge.Text = label
+	end
+end
+
 function HotbarSlot.ready(group: CanvasGroup): ()
 	animateSurface(group, UIAnimator.pulseReady)
 end

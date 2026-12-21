@@ -33,6 +33,7 @@ local cardRefs: { CardRefs } = {}
 local currentOffer: { number } = {}
 local connections: { RBXScriptConnection } = {}
 local buttonCleanups: { () -> () } = {}
+local isBlockedFn: (() -> boolean)? = nil
 
 local function hideBar(): ()
 	table.clear(currentOffer)
@@ -45,7 +46,7 @@ local function pickSlot(slotIndex: number): ()
 	if not stripFrame or not stripFrame.Visible then
 		return
 	end
-	if ModalKit.isOpen() or not CombatHudSync.isLocalAlive() then
+	if ModalKit.isOpen() or not CombatHudSync.isLocalAlive() or (isBlockedFn and isBlockedFn()) then
 		return
 	end
 	local boonId = currentOffer[slotIndex]
@@ -136,13 +137,14 @@ local function bindRemotes(): ()
 	connections[#connections + 1] = UserInputService.InputBegan:Connect(onInputBegan)
 end
 
-function SurgeBoonBar.mount(screenGui: ScreenGui): Frame
+function SurgeBoonBar.mount(screenGui: ScreenGui, blockedCheck: (() -> boolean)?): Frame
 	if stripFrame then
 		SurgeBoonBar.destroy()
 	end
+	isBlockedFn = blockedCheck
 	local bar = Instance.new("Frame")
 	bar.Name, bar.AnchorPoint = "SurgeBoonBar", Vector2.new(0.5, 0)
-	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.04), UDim2.fromScale(0.36, 0.11)
+	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.085), UDim2.fromScale(0.36, 0.11)
 	bar.BackgroundTransparency, bar.Visible, bar.ZIndex, bar.Parent = 1, false, 18, screenGui
 	ModalKit.constrain(bar, Vector2.new(360, 72), Vector2.new(500, 88))
 	local header = ModalKit.makeLabel(bar, "SurgeHeader", 12)

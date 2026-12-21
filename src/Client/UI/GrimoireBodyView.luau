@@ -1,34 +1,25 @@
 --!strict
--- Sub-vistas del Arcane Grimoire: Sidebar 7 elementos, Cámara Maestría, LockedTooltip, 5 Hechizos y 3 Ramas.
+-- Sub-vistas del Arcane Grimoire: Sidebar espaciado, Cámara Rangos Lv.1->50, SpellIcons y 3 Ramas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-
+local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
 local GrimoireBodyView = {}
 
 export type CenterRefs = {
+	RankLabel: TextLabel,
 	LevelLabel: TextLabel,
 	TierLabel: TextLabel,
 	LockedTooltip: TextLabel,
+	SealFrame: Frame,
+	CrestStroke: UIStroke?,
 	XpFill: Frame,
 	KitRows: { TextLabel },
+	KitIcons: { ImageLabel },
 }
-
-export type BranchDef = {
-	Label: string,
-	Id: string,
-	Stat: string,
-	Fill: number,
-	Accent: string,
-}
-
-export type BranchActions = {
-	OnSelect: (string) -> (),
-	OnEquip: () -> (),
-	Cleanups: { () -> () },
-}
+export type BranchDef = { Label: string, Id: string, Stat: string, Fill: number, Accent: string }
+export type BranchActions = { OnSelect: (string) -> (), OnEquip: () -> (), Cleanups: { () -> () } }
 
 local function branchAccent(key: string): Color3
 	if key == "HealthFill" then
@@ -38,7 +29,6 @@ local function branchAccent(key: string): Color3
 	end
 	return UITheme.DivineGold
 end
-
 local function decorateTab(btn: TextButton, accent: Color3, isFirst: boolean): (Frame, TextLabel?)
 	local cap = btn:FindFirstChild("Caption")
 	if cap and cap:IsA("TextLabel") then
@@ -50,20 +40,16 @@ local function decorateTab(btn: TextButton, accent: Color3, isFirst: boolean): (
 	indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
 	indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
 	indicator.Visible, indicator.Parent = isFirst, btn
-	if cap and cap:IsA("TextLabel") then
-		return indicator, cap
-	end
-	return indicator, nil
+	return indicator, (cap and cap:IsA("TextLabel")) and cap or nil
 end
-
 local function makeTabButton(rail: Frame, index: number, element: string): TextButton
 	local palette = UITheme.getElementPalette(element)
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = string.upper(element) .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0, (index - 1) * 0.143), UDim2.fromScale(1, 0.126)
+	btn.Position, btn.Size = UDim2.fromScale(0, (index - 1) * 0.144), UDim2.fromScale(1, 0.124)
 	btn.BackgroundColor3, btn.BorderSizePixel, btn.Parent = UITheme.SheenLight, 0, rail
 	ModalKit.styleSurface(btn, palette.Primary)
-	local cap = ModalKit.makeLabel(btn, "Caption", 13)
+	local cap = ModalKit.makeLabel(btn, "Caption", 12)
 	cap.Position, cap.Size = UDim2.fromScale(0.24, 0.12), UDim2.fromScale(0.72, 0.76)
 	cap.FontFace, cap.Text, cap.TextColor3 = UITheme.FontDisplay, string.upper(element), palette.Primary
 	btn:SetAttribute("ElementId", element)
@@ -80,6 +66,8 @@ function GrimoireBodyView.buildSidebar(
 	local rail = Instance.new("Frame")
 	rail.Name, rail.BackgroundTransparency = "ElementRail", 1
 	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
+	local pad = Instance.new("UIPadding")
+	pad.PaddingRight, pad.Parent = UDim.new(0.02, 0), rail
 	for index, element in elements do
 		local palette = UITheme.getElementPalette(element)
 		local btn = makeTabButton(rail, index, element)
@@ -95,57 +83,74 @@ function GrimoireBodyView.buildSidebar(
 	return tabBars, tabCaptions
 end
 
-local function buildCrestBox(col: Frame): (TextLabel, TextLabel, TextLabel, Frame)
+local function buildCrestBox(col: Frame): (Frame, TextLabel, TextLabel, TextLabel, TextLabel, Frame, UIStroke?, Frame)
 	local crest = Instance.new("Frame")
 	crest.Name, crest.BackgroundColor3, crest.BorderSizePixel = "CircleChamber", UITheme.SheenLight, 0
-	crest.Size, crest.Parent = UDim2.fromScale(1, 0.41), col
+	crest.Size, crest.Parent = UDim2.fromScale(1, 0.42), col
 	ModalKit.styleSurface(crest, UITheme.DivineGold)
-	ModalKit.addDiamond(crest, UITheme.DivineGold, UDim2.fromScale(0.5, 0.14), 0.13)
-	local levelLabel = ModalKit.makeLabel(crest, "MasteryLevel", 17)
-	levelLabel.Position, levelLabel.Size = UDim2.fromScale(0.06, 0.24), UDim2.fromScale(0.88, 0.22)
+	local seal = GrimoireRankStyle.buildConstellationSeal(crest)
+	local rankLabel = ModalKit.makeLabel(crest, "RankLabel", 11)
+	rankLabel.Position, rankLabel.Size = UDim2.fromScale(0.06, 0.22), UDim2.fromScale(0.88, 0.13)
+	rankLabel.FontFace, rankLabel.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
+	rankLabel.TextColor3, rankLabel.Text = UITheme.StrokeNeutral, "INITIATE"
+	local levelLabel = ModalKit.makeLabel(crest, "MasteryLevel", 16)
+	levelLabel.Position, levelLabel.Size = UDim2.fromScale(0.06, 0.35), UDim2.fromScale(0.88, 0.19)
 	levelLabel.FontFace, levelLabel.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
 	levelLabel.TextColor3 = UITheme.DivineGold
 	levelLabel.Text = "LV. 1 / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
 	local tierLabel = ModalKit.makeLabel(crest, "CircleTier", 10)
-	tierLabel.Position, tierLabel.Size = UDim2.fromScale(0.06, 0.47), UDim2.fromScale(0.88, 0.15)
+	tierLabel.Position, tierLabel.Size = UDim2.fromScale(0.06, 0.54), UDim2.fromScale(0.88, 0.12)
 	tierLabel.FontFace, tierLabel.TextXAlignment = UITheme.FontLabel, Enum.TextXAlignment.Center
 	tierLabel.TextColor3, tierLabel.Text = UITheme.RunicCrystal, "CIRCLE TIER 1 · AURA LOCKED"
 	local lockedTip = ModalKit.makeLabel(crest, "LockedTooltip", 10)
-	lockedTip.Position, lockedTip.Size = UDim2.fromScale(0.05, 0.62), UDim2.fromScale(0.90, 0.16)
+	lockedTip.Position, lockedTip.Size = UDim2.fromScale(0.05, 0.66), UDim2.fromScale(0.90, 0.14)
 	lockedTip.FontFace, lockedTip.TextXAlignment = UITheme.FontLabel, Enum.TextXAlignment.Center
 	lockedTip.TextColor3, lockedTip.TextWrapped, lockedTip.Visible = UITheme.HealthGlow, true, false
-	local xpFill = ModalKit.makeBar(crest, UDim2.fromScale(0.1, 0.81), UDim2.fromScale(0.8, 0.085), UITheme.DivineGold)
-	return levelLabel, tierLabel, lockedTip, xpFill
+	local xpFill = ModalKit.makeBar(crest, UDim2.fromScale(0.1, 0.83), UDim2.fromScale(0.8, 0.08), UITheme.DivineGold)
+	return crest, rankLabel, levelLabel, tierLabel, lockedTip, seal, crest:FindFirstChildOfClass("UIStroke"), xpFill
+end
+
+local function buildSpellKitRows(kitBox: Frame): ({ TextLabel }, { ImageLabel })
+	local kitRows: { TextLabel }, kitIcons: { ImageLabel } = {}, {}
+	for slot = 1, 5 do
+		local yPos = 0.19 + (slot - 1) * 0.152
+		local icon = Instance.new("ImageLabel")
+		icon.Name, icon.BackgroundTransparency, icon.ScaleType = "SpellIcon" .. tostring(slot), 1, Enum.ScaleType.Fit
+		icon.Position, icon.Size, icon.Visible, icon.Parent =
+			UDim2.fromScale(0.04, yPos), UDim2.fromScale(0.10, 0.12), false, kitBox
+		ModalKit.addDiamond(kitBox, UITheme.DivineGoldDark, UDim2.fromScale(0.08, yPos + 0.06), 0.045)
+		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
+		row.Position, row.Size = UDim2.fromScale(0.15, yPos), UDim2.fromScale(0.81, 0.125)
+		kitRows[slot], kitIcons[slot] = row, icon
+	end
+	return kitRows, kitIcons
 end
 
 function GrimoireBodyView.buildCenterChamber(surface: Frame): CenterRefs
 	local col = Instance.new("Frame")
 	col.Name, col.BackgroundTransparency = "CenterChamber", 1
 	col.Position, col.Size, col.Parent = UDim2.fromScale(0.26, 0.14), UDim2.fromScale(0.32, 0.86), surface
-	local levelLabel, tierLabel, lockedTip, xpFill = buildCrestBox(col)
+	local _, rankLbl, levelLbl, tierLbl, lockedTip, seal, stroke, xpFill = buildCrestBox(col)
 	local kitBox = Instance.new("Frame")
 	kitBox.Name, kitBox.BackgroundColor3, kitBox.BorderSizePixel = "SpellKitBox", UITheme.SheenLight, 0
 	kitBox.Position, kitBox.Size, kitBox.Parent = UDim2.fromScale(0, 0.45), UDim2.fromScale(1, 0.55), col
 	ModalKit.styleSurface(kitBox, UITheme.StrokeNeutral)
 	local kitTitle = ModalKit.makeLabel(kitBox, "KitTitle", 11)
-	kitTitle.Position, kitTitle.Size = UDim2.fromScale(0.06, 0.05), UDim2.fromScale(0.88, 0.12)
-	kitTitle.FontFace, kitTitle.TextColor3 = UITheme.FontDisplay, UITheme.DivineGold
-	kitTitle.Text = "SPELL KIT PREVIEW"
-	local kitRows: { TextLabel } = {}
-	for slot = 1, 5 do
-		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
-		row.Position, row.Size = UDim2.fromScale(0.06, 0.19 + (slot - 1) * 0.148), UDim2.fromScale(0.88, 0.125)
-		kitRows[slot] = row
-	end
+	kitTitle.Position, kitTitle.Size = UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.90, 0.12)
+	kitTitle.FontFace, kitTitle.TextColor3, kitTitle.Text = UITheme.FontDisplay, UITheme.DivineGold, "SPELL KIT PREVIEW"
+	local kitRows, kitIcons = buildSpellKitRows(kitBox)
 	return {
-		LevelLabel = levelLabel,
-		TierLabel = tierLabel,
+		RankLabel = rankLbl,
+		LevelLabel = levelLbl,
+		TierLabel = tierLbl,
 		LockedTooltip = lockedTip,
+		SealFrame = seal,
+		CrestStroke = stroke,
 		XpFill = xpFill,
 		KitRows = kitRows,
+		KitIcons = kitIcons,
 	}
 end
-
 local function buildBranchCard(
 	parent: Frame,
 	index: number,
@@ -173,9 +178,8 @@ local function buildBranchCard(
 	end)
 	return card:FindFirstChildOfClass("UIStroke"), cleanup
 end
-
 local function buildEquipButton(parent: Frame, actions: BranchActions): TextLabel?
-	local eqSpec: ModalKit.ButtonSpec = {
+	local eq = ModalKit.addButton(parent, {
 		text = "EQUIP FIRE",
 		x = 0.06,
 		y = 0.84,
@@ -183,13 +187,9 @@ local function buildEquipButton(parent: Frame, actions: BranchActions): TextLabe
 		height = 0.14,
 		accent = UITheme.DivineGold,
 		onClick = actions.OnEquip,
-	}
-	local eq = ModalKit.addButton(parent, eqSpec, actions.Cleanups)
+	}, actions.Cleanups)
 	local cap = eq:FindFirstChild("Caption")
-	if cap and cap:IsA("TextLabel") then
-		return cap
-	end
-	return nil
+	return (cap and cap:IsA("TextLabel")) and cap or nil
 end
 
 function GrimoireBodyView.buildBranchPanel(

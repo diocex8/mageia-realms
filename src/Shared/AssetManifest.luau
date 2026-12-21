@@ -1,5 +1,14 @@
 --!strict
--- Registro único de assets externos (iconos, UI esculpida v1.1, Mesh VFX M3 y SliceCenters).
+-- Registro único de assets externos (iconos, UI v1.1, Mesh VFX M3, SliceCenters, Audio 4 fases y Wordmarks).
+local function makePhaseMap()
+	return table.freeze({
+		Windup = "rbxassetid://0",
+		Release = "rbxassetid://0",
+		Travel = "rbxassetid://0",
+		Impact = "rbxassetid://0",
+	})
+end
+
 local Assets = {
 	Icons = {
 		Fire_1 = "rbxassetid://0",
@@ -77,6 +86,36 @@ local Assets = {
 	Audio = {
 		InterfaceClick = "rbxassetid://0",
 		InterfaceError = "rbxassetid://0",
+		BookFlip = "rbxassetid://0",
+		CurrencyGain = "rbxassetid://0",
+		LevelUp = "rbxassetid://0",
+		Hit1 = "rbxassetid://0",
+		Hit2 = "rbxassetid://0",
+		Hit3 = "rbxassetid://0",
+		Parry = "rbxassetid://0",
+		ReturnMenu = "rbxassetid://0",
+	},
+	SpellPhases = {
+		Fire = makePhaseMap(),
+		Lightning = makePhaseMap(),
+		Water = makePhaseMap(),
+		Wind = makePhaseMap(),
+		Ice = makePhaseMap(),
+		Mist = makePhaseMap(),
+		Storm = makePhaseMap(),
+	},
+	EconomyIcons = {
+		Essences = "rbxassetid://0",
+		Basic = "rbxassetid://0",
+		Intermediate = "rbxassetid://0",
+		Master = "rbxassetid://0",
+		Arcane = "rbxassetid://0",
+	},
+	Wordmarks = {
+		Title = "rbxassetid://0",
+		Grimoire = "rbxassetid://0",
+		FusionAltar = "rbxassetid://0",
+		RuneForge = "rbxassetid://0",
 	},
 	Animations = {
 		M1_1 = "rbxassetid://0",
@@ -103,5 +142,8 @@ table.freeze(Assets.VFXMeshes)
 table.freeze(Assets.SliceCenters)
 table.freeze(Assets.VFX)
 table.freeze(Assets.Audio)
+table.freeze(Assets.SpellPhases)
+table.freeze(Assets.EconomyIcons)
+table.freeze(Assets.Wordmarks)
 table.freeze(Assets.Animations)
 return table.freeze(Assets)

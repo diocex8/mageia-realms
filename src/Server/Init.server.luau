@@ -24,6 +24,7 @@ local MasteryService = require(ServerScriptService.Server.MasteryService)
 local FusionService = require(ServerScriptService.Server.FusionService)
 local CombatProgressionBridge = require(ServerScriptService.Server.CombatProgressionBridge)
 local VFXPrefabLoader = require(ServerScriptService.Server.VFXPrefabLoader)
+local OwnerAdminService = require(ServerScriptService.Server.OwnerAdminService)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
 	if not container:FindFirstChild(name) then
@@ -76,4 +77,5 @@ QuestService.init()
 MasteryService.init()
 FusionService.init()
 CombatProgressionBridge.init()
+OwnerAdminService.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

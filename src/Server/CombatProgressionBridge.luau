@@ -85,6 +85,13 @@ function CombatProgressionBridge.getEquippedElement(player: Player): string
 	return equippedByUser[player.UserId] or "Fire"
 end
 
+function CombatProgressionBridge.forceEquipElement(player: Player, elementId: string): ()
+	equippedByUser[player.UserId] = elementId
+	LoadoutPresetService.setFullElement(player, elementId)
+	MasteryService.syncFullSnapshot(player, elementId, nil)
+	PlayerDataService.syncClient(player)
+end
+
 function CombatProgressionBridge.isElementUnlocked(player: Player, element: string): boolean
 	local profile = PlayerDataService.getProfile(player)
 	if not profile then

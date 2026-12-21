@@ -16,6 +16,7 @@ from pathlib import Path
 
 from auditor import (
     Resultado,
+    auditar_arquitectura_estricta,
     auditar_estricto_y_contratos,
     auditar_legibilidad,
     auditar_paridad_catalogos,
@@ -96,6 +97,23 @@ def ejecutar_check() -> int:
     return 0
 
 
+def ejecutar_check_arch() -> int:
+    resultados = auditar_arquitectura_estricta(RAIZ)
+    print("=" * 72)
+    print("MAGEIA REALMS · GUARDRAILS EN CÓDIGO (ARCH-01..05)")
+    print("=" * 72)
+    for nombre, resultado in resultados:
+        marca = "PASS" if resultado.ok else "FAIL"
+        print(f"[{marca}] {nombre}: {resultado.mensaje}")
+
+    fallidos = [nombre for nombre, resultado in resultados if not resultado.ok]
+    if fallidos:
+        print(f"\nRESULTADO ARCH: FALLIDO ({len(fallidos)} de {len(resultados)} guardrails)")
+        return 1
+    print("\nRESULTADO ARCH: TODO VERDE (5/5 guardrails en código)")
+    return 0
+
+
 def ejecutar_tests() -> int:
     suite = unittest.defaultTestLoader.discover(
         start_dir=str(RAIZ / "tests"), pattern="test_*.py", top_level_dir=str(RAIZ)
@@ -107,6 +125,8 @@ def ejecutar_tests() -> int:
 def main(argv: list[str]) -> int:
     if "--test" in argv:
         return ejecutar_tests()
+    if "--check-arch" in argv:
+        return ejecutar_check_arch()
     if "--json" in argv:
         datos = {nombre.lower().split(" · ")[0].replace(" ", "_"): resultado.__dict__ for nombre, resultado in _resultados()}
         print(json.dumps(datos, ensure_ascii=False, indent=2))

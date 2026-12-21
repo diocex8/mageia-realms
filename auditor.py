@@ -273,3 +273,181 @@ def verificar_integridad_documental(raiz: Path) -> Resultado:
 
 def rutas_luau(raiz: Path) -> list[Path]:
     return sorted((raiz / "src").rglob("*.luau")) if (raiz / "src").is_dir() else []
+
+
+# ---------------------------------------------------------------------------
+# Guardrails Arquitectónicos en Código (ARCH-01..05 · Bloque 3B+)
+# Reglas movidas de .md a contratos verificables en código.
+# ---------------------------------------------------------------------------
+KIT_UI_PERMITIDOS = {
+    "uitheme.luau",
+    "uianimator.luau",
+    "modalkit.luau",
+    "magiteckit.luau",
+    "relicskindecorator.luau",
+}
+_PATRON_WAIT_SIN_TIMEOUT = re.compile(r":WaitForChild\(\s*['\"][^'\"]+['\"]\s*\)")
+_PATRON_UI_PRIMITIVA = re.compile(r'Instance\.new\(\s*["\']UI(?:Corner|Stroke|Gradient)["\']\s*\)')
+_PATRON_DISPLAY_BUILDERSANS = re.compile(r"FontDisplay\s*=.*BuilderSans", re.IGNORECASE)
+_PATRON_MUTACION_C0 = re.compile(r"\{\s*C0\s*=|\.C0\s*=")
+_CLAVES_FASE_COMBATE = ("Anticipation", "Active", "Recovery", "AnimationKey", "Counterplay")
+
+
+def _sin_comentario(linea: str) -> str:
+    return linea.split("--", 1)[0]
+
+
+def auditar_bootstrap_sin_bloqueo(raiz: Path) -> Resultado:
+    """ARCH-01 (Error #35): prohíbe WaitForChild sin timeout y exige failsafe en LoadingScreen/Init."""
+    problemas: list[str] = []
+    client_dir = raiz / "src" / "Client"
+    if not client_dir.is_dir():
+        return Resultado(False, "ARCH-01 FALLIDO: falta src/Client")
+
+    loading = client_dir / "UI" / "LoadingScreen.luau"
+    if loading.is_file():
+        texto_loading = "\n".join(_sin_comentario(l) for l in _leer(loading))
+        if "task.delay" not in texto_loading:
+            problemas.append("LoadingScreen.luau: falta failsafe automático task.delay para evitar hang infinito")
+
+    init_client = client_dir / "Init.client.luau"
+    if init_client.is_file():
+        texto_init = "\n".join(_sin_comentario(l) for l in _leer(init_client))
+        if "pcall(" not in texto_init:
+            problemas.append("Init.client.luau: inicialización de controladores sin protección pcall()")
+
+    for ruta in sorted(client_dir.rglob("*.luau")):
+        for numero, linea in enumerate(_leer(ruta), 1):
+            if _PATRON_WAIT_SIN_TIMEOUT.search(_sin_comentario(linea)):
+                problemas.append(f"{ruta.name}:{numero}: WaitForChild sin timeout numérico (riesgo hang #35)")
+
+    if problemas:
+        return Resultado(False, "ARCH-01 FALLIDO: " + "; ".join(problemas[:10]))
+    return Resultado(True, "ARCH-01 OK: bootstrap cliente protegido con pcall, timeouts y failsafe LoadingScreen")
+
+
+def auditar_bloqueo_design_system(raiz: Path) -> Resultado:
+    """ARCH-02: bloquea primitivas UI sueltas (UICorner/UIStroke/UIGradient) y addDiamond fuera de Kits."""
+    problemas: list[str] = []
+    client_dir = raiz / "src" / "Client"
+    if not client_dir.is_dir():
+        return Resultado(False, "ARCH-02 FALLIDO: falta src/Client")
+
+    for ruta in sorted(client_dir.rglob("*.luau")):
+        nombre = ruta.name.lower()
+        if nombre in KIT_UI_PERMITIDOS:
+            continue
+        for numero, linea in enumerate(_leer(ruta), 1):
+            limpia = _sin_comentario(linea)
+            match_prim = _PATRON_UI_PRIMITIVA.search(limpia)
+            if match_prim:
+                problemas.append(f"{ruta.name}:{numero}: {match_prim.group(0)} prohibido fuera de MagitecKit/ModalKit")
+            if "ModalKit.addDiamond(" in limpia:
+                problemas.append(f"{ruta.name}:{numero}: ModalKit.addDiamond prohibido (usar crest/icono real en MagitecKit)")
+
+    if problemas:
+        return Resultado(False, "ARCH-02 FALLIDO: " + "; ".join(problemas[:10]))
+    return Resultado(True, "ARCH-02 OK: todas las vistas UI consumen MagitecKit/ModalKit sin primitivas ni rombos sueltos")
+
+
+_FUENTES_ARCANAS_PERMITIDAS = (
+    "cinzel",
+    "fondamento",
+    "grenzegotisch",
+    "balthazar",
+    "merriweather",
+    "garamond",
+    "antique",
+    "patrickhand",
+)
+
+
+def auditar_tipografia_arcana(raiz: Path) -> Resultado:
+    """ARCH-03: UITheme.FontDisplay debe resolver a una tipografía arcana/fantasía (nunca BuilderSans)."""
+    ruta = raiz / "src" / "Shared" / "UITheme.luau"
+    if not ruta.is_file():
+        return Resultado(False, "ARCH-03 FALLIDO: falta src/Shared/UITheme.luau")
+    constantes: dict[str, str] = {}
+    lineas = _leer(ruta)
+    for linea in lineas:
+        limpia = _sin_comentario(linea)
+        const = re.search(r"\blocal\s+(\w+)\s*=\s*['\"]([^'\"]+)['\"]", limpia)
+        if const:
+            constantes[const.group(1)] = const.group(2)
+    for numero, linea in enumerate(lineas, 1):
+        limpia = _sin_comentario(linea)
+        if "FontDisplay" not in limpia or "=" not in limpia:
+            continue
+        valor = limpia
+        for nombre_var, contenido in constantes.items():
+            valor = re.sub(rf"\b{re.escape(nombre_var)}\b", contenido, valor)
+        valor_low = valor.lower()
+        if "buildersans" in valor_low or not any(f in valor_low for f in _FUENTES_ARCANAS_PERMITIDAS):
+            return Resultado(
+                False,
+                f"ARCH-03 FALLIDO: UITheme.luau:{numero}: FontDisplay debe usar fuente arcana (Cinzel/Fondamento/GrenzeGotisch/Merriweather), no BuilderSans",
+            )
+    return Resultado(True, "ARCH-03 OK: UITheme.FontDisplay usa tipografía arcana de alto contraste")
+
+
+def auditar_contrato_fases_combate(raiz: Path) -> Resultado:
+    """ARCH-04: todo hechizo debe declarar Anticipation, Active, Recovery, AnimationKey y Counterplay."""
+    spells_path = raiz / "src" / "Shared" / "SpellDefinitions.luau"
+    profile_path = raiz / "src" / "Shared" / "SpellCombatProfile.luau"
+    if not spells_path.is_file():
+        return Resultado(False, "ARCH-04 FALLIDO: falta src/Shared/SpellDefinitions.luau")
+    if not profile_path.is_file():
+        return Resultado(False, "ARCH-04 FALLIDO: falta src/Shared/SpellCombatProfile.luau (contrato obligatorio de fases)")
+
+    texto_spells = spells_path.read_text(encoding="utf-8", errors="replace")
+    hechizos = set(re.findall(r"Spells\.(\w+)", texto_spells))
+    hechizos |= set(re.findall(r"\bId\s*=\s*['\"](\w+)['\"]", texto_spells))
+    texto_profile = profile_path.read_text(encoding="utf-8", errors="replace")
+    if "table.freeze" not in texto_profile:
+        return Resultado(False, "ARCH-04 FALLIDO: SpellCombatProfile.luau sin table.freeze")
+
+    problemas: list[str] = []
+    for clave in _CLAVES_FASE_COMBATE:
+        if clave not in texto_profile:
+            problemas.append(f"falta campo estructural '{clave}'")
+    for spell_id in sorted(hechizos):
+        if spell_id not in texto_profile:
+            problemas.append(f"{spell_id} sin perfil de fases")
+
+    if problemas:
+        return Resultado(False, "ARCH-04 FALLIDO: " + "; ".join(problemas[:10]))
+    return Resultado(True, f"ARCH-04 OK: {len(hechizos)}/{len(hechizos)} hechizos con contrato de fases y counterplay")
+
+
+def auditar_animacion_dinamica(raiz: Path) -> Resultado:
+    """ARCH-05 (Error #36): prohíbe congelado estático Motor6D.C0 y exige PreSimulation .Transform + AnimationPriority."""
+    ruta = raiz / "src" / "Client" / "CharacterAnimationController.luau"
+    if not ruta.is_file():
+        return Resultado(False, "ARCH-05 FALLIDO: falta src/Client/CharacterAnimationController.luau")
+
+    lineas = _leer(ruta)
+    codigo = "\n".join(_codigo(l) for l in lineas)
+    problemas: list[str] = []
+    if _PATRON_MUTACION_C0.search(codigo):
+        problemas.append("mutación/tween de Motor6D.C0 prohibido (Error #36: usar .Transform en PreSimulation)")
+    if "PreSimulation" not in codigo and "Stepped" not in codigo:
+        problemas.append("falta ciclo RunService.PreSimulation para curvas procedurales")
+    if ".Transform" not in codigo:
+        problemas.append("falta aplicación sobre Motor6D.Transform")
+    if "AnimationPriority" not in codigo:
+        problemas.append("falta jerarquía Enum.AnimationPriority (Action..Action4)")
+
+    if problemas:
+        return Resultado(False, "ARCH-05 FALLIDO: " + "; ".join(problemas))
+    return Resultado(True, "ARCH-05 OK: animaciones multi-fase vía PreSimulation .Transform + AnimationPriority")
+
+
+def auditar_arquitectura_estricta(raiz: Path) -> list[tuple[str, Resultado]]:
+    return [
+        ("ARCH-01 · Bootstrap Anti-Hang (#35)", auditar_bootstrap_sin_bloqueo(raiz)),
+        ("ARCH-02 · Design System Lock (Anti-Slop)", auditar_bloqueo_design_system(raiz)),
+        ("ARCH-03 · Tipografía Arcana (UITheme)", auditar_tipografia_arcana(raiz)),
+        ("ARCH-04 · Contrato Fases Combate (35/35)", auditar_contrato_fases_combate(raiz)),
+        ("ARCH-05 · Animación Dinámica (#36)", auditar_animacion_dinamica(raiz)),
+    ]
+

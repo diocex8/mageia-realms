@@ -107,6 +107,23 @@ if hudGui then
 		#brokenText == 0,
 		#brokenText == 0 and "all visible TextLabels fit" or table.concat(brokenText, ", ")
 	)
+
+	-- 3b. Error #37: los 5 botones del rail del dock deben seguir visibles en Arena/Combate
+	local dock = hudGui:FindFirstChild("EconomyDockView", true)
+	if dock and dock:IsA("GuiObject") and dock.Visible then
+		local hiddenRail = {}
+		for _, btnName in { "GRIMOIREButton", "ALTARButton", "SHOPButton", "QUESTSButton", "KEYSButton" } do
+			local btn = dock:FindFirstChild(btnName, true)
+			if not btn or not btn:IsA("GuiObject") or not btn.Visible then
+				table.insert(hiddenRail, btnName)
+			end
+		end
+		assertCheck(
+			"DockRailAllVisible_Err37",
+			#hiddenRail == 0,
+			#hiddenRail == 0 and "5/5 rail buttons visible" or ("hidden: " .. table.concat(hiddenRail, ", "))
+		)
+	end
 end
 
 -- 4. Verificación de rig animado del jugador

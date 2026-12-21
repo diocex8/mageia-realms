@@ -1,59 +1,77 @@
-# Guía de VFX Volumétricos y Animación en Roblox Studio (`Mageia Realms`)
+# Guía de VFX Modulares (Flipbooks + Meshes + Beams) y Animación R15 (`Mageia Realms` v2.0)
 
-> **Propósito:** Elevar los VFX y animaciones de hechizos a nivel AAA **sin usar Unity** (y sin depender de licencias de Unreal), aprovechando Roblox Studio nativo + nuestros **`18/18` Mesh VFX en Blender 3.6 LTS** (`assets_src/exports/vfx/`).
-> **Referencia técnica analizada:** `UNREAL VFX TO ROBLOX STUDIO EXPORT` (`youtube.com/watch?v=PCqbjtha_6o` · *Astra 6.3* — reconstrucción multicapa de efectos volumétricos en Roblox Studio).
+> **Propósito:** Definir la arquitectura real de **VFX, modelos, ataques y animaciones** en Roblox Studio a nivel AAA/Anime (*Elemental Battlegrounds*, *Blox Fruits*, *Strongest Battlegrounds*), usando **bloques atómicos reutilizables** (Flipbooks `4×4`/`8×8` + Meshes low-poly + Beams/Trails + Object Pool) en lugar del anti-patrón de "1 modelo estático por ataque".
+> **Fuentes verificadas:** Documentación oficial Roblox Creator Docs (`ParticleEmitter.FlipbookLayout`, `Beam.TextureSpeed`, `Animator`, `AnimationPriority`, `RunService.PreSimulation`, `Motor6D.Transform`) + auditoría técnica del proyecto (`2026-12-21`).
 
 ---
 
-## 1. Qué Hace que un VFX Parezca "Barato" vs. Volumétrico AAA
+## 1. Arquitectura Correcta: Librería Atómica Modular vs. "1 Modelo por Ataque"
 
-| Problema Clásico en Roblox | Por qué se ve plano | Solución de Arquitectura (`Mageia Realms`) |
+**NO se construye 1 modelo 3D único por cada uno de los 35 hechizos.** Los juegos profesionales de combate en Roblox combinan **4 pilares reutilizables** ensamblados por datos en el cliente:
+
+| Pilar Reutilizable | Cantidad necesaria para todo el juego | Qué hace en combate | Propiedades clave en Roblox |
+|---|---|---|---|
+| **1. Flipbook Sprite Sheets (`ParticleEmitter`)** | **8–12 texturas `1024×1024` (`Grid4x4` o `Grid8x8`)** | Llamas animadas (ignición → pico → brasa), humo con volumen, chispas de impacto, salpicaduras de agua, arcos eléctricos, cortes anime. | `FlipbookLayout = Grid4x4` (o `8x8`), `FlipbookMode = OneShot` (para impactos: dura exactamente `Lifetime`, ignora `FlipbookFramerate`) o `Loop` (auras/proyectiles), `Rate = 0` + `:Emit(N)`. |
+| **2. Meshes 3D Low-Poly (`MeshPart`)** | **6–12 arquetipos geométricos** (ya tenemos 18 en Blender `assets_src/exports/vfx/`) | Silueta 360° que un billboard 2D jamás logra: conos, anillos de choque, crecientes de corte, embudos/tornados, pilares y cristales. | **NO usar `Neon` sólido puro sin textura** (se quema con `Bloom`). Usar `ForceField` / `Texture` con máscara alfa y desplazamiento UV (`OffsetStudsU/V`) + núcleo brillante + humo oscuro de contraste. |
+| **3. `Beam` y `Trail` con textura alfa** | **4–6 texturas lineales tileables** | Rayos, haces continuos, estelas de proyectil, líneas de velocidad en Dash/Slide y arcos de golpe M1. | `Beam.TextureSpeed > 0`, `FaceCamera = true`, `LightEmission = 1`, `Transparency` con curva `NumberSequence` suave en los extremos. |
+| **4. Recetas por Datos + Object Pool Cliente** | **1 tabla congelada (`SpellCombatProfile` + `VFXRecipes`)** | Cada hechizo declara qué flipbooks, meshes, beams, luces, shake y audio combina en cada fase (`Anticipation → Release → Travel → Impact`). | Pool pre-creado en `Workspace/MageiaVFXPool` (reutilizar `MeshPart`/`Emitter`/`Trail` con `:Clear()`, **cero `:Clone()`/`:Destroy()` por casteo**). |
+
+### Por qué fallaba nuestro VFX anterior (5 errores reales detectados el 2026-12-21)
+1. **Partículas default de Roblox sin Flipbook (`VFXMeshLayers.luau:81-92`):** `emitBurst` creaba `ParticleEmitter` **sin `.Texture` ni `.FlipbookLayout`**, emitiendo puntos blancos genéricos de Roblox en los 35 hechizos.
+2. **Mallas Blender forzadas a `Neon` sólido (`VFXMeshLayers.luau:77`):** Pintar toda la malla en `Enum.Material.Neon` plano borra el relieve 3D bajo el `BloomEffect` y produce un bloque brillante sin detalle.
+3. **Proyectil visual desincronizado del hitbox real (`Error #38`):** `VFXMeshLayers.renderTravel` siempre volaba `36 studs` en `0.55 s` y no se detenía al impactar, mientras el servidor (`SpellDeliveryService`) volaba a `120–200 studs/s` hasta `160 studs`.
+4. **Daño instantáneo ignorando `Windup` (`Error #39`):** `SpellDeliveryService.execute` disparaba `"Windup"` y en el mismo milisegundo aplicaba el daño de `AoE`/`Ultimate`, rompiendo la sincronía entre animación, telégrafo y ventana de `Parry`/`Dodge`.
+5. **Object Pool falso:** `VFXMeshLayers` y `VFXRecipes` clonaban y destruían `MeshPart`, `Part`, `ParticleEmitter` y `Trail` en cada casteo en vez de reciclarlos.
+
+---
+
+## 2. Cómo Se Sincronizan Ataques, Hitboxes, Animaciones y VFX (Pipeline Profesional)
+
+Todo hechizo en `Mageia Realms` se rige por **un único contrato temporal (`src/Shared/SpellCombatProfile.luau`, 35/35)** dividido en 4 fases reales tanto en Servidor como en Cliente:
+
+```text
+[1. ANTICIPATION / WINDUP]  (ej. 0.14 s ligero · 0.42 s AoE · 0.78 s Ultimate)
+  • Servidor: registra casteo pendiente; si el caster muere o recibe Stun y Interruptible=true, CANCELA el hechizo antes del impacto.
+  • Cliente: dispara AnimationTrack (Action/Action2/Action4) o curva PreSimulation .Transform fase 1 + Flipbook de carga + Telegraph de suelo + Audio Windup.
+
+[2. ACTIVE / RELEASE]       (frame exacto = fin de Anticipation / KeyframeMarker "CastPoint")
+  • Servidor: AHORA ejecuta el hitbox (AoE/Ultimate/Shield) o spawnea el proyectil paso-a-paso con velocidad real y castId.
+  • Cliente: ejecuta el snap de brazo/torso (fase 2 de animación) + flash PointLight + Mesh direccional + Audio Release.
+
+[3. TRAVEL]                 (solo Projectile y Dash; sincronizado por castId + speed + maxRange)
+  • Servidor: raycast stepped por Heartbeat; al chocar con enemigo o muro emite Impact(castId, hitPos).
+  • Cliente: mueve el proyectil visual a la MISMA velocidad (`speed`) con Flipbook `Loop` + `Trail`; al recibir `Impact(castId)` detiene y recicla el proyectil en el punto exacto.
+
+[4. IMPACT + RECOVERY]      (impacto en objetivo + 0.12–0.30 s de retorno natural del cuerpo)
+  • Cliente: Flipbook `OneShot` (`FlameBurst_4x4`/`SparkBurst_4x4`/`WaterSplash_4x4`) + Shockwave Mesh + Humo oscuro contraste (`LightEmission 0.15`) + Highlight fugaz + CameraShake + Audio Impact + curva fase 3 de recuperación de postura.
+```
+
+---
+
+## 3. Catálogo Base de Flipbooks Recomendados (`AssetManifest.VFXFlipbooks`)
+
+Con solo **8 sprite sheets `1024×1024` (`Grid4x4`, fondo negro para `LightEmission = 1` o alfa transparente para humo)** cubrimos los **7 elementos y 35 hechizos** tiñéndolos por `ColorSequence` de `UITheme.Elements`:
+
+| Clave en `AssetManifest` | Grid / Modo | Uso en `Mageia Realms` |
 |---|---|---|
-| **Un solo `ParticleEmitter` 2D (billboard)** | Al girar la cámara alrededor del ataque, la textura se aplana y delata un cuadrado 2D. | **Reconstrucción volumétrica por capas:** combinar `MeshPart` 3D de Blender + `ParticleEmitter` con `FlipbookLayout` (`4×4`/`8×8`) + `Beam`/`Trail` + luz puntual. |
-| **Efecto sin fases temporales** | Todo aparece y muere en el mismo frame: cero peso, cero lectura competitiva (*counterplay*). | **Curva de 4 Fases obligatoria:** `Anticipation (25%)` → `Release Snap (10%)` → `Impact + Hitstop (0.04–0.06 s)` → `Decay & Residue (65%)`. |
-| **Texturas estáticas sin dirección** | Un cilindro o aro que solo crece se siente de juguete. | **UV Scrolling `[0..1]` + Rotación + Escala asimétrica:** nuestros 18 `.fbx` ya tienen UV `[0..1]` limpios para desplazar máscaras de erosión y energía sobre la malla 3D. |
-| **Ejecutar tweens/partículas en el Servidor** | Lag a 20 Hz y congestión de red. | **100% Cliente (`VFXController` + Object Pool):** el servidor solo envía `{ spellId, phase, origin, aimDirection }` por `UnreliableRemoteEvent`. |
+| `FlameBurst_4x4` | `Grid4x4` · `OneShot` / `Loop` | `Fire` (proyectil, explosiones, quemadura `Burn`) y núcleo de `Firestorm`. |
+| `SmokePuff_4x4` | `Grid4x4` · `OneShot` (alfa, `LightEmission 0.15`) | Contraste oscuro detrás de explosiones, `Mist`, polvo de `Dash`/`Slide` y caídas. |
+| `SparkSlash_4x4` | `Grid4x4` · `OneShot` | Chispas de `M1`, `Parry`, `Wind`, `Lightning` y `Storm`. |
+| `LightningArc_4x4` | `Grid4x4` · `Loop` / `OneShot` | Descargas de `Lightning`, `Storm`, `Superconduct` y `Stun`. |
+| `WaterSplash_4x4` | `Grid4x4` · `OneShot` | Salpicaduras de `Water`, `VaporBurst` y `Wet`. |
+| `FrostShatter_4x4` | `Grid4x4` · `OneShot` | Fragmentación de `Ice`, `Shatter` y escarcha. |
+| `ArcaneRing_1x1` | `1×1` (rotación `RotSpeed`) | Sello rúnico en suelo (`Windup`, `Mana-Step`, `Ultimate Telegraph`). |
+| `EnergyStreak_Beam` | Tileable horizontal (`Beam`/`Trail`) | Estela de proyectiles, dash y haces de energía (`TextureSpeed = 3..6`). |
 
 ---
 
-## 2. Anatomía Volumétrica en 7 Capas por Hechizo (Sin Unity)
+## 4. Estándar de Animaciones R15 (`Error #36` / `ARCH-05`)
 
-Inspirado directamente en la descomposición capa por capa de `PCqbjtha_6o` (*Summon*, *Flame Stream*, *Whirl Ball*), todo hechizo insignia (`Slot 2 AoE`, `Slot 5 Ultimate` y `Fusiones`) se construye en cliente separando **hasta 7 capas independientes** sobre un `Model`/ancla del pool `MageiaVFXPool`:
-
-| Capa | Instancia Roblox Nativa | Qué Aporta al *Game Feel* | Presupuesto / Propiedad Clave |
-|---|---|---|---|
-| **1. Núcleo 3D (`Core Mesh`)** | `MeshPart` (`.fbx` de Blender `assets_src/exports/vfx/`) | Silueta volumétrica legible desde cualquier ángulo 360° (ej. `fire_pillar_crown`, `ice_shard_cluster`, `storm_cyclone_funnel`). | `Material = Neon` o `SurfaceAppearance`, `CanCollide = false`, Tween `Scale` explosivo (`Exponential/Out` `0.12 s`) + rotación axial. |
-| **2. Anillo de Suelo (`Ground Shockwave`)** | `MeshPart` plano (`*_ring.fbx`) + `Decal` temporal | Ancla el impacto al terreno y comunica el radio exacto del hitbox al rival. | Expande en XZ `0.2 → 1.4` en `0.18 s`, `Transparency 0 → 1` en `0.28 s`. |
-| **3. Cintas / Velos (`Ribbon / Slash Mesh`)** | `MeshPart` (`wind_slash_arc`, `mist_veil_ribbon`, `water_wave_crescent`) | Sensación direccional de corte, corriente o torbellino que un billboard jamás logra. | Rotación rápida + `Texture` con `OffsetStudsU/V` animado o `Transparency` escalonada. |
-| **4. Humo / Polvo Flipbook (`Volumetric Dust`)** | `ParticleEmitter` con `FlipbookLayout = Grid4x4` | Volumen orgánico y disipación sin bordes duros. | `FlipbookMode = OneShot`, `LightEmission = 0.2` (humo oscuro) o `0.85` (energía), `Emit(6..14)` desde pool. |
-| **5. Chispas / Escombros (`Sparks & Debris`)** | `ParticleEmitter` (`Orientation = VelocityParallel`) | Velocidad percibida, dirección de impacto y gravedad física. | `Acceleration = Vector3.new(0, -35, 0)`, `Drag = 4`, `Size` afilado al inicio y `0` al final. |
-| **6. Energía Continua (`Beams & Trails`)** | `Beam` (con `TextureSpeed > 0`) + `Trail` en proyectil | Conecta al lanzador con el impacto (rayos `Storm`, látigos `Water`, arcos `Lightning`). | `CurveSize0/1` distinto de 0, `LightEmission = 1`, `Transparency` suave en extremos. |
-| **7. Feedback Sensorial (`Juice`)** | `PointLight` + `Highlight` + `CameraShake` + `Hitstop` + `Audio` | Confirma el golpe en `< 50 ms` incluso a distancia y diferencia ataques ligeros de definitivos. | `PointLight` flash `0.10 s`, `Highlight` blanco/elemental `0.08 s`, `CameraShake` atenuado por `1 / max(1, dist/25)`, `PlaybackSpeed` `±8%`. |
-
----
-
-## 3. Mapa de Uso de los `18/18` Mesh VFX de Blender (`assets_src/exports/vfx/`)
-
-| Elemento | Mesh 1 (Proyectil / Corte) | Mesh 2 (Anillo / Suelo) | Mesh 3 (Pilar / Definitiva) |
-|---|---|---|---|
-| **Fire** | `fire_slash_arc.fbx` | `fire_impact_ring.fbx` | `fire_pillar_crown.fbx` |
-| **Lightning** | `lightning_bolt_spear.fbx` | `lightning_shock_ring.fbx` | `lightning_arc_cage.fbx` |
-| **Water** | `water_wave_crescent.fbx` | `water_vortex_ring.fbx` | `water_geyser_column.fbx` |
-| **Wind** | `wind_slash_arc.fbx` | `wind_gust_ring.fbx` | `wind_tornado_ribbon.fbx` |
-| **Ice / Mist** | `ice_shard_cluster.fbx` | `ice_frost_ring.fbx` | `mist_veil_ribbon.fbx` |
-| **Storm** | `storm_bolt_trident.fbx` | `storm_thunder_ring.fbx` | `storm_cyclone_funnel.fbx` |
-
----
-
-## 4. Curvas de Animación y Reglas de Rendimiento (60 FPS en Móvil)
-
-1. **Principio de Contraste Temporal (Anticipation → Snap → Hold → Decay):**
-   - `Windup`: escala lenta `0.3 → 0.8` (`Quad/In`), partículas convergentes (`Speed < 0` hacia el centro), sonido ascendente.
-   - `Release / Impact`: salto casi instantáneo (`0.06–0.12 s`, `Exponential/Out` o `Quart/Out`) — jamás usar `Linear` para explosiones.
-   - `Impact Frame / Hitstop`: en `Ultimate` y `Parry`, micro-congelación visual de `0.04–0.05 s` + pulso de FOV (`+3°` y retorno suave en `0.15 s`) ejecutado solo en `ImpactJuiceController`.
-   - `Decay`: caída suave (`Quad/Out`, `0.30–0.65 s`) mientras las brasas/gotas/copos residuales se apagan por separado.
-2. **Contraste de Valor (3 Tonos por Efecto):** núcleo casi blanco (`SheenLight`), cuerpo con `Primary` saturado y borde/humo en `DarkShade` (`UITheme.Elements[elem]`). Sin oscuro de contraste, el `Neon` parece lavado.
-3. **Presupuesto Estricto de Rendimiento:**
-   - Máximo **25–40 partículas emitidas por ráfaga** en móvil (`UserInputService.TouchEnabled` reduce `Emit` al `60%`).
-   - Reutilizar todos los `MeshPart` y `Attachment` desde `MageiaVFXPool` (0 `Instance.new` en bucles rápidos; limpieza obligatoria en `.Destroying`).
-   - Animaciones de personaje R15 en Blender (M8): **1 pista/acción por `.fbx`**, prioridad `Action2` para `Windup`/`Cast` y `Action3` para `Ultimate`/`Hitstop`.
+1. **Jerarquía oficial de `Enum.AnimationPriority`:**
+   - `Idle` / `Movement`: locomoción arcana base (postura de combate, carrera inclinada).
+   - `Action`: combo `M1_1..3` (solo tren superior cuando el jugador camina).
+   - `Action2`: hechizos `Slot 1..4` (`Cast_Light`, `Cast_Heavy`, `Shield`).
+   - `Action3`: movilidad defensiva (`Dash`, `AirStep`, `Slide`, `Guard`, `Evasive`).
+   - `Action4`: `Ultimate` (cuerpo completo) y reacciones de `Stun`/`Parry`.
+2. **Prohibido mutar o tweenear `Motor6D.C0`:** el fallback procedural mientras se completan todos los clips `.fbx`/R15 debe ejecutarse en **`RunService.PreSimulation`** aplicando curvas suaves en 3 tramos (`Anticipation → Strike → Recovery`) sobre **`Motor6D.Transform`**, compatible con `Animator`.
+3. **Presupuesto de rendimiento (60 FPS en móvil):** máximo `25–40` partículas emitidas por ráfaga (`60%` en `UserInputService.TouchEnabled`), 100% cliente vía `UnreliableRemoteEvent`, 0 fugas en `.Destroying` y reciclaje real desde `MageiaVFXPool`.

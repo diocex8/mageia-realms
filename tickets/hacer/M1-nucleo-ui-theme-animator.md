@@ -24,10 +24,10 @@ reabierto_en: "2026-12-19 (faltan iconos reales, skins 9-Slice enlazados y pulid
 - [x] **Fixes de combate/HUD (2026-12-18):** Recarga líquida de maná + `RegenEdge` cian, Vida congelada en `0%` al morir y reset limpio al reaparecer, barrido de cooldown deduplicado (Error `#29`) con `SpellName` atenuado durante CD.
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
-- [ ] **Calibrar marcos 9-Slice esculpidos v1.1 en HUD:** IDs reales ya enlazados y cargando `Success` 6/6 (`038`); falta ajustar `SliceScale` (`0.24–0.28`) y padding de `RelicCrest`/`Label`/`ValueText`/`SpellName` en Bloque 3 de `M6.5`.
+- [ ] **HUD Health/Mana 1:1 (Compuesto 3 Partes — reemplaza 9-Slice roto):** Medallón Octogonal (`ScaleType.Fit`, `ClipsDescendants = false`) + 2 barras apiladas (`HEALTH` `"562 / 720"` + `GhostFill`, `MANA` `"320 / 500"`), cabeceras externas, End-Caps `ScaleType.Fit` (PROHIBIDO `ScaleType.Slice`) y divisores dorados `25/50/75%` vía `MagitecKit.luau`.
 - [ ] **Iconos personalizados de hechizos en la Hotbar:** reemplazar el texto temporal (`Fireball`, `Solar Burst`, etc.) por los 35 iconos `512×512 PNG` transparentes (Style Lock *Hades*) en `AssetManifest.Icons`.
-- [ ] **Tipografía arcana coherente en `UITheme.luau`:** sustituir fuentes con aspecto de plantilla plana por jerarquía editorial arcana + wordmarks donde corresponda (`IDEA-134`).
-- [ ] **Margen inferior móvil Portrait:** ajustar posición de `HUDView` en iPhone Portrait para no solaparse con el thumbstick nativo de Roblox.
+- [ ] **Tipografía arcana coherente en `UITheme.luau` (`ARCH-03`):** sustituir `BuilderSans` en `FontDisplay` por tipografía arcana (`Cinzel`/`Fondamento`) + wordmarks donde corresponda (`IDEA-134`).
+- [ ] **Margen inferior móvil Portrait:** ajustar posición de `HUDView` en móvil (`844×390` y portrait) para 0 solapes con el thumbstick nativo de Roblox.
 - [ ] **Slot visual de movilidad (`Mana-Step Q`) y avisos discretos de defensa (`F PARRY · R EVASIVE`)** integrados limpiamente junto a la Hotbar sin ruido.
 
 ## Criterio de Listo (Gate Definitivo)

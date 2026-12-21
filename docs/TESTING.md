@@ -1,44 +1,35 @@
-# 🧪 Sistema de Testing y Auditoría de los 3 Sub-tests (`Mageia Realms`)
+# 🧪 Sistema de Testing y Auditoría en 4 Capas (`Mageia Realms` v2.0)
 
-> Basado en la Regla de Oro de `std agent` y `auto-cotization`, adaptada a Luau `--!strict`, seguridad anti-exploit de Roblox y diseño UI/UX anti-genérico.
-
----
-
-## 1. Los 3 Sub-tests Automatizados (`python main.py --check`)
-
-### Sub-test 1: Contratos Luau (`--!strict`), Datos de Hechizos y Casos Borde
-- Verifica que el 100% de los archivos `.luau` en `src/` declaren `--!strict` en su primera línea.
-- Verifica que todo `ModuleScript` en `src/Shared/` retorne una tabla tipada o congelada (`table.freeze`).
-- Valida la integridad cruzada entre `SpellDefinitions.luau`, `UITheme.luau`, `ElementVFXProfile.luau` y `AssetManifest.luau`:
-  - Todo elemento en `SpellDefinitions` tiene su paleta en `UITheme.Elements` y su perfil de 4 fases (`Windup`, `Release`, `Travel`, `Impact`) en `ElementVFXProfile`.
-  - Todo hechizo tiene `manaCost > 0`, `cooldownSeconds > 0`, `baseDamage >= 0` y `slot` entre `1` y `5`.
-
-### Sub-test 2: Seguridad Roblox Anti-Exploit (Server-Authoritative)
-- Escanea todos los scripts de `src/Server/`:
-  - **Prohibición absoluta de `InvokeClient`:** Falla si aparece `:InvokeClient(` en cualquier archivo del proyecto.
-  - **Validación obligatoria de `OnServerEvent`:** Todo manejador de `OnServerEvent` debe incluir validación de tipos (`typeof`) y protección anti-`NaN` o delegar al validador central de payloads.
-  - **Cero efectos visuales pesados en servidor:** Falla si un script en `src/Server/` instancia `TweenService:Create` sobre propiedades visuales o llama a `:Emit(` directamente en el servidor.
-
-### Sub-test 3: Auditoría de Legibilidad Humana (`clean-code`) y Anti-UI Genérica
-- **Límites estructurales para lectura humana en < 2 minutos:**
-  - Máximo **220 líneas** por archivo `.luau`.
-  - Máximo **30 líneas** por función `function ... end`.
-  - Máximo **4 parámetros** por función.
-  - Prohibidos los nombres crípticos (`x`, `tmp`, `data2`, `proc`, `tbl`, `val1`).
-- **Reglas Anti-UI Genérica:**
-  - Ningún archivo fuera de `src/Shared/UITheme.luau` y `src/Shared/ElementVFXProfile.luau` puede contener llamadas crudas a `Color3.fromRGB(` o `Enum.Font.`.
-  - Todo módulo de vista en `src/Client/UI/` debe referenciar `UITheme` y `UIAnimator`.
+> **Constitución operativa detallada:** ver `docs/QA_TESTING_MATRIX.md`.
+> **Regla de oro:** Ningún feature de UI, combate, animación o progresión se cierra sin pasar **los 4 niveles** (positivos, negativos, geometría real y flujo Play Solo).
 
 ---
 
-## 2. Matriz de Pruebas en Roblox Studio (Antes de Cerrar Cada Fase M1–M6)
+## 1. Capa 1 — Gate Estático + Guardrails en Código (`python main.py`)
 
-| # | Escenario de Prueba | Herramienta en Studio | Resultado Esperado |
-|---|---|---|---|
-| 1 | **Spam de Teclas 1–5 en Ráfaga (20 pulsaciones/s)** | Play Solo + Output | `InputController` filtra localmente; `CombatService` aplica rate-limit sin errores ni doble cobro de maná. |
-| 2 | **Payload Malicioso desde Cliente (`NaN`, `math.huge`, `spellId` inexistente)** | Command Bar / MCP | `CombatService` rechaza el paquete en silencio o registra intento inválido sin dañar el estado del servidor. |
-| 3 | **Casteo bajo Estado Alterado (`Stun` / `Freeze`)** | 2-Player Local Server | El servidor bloquea el lanzamiento aunque el cliente intente forzar `FireServer`. |
-| 4 | **Escalado en Móvil (iPhone 14 / Android 360x800)** | Device Simulator | `DeviceSafeInsets` evita el notch; `ScreenScaler` mantiene botones ≥ 48px; los iconos conservan proporción 1:1. |
-| 5 | **Escalado en 4K / Ultrawide (2560x1440)** | Device Simulator | `UIScale` escala `UIStroke.Thickness` y textos proporcionalmente; la hotbar permanece centrada. |
-| 6 | **Latencia Alta (`200 ms` Ping)** | Network Simulator | El `Windup` local inicia al instante; la confirmación del servidor llega sin tirones bruscos de cámara. |
-| 7 | **Desconexión a Mitad de un Hechizo (`PlayerRemoving`)** | Local Server | El servidor limpia el estado del jugador, cancela proyectiles pendientes y libera el session-lock del `DataStore`. |
+### A. Los 3 Sub-tests Base (`python main.py --check`)
+1. **Sub-test 1 (Contratos `--!strict` + paridad):** 100% archivos en `src/` inician con `--!strict`; catálogos compartidos congelados con `table.freeze`; paridad `35` hechizos × `7` elementos entre `SpellDefinitions`, `UITheme`, `ElementVFXProfile` y `AssetManifest`.
+2. **Sub-test 2 (Seguridad Anti-Exploit):** prohíbe `:InvokeClient(`; exige `typeof()`/validador, anti-`NaN`, `Magnitude` y rate-limit por `UserId` en todo `OnServerEvent`; prohíbe `TweenService:Create`/`:Emit(` en `src/Server/`.
+3. **Sub-test 3 (Legibilidad y Anti-UI):** máximo `220` lín./archivo, `30` lín./función, `4` parámetros; prohíbe `Color3.*`/`Font.*`/`Enum.Font.*` fuera de `UITheme`/`ElementVFXProfile`, `UDim2.fromOffset` en `Client/UI`, nombres basura y conexiones/tweens sin `.Destroying`.
+
+### B. Guardrails Arquitectónicos en Código (`python main.py --check-arch` + `tests/test_arch_guardrails.py`)
+Mueve las reglas de `.md` a contratos ejecutables:
+- **`ARCH-01` (Bootstrap Anti-Hang `#35`):** prohíbe `WaitForChild` sin timeout numérico en `src/Client/`, exige `pcall()` en `Init.client.luau` y failsafe `task.delay` en `LoadingScreen.luau`.
+- **`ARCH-02` (Design System Lock):** prohíbe `Instance.new("UICorner"|"UIStroke"|"UIGradient")` y `ModalKit.addDiamond` fuera de `MagitecKit`/`ModalKit`/`RelicSkinDecorator`.
+- **`ARCH-03` (Tipografía Arcana):** prohíbe `BuilderSans` en `UITheme.FontDisplay` (exige fuente arcana como `Cinzel`/`Fondamento`).
+- **`ARCH-04` (Contrato de Fases `35/35`):** exige `src/Shared/SpellCombatProfile.luau` congelado con `Anticipation`, `Active`, `Recovery`, `AnimationKey` y `Counterplay`.
+- **`ARCH-05` (Animación Dinámica `#36`):** prohíbe tween/mutación de `Motor6D.C0` y exige `RunService.PreSimulation` + `.Transform` + `Enum.AnimationPriority`.
+
+---
+
+## 2. Capa 2 — Tests Unitarios e Interacciones Cruzadas (`python main.py --test` + `lune`)
+- **Python (`93+` tests):** aceptación `REQ-M1..M6` + `test_subtests_roblox.py` + `test_arch_guardrails.py`.
+- **Lune (`tests/luau/*.spec.luau`):** matemáticas puras de M1–M6 + **`m65_interactions.spec.luau`** (positivos y negativos: `Lobby×Combate`, `Modal×Hotkeys`, `Muerto×Recursos`, `CD×MasterySync`, `InCombat×ReturnMenu`, `Guard F × Botones HUD (#37)`, `Stun×Expiración`, `Fases×Counterplay`).
+
+---
+
+## 3. Capas 3 y 4 — Verificación Visual, Geométrica y End-to-End en Play Solo (`tools/qa_play_solo_matrix.lua`)
+Ejecutado vía Studio MCP antes de cada merge/publish:
+- **Bootstrap:** `LoadingScreen` cerrado en `< 3.5 s`, `19/19` remotos, `0` `RemoteFunction`, `0` errores consola.
+- **Geometría (`AABB`):** `0` solapamientos en `1920×1080`, `1280×720` y móvil `844×390`; `TopBar >= 54 px`; `MedallionUnclipped`; `TextFits == true`; `5/5` botones del dock visibles tras pulsar `F` (`#37`).
+- **Combate y Red:** spam de teclas `1..5`, payloads `NaN`/`math.huge`, latencia `200 ms`, desconexión `PlayerRemoving` y verificación de variación real de `Motor6D.Transform` + sincronía visual del proyectil.

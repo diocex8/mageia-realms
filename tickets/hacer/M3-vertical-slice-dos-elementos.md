@@ -25,9 +25,10 @@ reabierto_en: "2026-12-19 (faltan Mesh VFX volumétricos conectados, SFX reales 
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
 - [x] **Subir los 18 `.fbx` VFX V1 a Roblox Creator Dashboard y enlazar sus `rbxassetid://` reales en `AssetManifest.VFXMeshes`** (incluyendo `IceFrostRing`, `StormBoltTrident`, `StormThunderRing`) *(completado y aprobado en `038`, 18/18 `Approved`)*.
-- [x] **Reemplazar primitivas por VFX Volumétricos de 7 capas en `VFXController.luau` (`docs/VFX_ANIMATION_GUIDE.md`):** `VFXPrefabLoader` (18/18 `MeshPart` reales de Blender cargados en Play Solo `041`), `VFXMeshLayers`, `VFXRecipes` (`ShockwaveRing`, `VortexFunnel`, `AuraPulse`, `UltimateTelegraphOuter`, daño semántico y pop-up de reacciones), fallback `Ball`/`Cylinder` y partículas `>= 0.72 s`.
-- [ ] **Enlazar SFX reales en `AssetManifest.Audio` y `ElementVFXProfile`:** `InterfaceClick`, `InterfaceError`, windup cristalino, release/impact con sub-bajos `50–80 Hz` por elemento y parry seco estilo *Sekiro*.
+- [x] **Reemplazar primitivas por Mesh VFX 3D en `VFXController.luau`:** `VFXPrefabLoader` (18/18 `MeshPart` reales de Blender cargados en Play Solo `041`), `VFXMeshLayers`, `VFXRecipes` (`ShockwaveRing`, `VortexFunnel`, `AuraPulse`, `UltimateTelegraphOuter`, daño semántico y pop-up de reacciones).
+- [ ] **Upgrade VFX Modular v2.0 (`docs/VFX_ANIMATION_GUIDE.md` + Error `#38`):** reemplazar partículas default sin textura por Flipbooks `4×4` (`FlameBurst_4x4`, `SmokePuff_4x4`, `SparkSlash_4x4`, `LightningArc_4x4`, `WaterSplash_4x4`, `FrostShatter_4x4`), contraste oscuro frente al `Neon`, sincronía de velocidad/`castId` del proyectil visual con el servidor y Object Pool real (cero `:Clone()`/`:Destroy()` por casteo).
+- [ ] **Enlazar SFX reales en `AssetManifest.Audio` y `AssetManifest.SpellPhases`:** `InterfaceClick`, `InterfaceError`, windup cristalino, release/impact con sub-bajos `50–80 Hz` por elemento y parry seco estilo *Sekiro*.
 - [x] **UI cliente y conexión real de `Arcane Surge Boons` (`Z/X/C`):** `SurgeBoonBar.luau` conectado a `SurgeBoonOffer`/`SurgeBoonSelect` + multiplicador real en `CombatService` vía `CombatProgressionBridge` *(verificado en Play Solo `041`)*.
 
 ## Criterio de Listo (Gate Definitivo)
-- [ ] Todos los checkboxes en `[x]` + hechizos con Mesh VFX reales y audio audible en Play Solo + `Surge Boons` seleccionables por `Z/X/C` + gate completo 100% verde.
+- [ ] Todos los checkboxes en `[x]` + hechizos con Flipbooks `4×4` + Mesh VFX sincronizados (`#38`), audio audible en Play Solo, `Surge Boons` (`Z/X/C`) y gate completo (`--check` + `--check-arch`) 100% verde.

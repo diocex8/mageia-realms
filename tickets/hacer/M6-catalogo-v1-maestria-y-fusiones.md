@@ -25,15 +25,15 @@ reabierto_en: "2026-12-19 (faltan SelectElementRequest real, XP/Ramas en combate
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
 - [x] **Autoridad real de `SelectElementRequest`:** `CombatProgressionBridge.luau` valida `profile.UnlockedElements`, persiste elemento equipado, bloquea `Ice`/`Mist`/`Storm` hasta desbloquearlos y muestra `[LOCKED]` + `LockedTooltip` en `GrimoireModal` *(verificado en Play Solo `041`)*.
-- [ ] **Hotbar Mix-and-Match + 3 Build Presets + Keybinds IAS (`ADR-005`):** mezclar hechizos de distintos elementos desbloqueados en los 5 slots, guardar/cargar 3 presets y remapear teclas (bloqueando `W/A/S/D/Space/Shift/Esc`).
+- [x] **Hotbar Mix-and-Match + 3 Build Presets + Keybinds IAS (`ADR-005`):** `LoadoutPresetService` + `LoadoutPresetBar` (`042`) y `KeybindController` + `KeybindModal` (`043`) verificados en Play Solo *(bloqueo de `W/A/S/D/Space/Shift/Esc`, swap en colisión y actualización en vivo de `KeyBadge`)*.
 - [x] **XP de Maestría real en combate:** `CombatProgressionBridge` invoca `MasteryService.awardMasteryXp()` en impactos/casteos válidos y aplica bonos de rama + `Relic Trait` (`±10%` techo) en `CombatService` *(verificado `MasteryStateSync` en Play Solo `041`)*.
 - [x] **`FusionAltarModal` conectado al perfil real:** barras de progreso leyendo `MasteryStateSync` real, feedback de error/éxito y refresco inmediato al desbloquear *(verificado en `041`)*.
-- [ ] **Animación de Libro Vivo del Grimorio (`IDEA-132`):** al abrir el Grimorio o desbloquear un elemento, animar un libro arcano abriéndose con efecto distinto por cada uno de los 7 elementos + gancho preparado para futuras **Estrellas / Sellos Constelación** (por forma y color, inspiración *Black Clover*, 100% propio).
-- [ ] **Evolución Visual de Nivel (`Lv. 1 → 50` — `IDEA-133`):** 5 escalones visuales de poder (`Initiate 1–10` → `Adept 11–24` → `Archmage 25–39` → `Sovereign 40–49` → `Celestial 50`) transformando marco, cresta, ornamentos y brillo.
-- [ ] **Rediseño Anti-Plantilla de Grimorio y Altar (`IDEA-134`):**
-  - **Tipografía arcana dibujada / wordmarks PNG** para `ARCANE GRIMOIRE` y `FUSION ALTAR`.
-  - Espaciado real (`UIPadding` + gaps) en la lista de los 7 elementos (hoy están pegados) y tarjetas de ramas.
-  - **Iconografía 100% personalizada (0 rombos `◆`):** **7 Logos Elementales**, **3 Emblemas esculpidos** (`Offensive`, `Tactical`, `Kinetic`) e **iconos de los 5 hechizos** dentro de `Spell Kit Preview`.
+- [ ] **Animación real de Libro Vivo del Grimorio (`IDEA-132`):** reemplazar el estiramiento plano `Size.X` de `043` por maquetación de doble página con lomo dorado, sello elemental vivo y soporte para futuras Estrellas/Sellos Constelación.
+- [ ] **Evolución Visual de Nivel (`Lv. 1 → 50` — `IDEA-133`):** lógica de 5 rangos creada en `GrimoireRankStyle` (`043`); falta reflejar contraste visual real sin rombos planos `addDiamond`.
+- [ ] **Rediseño Anti-Plantilla de Grimorio y Altar (`IDEA-134` + `ARCH-02`/`ARCH-03`):**
+  - **Tipografía arcana (`Cinzel`/`Fondamento`) / wordmarks PNG** para `ARCANE GRIMOIRE` y `FUSION ALTAR`.
+  - Migrar bordes/crestas a `MagitecKit.luau` eliminando `ModalKit.addDiamond` y `UIStroke` sueltos.
+  - **Iconografía 100% personalizada:** **7 Logos Elementales**, **3 Emblemas esculpidos** (`Offensive`, `Tactical`, `Kinetic`) e **iconos de los 5 hechizos** dentro de `Spell Kit Preview`.
 
 ## Criterio de Listo (Gate Definitivo)
-- [ ] Todos los checkboxes en `[x]` + Grimorio/Altar integrados dentro del Menú Principal Horizontal sin look de plantilla y gate completo 100% verde.
+- [ ] Todos los checkboxes en `[x]` + Grimorio/Altar integrados dentro del Menú Principal Horizontal sin look de plantilla (`--check` + `--check-arch` `5/5 PASS`) y gate completo 100% verde.

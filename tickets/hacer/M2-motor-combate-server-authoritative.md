@@ -23,11 +23,12 @@ reabierto_en: "2026-12-19 (faltan hitboxes NPC/Dummy, viaje real de proyectiles/
 - [x] `src/Server/CombatService.luau` + `CombatImpactResolver.luau`: validación autoritativa, maná/regen `5 Hz`, `serverNow`, cooldowns, parry perfecto, `KnockbackForce`, bloqueo en estado muerto y reset en respawn (`CharacterAdded`).
 - [x] `src/Server/Init.server.luau`: creación de remotos y arranque determinista.
 
-## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
-- [ ] **Hitboxes contra NPCs / Training Dummies (`HitboxService` + `CombatService`):** detectar y dañar cualquier modelo vivo con `Humanoid` (Dummies, Golems, World Bosses), no solo `Players`.
-- [ ] **Trayectoria real de `Projectile` (fase `"Travel"`) y física real de `Dash`:** los proyectiles avanzan en pasos de raycast reales emitiendo `"Travel"`/`"Impact"` en el punto de colisión; los hechizos `Delivery == "Dash"` impulsan físicamente al personaje con límite anti-exploit.
-- [ ] **Aplicar bonos reales de progresión en `CombatService`:** consumir rama de Maestría (`Offensive/Tactical/Kinetic` `<= ±10%`), `Relic Trait` equipado y `Arcane Surge Boons` activos (en Free Arena, bloqueados en Ranked).
-- [ ] **Autoridad real de `SelectElementRequest` en servidor:** validar `profile.UnlockedElements`, persistir elemento equipado y rechazar casteo de hechizos de elementos no desbloqueados.
+## Pendientes Reales para Cierre Definitivo (Actualizado 2026-12-21)
+- [x] **Hitboxes contra NPCs / Training Dummies (`HitboxService` + `CombatService`):** detecta y daña cualquier modelo vivo con `Humanoid` *(verificado en `039`/`041`)*.
+- [x] **Trayectoria real de `Projectile` (fase `"Travel"`) y física real de `Dash`:** `SpellDeliveryService.luau` ejecuta raycast stepped y Dash anti-clipping *(verificado en `039`; sincronía visual cliente se cierra en Bloque 3B, Error `#38`)*.
+- [x] **Aplicar bonos reales de progresión en `CombatService`:** `CombatProgressionBridge.computeCombatMultipliers` aplica Maestría (`<= ±10%`), `Relic Trait` y `Arcane Surge Boons` *(verificado en `041`)*.
+- [x] **Autoridad real de `SelectElementRequest` en servidor:** `CombatProgressionBridge` valida `profile.UnlockedElements` y rechaza elementos bloqueados *(verificado en `041`)*.
+- [ ] **Espera real de `Windup` + `Interruptible` en `SpellDeliveryService.execute` (`Error #39`):** diferir la consulta de hitbox `AoE`/`Shield`/`Ultimate` hasta el fin de `Windup` (cancelando si muere o recibe `Stun` siendo `Interruptible = true`) para sincronizar golpe, animación, VFX y ventana de `Parry`/`Dodge`.
 
 ## Criterio de Listo (Gate Definitivo)
-- [ ] Todos los checkboxes en `[x]` + combate jugable contra Dummy físico y 2 jugadores en Play Solo/Multi-Client, `python main.py --check` (`4/4 PASS`), `python main.py --test`, `lune`, `selene`, `stylua --check`, `rojo build`.
+- [ ] Todos los checkboxes en `[x]` + combate jugable contra Dummy físico y 2 jugadores en Play Solo/Multi-Client, `python main.py --check` (`4/4 PASS`), `python main.py --check-arch` (`5/5 PASS`), `python main.py --test`, `lune`, `selene`, `stylua --check`, `rojo build`.

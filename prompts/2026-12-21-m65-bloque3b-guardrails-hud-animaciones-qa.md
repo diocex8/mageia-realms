@@ -37,21 +37,27 @@ Ejecutar **M6.5 Bloque 3B** en orden estricto de 4 pasos:
        - **Arriba (`HEALTH`):** cabecera dorada `HEALTH` **ENCIMA** de la barra (no dentro); pista obsidiana con doble bisel dorado, relleno carmesí glossy (`UIGradient`), barra fantasma gris/blanca (`GhostFill`) que persigue al bajar vida, 3 divisores verticales dorados (`25% / 50% / 75%`), texto centrado blanco con sombra oscura **`"562 / 720"`** (valores reales `math.floor(current) .. " / " .. math.floor(max)`, NO `"100%"`), y `LeftCap` + `RightCap` ornamentales con gema cian (`ScaleType.Fit`) en ambos extremos.
        - **Abajo (`MANA`):** cabecera cian `MANA` **ENCIMA** de la barra; ~80% del ancho de `HEALTH`, relleno azul arcano glossy, 3 divisores dorados (`25/50/75%`), texto centrado **`"320 / 500"`** y sus propios `LeftCap`/`RightCap` ornamentales.
      - Mantener 100% de funcionalidades previas: congelado al morir (`0 / Max`), reset al respawn, pulso `RegenEdge` y `GhostFill`.
-8. `src/Client/UI/LobbyMenuView.luau` + `src/Client/UI/GrimoireBodyView.luau` + `src/Client/UI/GrimoireRankStyle.luau`:
+8. `src/Client/UI/LobbyMenuView.luau` + `src/Client/UI/GrimoireBodyView.luau` + `src/Client/UI/GrimoireRankStyle.luau` + `src/Client/UI/EconomyDockView.luau`:
    - Reemplazar las 4 tarjetas planas con rombo del Lobby por paneles de silueta arcana con crestas/emblemas reales, jerarquía tipográfica `FontDisplay` y contraste elemental real.
    - Reemplazar el estiramiento plano `Size.X` del Grimorio por maquetación de **doble página con lomo central dorado**, sello elemental en cabecera y progresión visual real por rango `Lv. 1→50`.
+   - **Fix `#37` (`EconomyDockView.setCombatMode`):** PROHIBIDO poner `.Visible = false` en `ALTAR`, `SHOP` o cualquier botón del rail al pulsar `F` (Guardia) o entrar en combate; todos los botones del HUD permanecen siempre visibles (`5/5`).
 
-### Paso 3 — Combate Cohesivo Unificado (`ARCH-04`, `ARCH-05`, Error `#36`)
+### Paso 3 — Combate Cohesivo Unificado (`ARCH-04`, `ARCH-05`, Errores `#36`, `#38`, `#39`, `docs/VFX_ANIMATION_GUIDE.md` v2.0)
 9. `src/Shared/SpellCombatProfile.luau` (`<= 220` lín., congelado con `table.freeze`): define para los **35/35 hechizos** (`Fire/Water/Wind/Ice/Mist/Storm/Lightning × 1..5`): `Anticipation` (segundos), `Active` (segundos), `Recovery` (segundos), `AnimationKey` (clave de pose/clip), `Priority` (`Action..Action4`), `UpperBodyOnly` (boolean) y `Counterplay` (`"Parryable" | "Interruptible" | "Dodgeable" | "Blockable"`).
-10. `src/Client/CharacterAnimationController.luau` (`<= 220` lín.):
+10. **Fix `#39` (`src/Server/SpellDeliveryService.luau`):** en hechizos `AoE`/`Shield`/`Ultimate`, respetar el tiempo real de `Windup` antes de ejecutar `hitbox.queryModels` (cancelando si el caster muere o recibe `Stun` siendo `Interruptible == true`), emitiendo `"Release"` en el frame exacto del impacto. En `Projectile`, enviar `speed`, `maxRange` y `castId` en `"Travel"`.
+11. **Fix `#38` (VFX Modular con Flipbooks `4×4` + Pooling + Sincronía Proyectil en `VFXMeshLayers.luau` + `AssetManifest.VFXFlipbooks`):**
+    - Añadir Flipbooks reutilizables `Grid4x4` (`FlameBurst_4x4`, `SmokePuff_4x4`, `SparkSlash_4x4`, `LightningArc_4x4`, `WaterSplash_4x4`, `FrostShatter_4x4`, `ArcaneRing_1x1`, `EnergyStreak_Beam`) en `AssetManifest` y configurarlos en `ParticleEmitter` (`FlipbookLayout = Grid4x4`, `FlipbookMode = OneShot/Loop`) + capa de humo oscuro contraste (`LightEmission = 0.15`) en lugar de partículas default sin textura ni mallas `Neon` sólidas.
+    - Sincronizar `renderTravel` con el `speed`, `maxRange` y `castId` enviados por el servidor: el proyectil visual vuela a la velocidad real y se detiene/recicla instantáneamente al recibir `"Impact"` con el mismo `castId` (cero proyectiles congelados a `36 studs`).
+    - Reutilizar instancias desde `MageiaVFXPool` (object pooling real sin `:Clone()`/`:Destroy()` por cada casteo).
+12. `src/Client/CharacterAnimationController.luau` (`<= 220` lín.):
     - **PROHIBIDO** mutar o hacer tween de `Motor6D.C0` (`ARCH-05`).
     - Implementar bucle `RunService.PreSimulation` aplicando curvas de rotación suaves sobre **`Motor6D.Transform`** (compatible con R15/R6 y preparado para `AnimationTrack` real) con **3 fases explícitas (`Anticipation → Strike/Release → Follow-Through/Recovery`)** alimentadas por `SpellCombatProfile` (ninguna pose queda congelada!).
     - Añadir **locomoción arcana dinámica** (postura de combate en idle, inclinación de carrera/dash, deslizamiento fluido, retroceso al lanzar proyectil, elevación en Ultimate).
-    - Configurar prioridades oficiales en `AnimationTrack`: `Action` (M1 1-2-3), `Action2` (Hechizos), `Action3` (Dash/Slide/Guard/Evasive), `Action4` (Ultimate/Stun), y enlazar clips R15 reales en `AssetManifest.Animations` si se producen/suben en esta sesión.
-11. Sincronizar `InputController`, `CombatDepthController`, `MobilityController`, `VFXController` y `AudioController` para que `Anticipation`, `Active/Release`, `Travel` e `Impact` disparen al unísono usando los tiempos de `SpellCombatProfile` + SFX de 4 fases.
+    - Configurar prioridades oficiales en `AnimationTrack`: `Action` (M1 1-2-3), `Action2` (Hechizos), `Action3` (Dash/Slide/Guard/Evasive), `Action4` (Ultimate/Stun), y enlazar clips R15 reales en `AssetManifest.Animations`.
+13. Sincronizar `InputController`, `CombatDepthController`, `MobilityController`, `VFXController` y `AudioController` para que `Anticipation`, `Active/Release`, `Travel` e `Impact` disparen al unísono usando los tiempos de `SpellCombatProfile` + SFX de 4 fases.
 
 ### Paso 4 — Verificación QA 4 Capas + Publish `v5`
-12. Ejecutar los gates obligatorios + `tools/qa_play_solo_matrix.lua` en Play Solo Studio MCP, capturar `screen_capture` (Lobby, HUD Arena 1:1, Casteo en fase `Active` mostrando movimiento + VFX, Grimorio abierto) y publicar `v5` en `Mageia Realms Dev` (`placeId: 81626108076219`) si `0 FAIL`.
+14. Ejecutar los gates obligatorios + `tools/qa_play_solo_matrix.lua` en Play Solo Studio MCP (verificando también `5/5` botones del dock visibles tras pulsar `F`), capturar `screen_capture` (Lobby, HUD Arena 1:1, Casteo en fase `Active` mostrando movimiento + Flipbook/Mesh VFX, Grimorio abierto) y publicar `v5` en `Mageia Realms Dev` (`placeId: 81626108076219`) si `0 FAIL`.
 </entregables>
 
 <restricciones>

@@ -32,7 +32,7 @@ reabierto_en: "2026-12-19 (faltan inputs/física real de M1/Evasive/Air Mana-Ste
 - [x] **Slide por pendientes + casteo móvil:** deslizamiento (`Ctrl`/`C`) en carrera/bajadas, casteo libre en movimiento/aire para hechizos ligeros/medios y anclaje solo en Ultimates (Slot 5) *(verificado `42 studs/s`, `Space` cancela Slide y `Fire_5` `WalkSpeed 0→16` en `039`)*.
 - [x] **Soft-Lock opcional (`LeftAlt` / `G` / `MiddleClick` + móvil/gamepad):** enfoque suave de cámara sin auto-hit *(cerrado en `040`: `Tab` reemplazado + `PlayerList` OFF; verificado `G` ON / `LeftAlt` OFF en Play Solo)*.
 - [x] **Training Dummy físico + Dojo (`F3`):** spawnear Dummy físico sobre el Baseplate conectado a `TrainingDummyService` y activar tecla `F3` / botón para mostrar/ocultar `DojoDebugOverlay` (DPS, `Stun`, toggle Hitboxes) *(verificado en Play Solo `039`)*.
-- [ ] **Montaje de `LoadingScreen` (`Astrolabe Awakening`) → Menú Principal Horizontal (tipo *Shindo Life* — `IDEA-131`):** flujo `LoadingScreen` → Lobby Horizontal (`PLAY / ARENA`, `GRIMOIRE`, `FUSION ALTAR`, `RUNE FORGE / SHOP`), con HUD limpio en PvP y retorno al Menú solo en SafeZone o fuera de combate.
+- [ ] **Estabilizar y elevar `LoadingScreen` → Menú Principal Horizontal (tipo *Shindo Life* — `IDEA-131`):** flujo base implementado en `043`; pendiente **Fix `#35`** (failsafe `task.delay(3.5)` + `pcall` + timeouts en `WaitForChild`) y **rediseño anti-slop** (`ARCH-02`/`ARCH-03`: eliminar tarjetas genéricas con `ModalKit.addDiamond` y usar `MagitecKit` + `FontDisplay` arcana).
 
 ## Criterio de Listo (Gate Definitivo)
-- [ ] Todos los checkboxes en `[x]` + pruebas reales en Play Solo sobre el Baseplate con Dummy físico, toda la movilidad funcionando y gate completo 100% verde.
+- [ ] Todos los checkboxes en `[x]` + pruebas reales en Play Solo (`tools/qa_play_solo_matrix.lua` `0 FAIL`) sobre el Baseplate con Dummy físico, toda la movilidad/animaciones dinámicas (`#36`) funcionando y gate completo 100% verde.

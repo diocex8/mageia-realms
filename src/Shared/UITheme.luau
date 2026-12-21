@@ -15,10 +15,11 @@ UITheme.SheenLight = Color3.fromRGB(255, 252, 244)
 UITheme.TextPrimary = Color3.fromRGB(244, 241, 232)
 UITheme.TextMuted = Color3.fromRGB(155, 165, 184)
 
-local FONT_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
-UITheme.FontDisplay = Font.new(FONT_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
-UITheme.FontBody = Font.new(FONT_FAMILY, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
-UITheme.FontLabel = Font.new(FONT_FAMILY, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
+local DISPLAY_FONT_FAMILY = "rbxasset://fonts/families/Fondamento.json"
+local BODY_FONT_FAMILY = "rbxasset://fonts/families/BuilderSans.json"
+UITheme.FontDisplay = Font.new(DISPLAY_FONT_FAMILY, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+UITheme.FontBody = Font.new(BODY_FONT_FAMILY, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+UITheme.FontLabel = Font.new(BODY_FONT_FAMILY, Enum.FontWeight.Medium, Enum.FontStyle.Normal)
 UITheme.FontSizeDisplay = 28
 UITheme.FontSizeBody = 18
 UITheme.FontSizeLabel = 14

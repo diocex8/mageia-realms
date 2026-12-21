@@ -4,6 +4,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local CombatHudSync = require(script.Parent.CombatHudSync)
 
@@ -45,11 +46,8 @@ local function ensureBanner(screenGui: ScreenGui?): ()
 	banner.Position, banner.Size = UDim2.fromScale(0.5, 0.21), UDim2.fromScale(0.28, 0.042)
 	banner.BackgroundColor3, banner.BackgroundTransparency, banner.BorderSizePixel = UITheme.BackgroundDeep, 0.18, 0
 	banner.ZIndex, banner.Visible, banner.Parent = 22, false, screenGui
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius, corner.Parent = UDim.new(0, 6), banner
-	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness, stroke.ApplyStrokeMode, stroke.Parent =
-		UITheme.DivineGold, 1.4, Enum.ApplyStrokeMode.Border, banner
+	MagitecKit.applyCorner(banner, UDim.new(0, 6))
+	MagitecKit.applyBevelStroke(banner, UITheme.DivineGold, 1.4, nil)
 	local label = Instance.new("TextLabel")
 	label.Name, label.BackgroundTransparency = "Label", 1
 	label.Size, label.FontFace, label.TextScaled = UDim2.fromScale(0.92, 0.8), UITheme.FontDisplay, true
@@ -162,9 +160,9 @@ function StatusVisualController.init(screenGui: ScreenGui?): ()
 	initialized = true
 	ensureEffect()
 	ensureBanner(screenGui)
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local syncObj = remotes:WaitForChild("CombatStateSync")
-	if syncObj:IsA("RemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local syncObj = remotes and remotes:WaitForChild("CombatStateSync", 8)
+	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
 	end
 	local player = Players.LocalPlayer

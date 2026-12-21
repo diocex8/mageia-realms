@@ -1,9 +1,11 @@
 --!strict
 -- Ranura 1:1: Obsidiana + Oro Celestial, sombra, acento elemental y cooldown regresivo seguro.
-local UITheme = require(game.ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(game.ReplicatedStorage.Shared.UIAnimator)
-local AssetManifest = require(game.ReplicatedStorage.Shared.AssetManifest)
-local SpellDefinitions = require(game.ReplicatedStorage.Shared.SpellDefinitions)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
+local UITheme = require(ReplicatedStorage.Shared.UITheme)
+local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local RelicSkinDecorator = require(script.Parent.RelicSkinDecorator)
 
 local HotbarSlot = {}
@@ -13,21 +15,12 @@ type ElementPalette = { Primary: Color3, SecondaryGlow: Color3, DarkShade: Color
 
 local function styleNode(node: GuiObject, radius: number?, strokeColor: Color3?): UIStroke?
 	if radius then
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius, corner.Parent = UDim.new(radius, 0), node
+		MagitecKit.applyCorner(node, UDim.new(radius, 0))
 	end
 	if not strokeColor then
 		return nil
 	end
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness, stroke.Color = UITheme.StrokeThickness, strokeColor
-	stroke.ApplyStrokeMode, stroke.Parent = Enum.ApplyStrokeMode.Border, node
-	return stroke
-end
-
-local function addGradient(parent: Instance, name: string, rotation: number, colors: ColorSequence): ()
-	local grad = Instance.new("UIGradient")
-	grad.Name, grad.Rotation, grad.Color, grad.Parent = name, rotation, colors, parent
+	return MagitecKit.applyBevelStroke(node, strokeColor, UITheme.StrokeThickness, nil)
 end
 
 local function makeBox(parent: GuiObject, name: string, size: UDim2, pos: UDim2): Frame
@@ -49,11 +42,8 @@ local function createSurface(parent: GuiObject, palette: ElementPalette): Frame
 	styleNode(shadow, UITheme.SlotCornerRadius, nil)
 	local surface = makeBox(parent, "Surface", UDim2.fromScale(0.86, 0.8), UDim2.fromScale(0.5, 0.54))
 	surface.AnchorPoint, surface.BackgroundColor3, surface.ZIndex = Vector2.new(0.5, 0.5), UITheme.SheenLight, 1
-	local stroke = styleNode(surface, UITheme.SlotCornerRadius, UITheme.TextMuted)
-	addGradient(surface, "SurfaceGradient", 135, ColorSequence.new(UITheme.SurfaceElevated, palette.DarkShade))
-	if stroke then
-		addGradient(stroke, "StrokeGradient", 90, ColorSequence.new(palette.SecondaryGlow, palette.Primary))
-	end
+	MagitecKit.applyRunicPanel(surface, palette.SecondaryGlow, UDim.new(UITheme.SlotCornerRadius, 0), palette.DarkShade)
+	MagitecKit.applyBevelStroke(surface, palette.SecondaryGlow, UITheme.StrokeThickness, palette.Primary)
 	return surface
 end
 

@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local CombatHudSync = require(script.Parent.CombatHudSync)
 
@@ -26,8 +27,7 @@ local function makeToastLabel(text: string, color: Color3, host: ScreenGui): Tex
 	label.BackgroundColor3, label.BackgroundTransparency, label.BorderSizePixel = UITheme.BackgroundDeep, 0.25, 0
 	label.FontFace, label.TextScaled, label.TextColor3 = UITheme.FontDisplay, true, color
 	label.Text, label.ZIndex, label.Parent = text, 24, host
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius, corner.Parent = UDim.new(0, 6), label
+	MagitecKit.applyCorner(label, UDim.new(0, 6))
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize, cap.MinTextSize, cap.Parent = 14, 9, label
 	return label
@@ -120,12 +120,16 @@ function ArenaDropController.init(screenGui: ScreenGui): ()
 	end
 	initialized = true
 	toastHost = screenGui
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local pickupObj, ecoObj = remotes:WaitForChild("DropPickupRequest"), remotes:WaitForChild("EconomyStateSync")
-	if pickupObj:IsA("RemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local pickupObj = remotes and remotes:WaitForChild("DropPickupRequest", 8)
+	local ecoObj = remotes and remotes:WaitForChild("EconomyStateSync", 8)
+	if not remotes then
+		warn("[ArenaDropController] Remotes timeout")
+	end
+	if pickupObj and pickupObj:IsA("RemoteEvent") then
 		pickupRemote = pickupObj
 	end
-	if ecoObj:IsA("RemoteEvent") then
+	if ecoObj and ecoObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = ecoObj.OnClientEvent:Connect(onEconomySync)
 	end
 	connections[#connections + 1] = RunService.Heartbeat:Connect(scanDrops)

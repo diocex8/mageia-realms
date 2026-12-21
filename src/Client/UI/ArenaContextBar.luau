@@ -170,7 +170,7 @@ function ArenaContextBar.mount(screenGui: ScreenGui, callbacks: ContextCallbacks
 	callbacksRef = callbacks
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "ArenaContextBar", 1, 20
-	root.Position, root.Size = UDim2.fromScale(0.015, 0.085), UDim2.fromScale(0.24, 0.086)
+	root.Position, root.Size = UDim2.fromScale(0.015, 0.145), UDim2.fromScale(0.24, 0.086)
 	root.Visible, root.Parent = false, screenGui
 	ModalKit.constrain(root, Vector2.new(280, 66), Vector2.new(380, 82))
 	buildTopRow(root)

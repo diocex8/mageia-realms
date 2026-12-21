@@ -3,7 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local MagitecKit, ModalKit =
+	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
 local GrimoireBodyView = {}
 
@@ -35,7 +36,7 @@ local function decorateTab(btn: TextButton, accent: Color3, isFirst: boolean): (
 		cap.Position, cap.Size = UDim2.fromScale(0.24, 0.12), UDim2.fromScale(0.72, 0.76)
 		cap.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	ModalKit.addDiamond(btn, accent, UDim2.fromScale(0.12, 0.5), 0.34)
+	MagitecKit.createCrestBadge(btn, accent, UDim2.fromScale(0.12, 0.5), 0.42)
 	local indicator = Instance.new("Frame")
 	indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
 	indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
@@ -118,7 +119,7 @@ local function buildSpellKitRows(kitBox: Frame): ({ TextLabel }, { ImageLabel })
 		icon.Name, icon.BackgroundTransparency, icon.ScaleType = "SpellIcon" .. tostring(slot), 1, Enum.ScaleType.Fit
 		icon.Position, icon.Size, icon.Visible, icon.Parent =
 			UDim2.fromScale(0.04, yPos), UDim2.fromScale(0.10, 0.12), false, kitBox
-		ModalKit.addDiamond(kitBox, UITheme.DivineGoldDark, UDim2.fromScale(0.08, yPos + 0.06), 0.045)
+		MagitecKit.createCrestBadge(kitBox, UITheme.DivineGoldDark, UDim2.fromScale(0.08, yPos + 0.06), 0.065)
 		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
 		row.Position, row.Size = UDim2.fromScale(0.15, yPos), UDim2.fromScale(0.81, 0.125)
 		kitRows[slot], kitIcons[slot] = row, icon
@@ -127,9 +128,10 @@ local function buildSpellKitRows(kitBox: Frame): ({ TextLabel }, { ImageLabel })
 end
 
 function GrimoireBodyView.buildCenterChamber(surface: Frame): CenterRefs
+	GrimoireRankStyle.buildBookSpine(surface)
 	local col = Instance.new("Frame")
 	col.Name, col.BackgroundTransparency = "CenterChamber", 1
-	col.Position, col.Size, col.Parent = UDim2.fromScale(0.26, 0.14), UDim2.fromScale(0.32, 0.86), surface
+	col.Position, col.Size, col.Parent = UDim2.fromScale(0.255, 0.14), UDim2.fromScale(0.315, 0.86), surface
 	local _, rankLbl, levelLbl, tierLbl, lockedTip, seal, stroke, xpFill = buildCrestBox(col)
 	local kitBox = Instance.new("Frame")
 	kitBox.Name, kitBox.BackgroundColor3, kitBox.BorderSizePixel = "SpellKitBox", UITheme.SheenLight, 0
@@ -163,7 +165,7 @@ local function buildBranchCard(
 	card.Position, card.Size = UDim2.fromScale((index - 1) * 0.34, 0.10), UDim2.fromScale(0.32, 0.50)
 	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.SheenLight, 0, parent
 	ModalKit.styleSurface(card, accent)
-	ModalKit.addDiamond(card, accent, UDim2.fromScale(0.5, 0.24), 0.28)
+	MagitecKit.createCrestBadge(card, accent, UDim2.fromScale(0.5, 0.24), 0.34)
 	local lbl = ModalKit.makeLabel(card, "BranchName", 11)
 	lbl.Position, lbl.Size = UDim2.fromScale(0.06, 0.44), UDim2.fromScale(0.88, 0.14)
 	lbl.FontFace, lbl.TextXAlignment, lbl.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, branch.Label

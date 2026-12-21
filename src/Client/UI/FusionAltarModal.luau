@@ -4,7 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local MagitecKit, ModalKit =
+	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 
 local FusionAltarModal = {}
 
@@ -30,15 +31,15 @@ local function buildEquationRow(card: Frame, spec: { string }, accent: Color3): 
 	local row = Instance.new("Frame")
 	row.Name, row.BackgroundTransparency = "EquationRow", 1
 	row.Position, row.Size, row.Parent = UDim2.fromScale(0.06, 0.24), UDim2.fromScale(0.88, 0.20), card
-	ModalKit.addDiamond(row, UITheme.getElementPalette(spec[3]).Primary, UDim2.fromScale(0.16, 0.5), 0.42)
+	MagitecKit.createCrestBadge(row, UITheme.getElementPalette(spec[3]).Primary, UDim2.fromScale(0.16, 0.5), 0.56)
 	local plus = ModalKit.makeLabel(row, "Plus", 14)
 	plus.Position, plus.Size = UDim2.fromScale(0.26, 0.2), UDim2.fromScale(0.12, 0.6)
 	setCentered(plus, UITheme.FontDisplay, UITheme.DivineGold, "+")
-	ModalKit.addDiamond(row, UITheme.getElementPalette(spec[4]).Primary, UDim2.fromScale(0.48, 0.5), 0.42)
+	MagitecKit.createCrestBadge(row, UITheme.getElementPalette(spec[4]).Primary, UDim2.fromScale(0.48, 0.5), 0.56)
 	local arrow = ModalKit.makeLabel(row, "Arrow", 14)
 	arrow.Position, arrow.Size = UDim2.fromScale(0.58, 0.2), UDim2.fromScale(0.14, 0.6)
 	setCentered(arrow, UITheme.FontDisplay, UITheme.DivineGold, "→")
-	ModalKit.addDiamond(row, accent, UDim2.fromScale(0.83, 0.5), 0.56)
+	MagitecKit.createCrestBadge(row, accent, UDim2.fromScale(0.83, 0.5), 0.72)
 end
 
 local function buildCostPanel(card: Frame, spec: { string }, accent: Color3): (Frame, TextLabel)

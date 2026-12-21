@@ -76,9 +76,9 @@ function CombatHudSync.rejectSlot(hudHandle: any, slotIndex: number): ()
 	end
 end
 
-function CombatHudSync.updateMana(hudHandle: any, ratio: number): ()
+function CombatHudSync.updateMana(hudHandle: any, ratio: number, maxMana: number?): ()
 	if hudHandle then
-		HUDView.updateMana(hudHandle, ratio)
+		HUDView.updateMana(hudHandle, ratio, maxMana)
 	end
 end
 

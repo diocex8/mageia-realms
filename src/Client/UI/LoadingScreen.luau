@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 
 local LoadingScreen = {}
@@ -20,6 +21,7 @@ export type LoadingHandle = {
 	Fill: Frame,
 	Nodes: { { Threshold: number, Frame: Frame } },
 	Connection: RBXScriptConnection?,
+	Dismissed: boolean,
 }
 
 local function hasValidAsset(assetId: string): boolean
@@ -52,8 +54,7 @@ local function createNodes(hub: Frame): { { Threshold: number, Frame: Frame } }
 		node.Position, node.Size = spec.Pos, UDim2.fromScale(0.06, 0.06)
 		node.Rotation, node.BackgroundColor3, node.BorderSizePixel = 45, UITheme.SurfacePanel, 0
 		node.Parent = hub
-		local stroke = Instance.new("UIStroke")
-		stroke.Color, stroke.Thickness, stroke.Parent = UITheme.DivineGoldDark, 1.5, node
+		MagitecKit.applyBevelStroke(node, UITheme.DivineGoldDark, 1.5, nil)
 		nodes[#nodes + 1] = { Threshold = spec.Threshold, Frame = node }
 	end
 	return nodes
@@ -108,8 +109,14 @@ function LoadingScreen.mount(parent: Instance): LoadingHandle
 		outer.Rotation = (outer.Rotation + 12 * dt) % 360
 		inner.Rotation = (inner.Rotation - 18 * dt) % 360
 	end)
-	local handle: LoadingHandle = { Gui = gui, Fill = fill, Nodes = nodes, Connection = conn }
+	local handle: LoadingHandle = { Gui = gui, Fill = fill, Nodes = nodes, Connection = conn, Dismissed = false }
+	task.delay(3.5, function()
+		if not handle.Dismissed then
+			LoadingScreen.dismiss(handle)
+		end
+	end)
 	gui.Destroying:Once(function()
+		handle.Dismissed = true
 		if handle.Connection then
 			handle.Connection:Disconnect()
 			handle.Connection = nil
@@ -134,11 +141,15 @@ function LoadingScreen.setProgress(handle: LoadingHandle, ratio: number): ()
 end
 
 function LoadingScreen.dismiss(handle: LoadingHandle): ()
+	if handle.Dismissed then
+		return
+	end
+	handle.Dismissed = true
 	if handle.Connection then
 		handle.Connection:Disconnect()
 		handle.Connection = nil
 	end
-	if handle.Gui then
+	if handle.Gui and handle.Gui.Parent then
 		handle.Gui:Destroy()
 	end
 end

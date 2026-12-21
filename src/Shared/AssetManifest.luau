@@ -54,6 +54,11 @@ local Assets = {
 		RelicSlotFrame = "rbxassetid://80198030375493",
 		AstrolabeRingOuter = "rbxassetid://134149381011858",
 		AstrolabeRingInner = "rbxassetid://130805647525490",
+		EndCapLeft = "rbxassetid://0",
+		EndCapRight = "rbxassetid://0",
+		OctagonMedallion = "rbxassetid://121634741868968",
+		ArcaneCrestEmblem = "rbxassetid://0",
+		ElementCoreSigil = "rbxassetid://0",
 	},
 	VFXMeshes = {
 		FireProjectileCone = "rbxassetid://101397643834513",

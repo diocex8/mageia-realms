@@ -122,9 +122,9 @@ function ImpactJuiceController.init(): ()
 	end
 	initialized = true
 	ensureCraterFolder()
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local channel = remotes:WaitForChild("ReplicateSpellVFX")
-	if channel:IsA("UnreliableRemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local channel = remotes and remotes:WaitForChild("ReplicateSpellVFX", 8)
+	if channel and channel:IsA("UnreliableRemoteEvent") then
 		activeConnections[#activeConnections + 1] = channel.OnClientEvent:Connect(onSpellVFX)
 	end
 	script.Destroying:Once(ImpactJuiceController.destroy)

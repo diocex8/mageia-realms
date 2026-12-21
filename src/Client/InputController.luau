@@ -3,19 +3,18 @@
 local ContextActionService = game:GetService("ContextActionService")
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
+local UIFolder, Parent = script.Parent.UI, script.Parent
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local UIFolder = script.Parent.UI
-local HUDView, LobbyMenuView = require(UIFolder.HUDView), require(UIFolder.LobbyMenuView)
-local ArenaContextBar = require(UIFolder.ArenaContextBar)
-local CombatHudSync, VFXController = require(script.Parent.CombatHudSync), require(script.Parent.VFXController)
-local AudioController, MobilityController =
-	require(script.Parent.AudioController), require(script.Parent.MobilityController)
+local HUDView, LobbyMenuView, ArenaContextBar =
+	require(UIFolder.HUDView), require(UIFolder.LobbyMenuView), require(UIFolder.ArenaContextBar)
+local CombatHudSync, VFXController = require(Parent.CombatHudSync), require(Parent.VFXController)
+local AudioController, MobilityController = require(Parent.AudioController), require(Parent.MobilityController)
 local CombatDepthController, AnimController =
-	require(script.Parent.CombatDepthController), require(script.Parent.CharacterAnimationController)
-local KeybindController = require(script.Parent.KeybindController)
+	require(Parent.CombatDepthController), require(Parent.CharacterAnimationController)
+local KeybindController = require(Parent.KeybindController)
 local InputController = {}
 
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
@@ -34,18 +33,19 @@ local function isUiBlocking(): boolean
 	return ModalKit.isOpen() or LobbyMenuView.isOpen()
 end
 local function getOriginAndAim(): (Vector3, Vector3)
-	local player = Players.LocalPlayer
-	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-	local origin = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local root = char and char:FindFirstChild("HumanoidRootPart")
 	local look = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.LookVector
 	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
-	return origin, CombatDepthController.getSoftLockAim(aim)
+	return (root and root:IsA("BasePart")) and root.Position or Vector3.zero, CombatDepthController.getSoftLockAim(aim)
 end
 local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
 	castCounter += 1
 	VFXController.playPhase({ spellId = spellId, phase = "Windup", origin = origin, aimDirection = aim })
 	AudioController.playUiSfx("Click")
-	ArenaContextBar.notifyCombatActivity()
+	if SpellDefinitions[spellId] and SpellDefinitions[spellId].Delivery ~= "Shield" then
+		ArenaContextBar.notifyCombatActivity()
+	end
 	if castRemote then
 		local castId = string.format("c_%d_%d", math.floor(now * 1000), castCounter)
 		castRemote:FireServer({ spellId = spellId, aimDirection = aim, castId = castId, clientTimestamp = now })
@@ -66,8 +66,11 @@ local function canCastSpell(spellId: string, manaCost: number, now: number): boo
 end
 local function tryCastSlot(slotIndex: number): ()
 	local now = os.clock()
-	local blocked = not CombatHudSync.isLocalAlive() or isUiBlocking()
-	if blocked or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE then
+	if
+		not CombatHudSync.isLocalAlive()
+		or isUiBlocking()
+		or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE
+	then
 		return
 	end
 	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
@@ -82,8 +85,9 @@ local function tryCastSlot(slotIndex: number): ()
 	end
 	lastSlotAttempt[slotIndex] = now
 	local origin, aim = getOriginAndAim()
-	local animMap = { "Cast_Light", "Cast_Heavy", "Dash", "Guard", "Ultimate" }
-	AnimController.play(animMap[slotIndex] or "Cast_Light", slotIndex == 5 and 0.45 or 0.28)
+	AnimController.playSpell(spellId, function()
+		AudioController.playSpellPhase(def.Element, "Release", origin)
+	end)
 	sendCastRequest(spellId, origin, aim, now)
 end
 local function tryManaStep(): ()
@@ -101,15 +105,11 @@ local function onStateSync(snap: any): ()
 	if typeof(snap) ~= "table" then
 		return
 	end
-	if typeof(snap.maxMana) == "number" and snap.maxMana > 0 then
-		maxMana = snap.maxMana
-	end
-	if typeof(snap.manaRegen) == "number" and snap.manaRegen >= 0 then
-		manaRegenRate = snap.manaRegen
-	end
+	maxMana = (typeof(snap.maxMana) == "number" and snap.maxMana > 0) and snap.maxMana or maxMana
+	manaRegenRate = (typeof(snap.manaRegen) == "number" and snap.manaRegen >= 0) and snap.manaRegen or manaRegenRate
 	if typeof(snap.mana) == "number" and snap.mana == snap.mana then
 		currentMana = math.clamp(snap.mana, 0, maxMana)
-		CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+		CombatHudSync.updateMana(hudHandle, currentMana / maxMana, maxMana)
 	end
 	if typeof(snap.cooldownEnds) == "table" then
 		cooldownEnds = CombatHudSync.resolveCooldowns(snap.cooldownEnds, snap.serverNow)
@@ -129,7 +129,7 @@ local function onHeartbeat(dt: number): ()
 	end
 	if not CombatHudSync.isLocalAlive() then
 		if wasAlive then
-			CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+			CombatHudSync.updateMana(hudHandle, currentMana / maxMana, maxMana)
 		end
 		table.clear(statusExpiries)
 		wasAlive = false
@@ -141,7 +141,7 @@ local function onHeartbeat(dt: number): ()
 		hudSyncAccum += dt
 		if hudSyncAccum >= 0.08 or currentMana >= maxMana then
 			hudSyncAccum = 0
-			CombatHudSync.updateMana(hudHandle, currentMana / maxMana)
+			CombatHudSync.updateMana(hudHandle, currentMana / maxMana, maxMana)
 		end
 	end
 end
@@ -189,10 +189,11 @@ function InputController.init(hudController: any): ()
 		return
 	end
 	initialized, hudHandle = true, hudController
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local castObj, syncObj = remotes:WaitForChild("CastSpellRequest"), remotes:WaitForChild("CombatStateSync")
-	castRemote = castObj:IsA("RemoteEvent") and castObj or nil
-	if syncObj:IsA("RemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local castObj = remotes and remotes:WaitForChild("CastSpellRequest", 8)
+	local syncObj = remotes and remotes:WaitForChild("CombatStateSync", 8)
+	castRemote = (castObj and castObj:IsA("RemoteEvent")) and castObj or nil
+	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
 	end
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)

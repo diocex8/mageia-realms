@@ -177,8 +177,9 @@ function VFXController.init(): ()
 	end
 	initialized = true
 	ensurePoolFolder()
-	local vfxChannel = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("ReplicateSpellVFX")
-	if vfxChannel:IsA("UnreliableRemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local vfxChannel = remotes and remotes:WaitForChild("ReplicateSpellVFX", 8)
+	if vfxChannel and vfxChannel:IsA("UnreliableRemoteEvent") then
 		activeConnections[#activeConnections + 1] = vfxChannel.OnClientEvent:Connect(VFXController.playPhase)
 	end
 end

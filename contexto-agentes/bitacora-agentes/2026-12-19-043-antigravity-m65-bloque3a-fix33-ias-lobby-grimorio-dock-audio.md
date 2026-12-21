@@ -77,3 +77,7 @@
   - Se creó el sistema de **QA en 4 Capas** (`docs/QA_TESTING_MATRIX.md` + `tools/qa_play_solo_matrix.lua`) que exige verificar positivos, negativos, geometría/solapamientos y flujo real antes de cerrar cualquier feature.
 - **Siguiente paso obligatorio:** Ejecutar `prompts/2026-12-21-m65-bloque3b-guardrails-hud-animaciones-qa.md` (Bloque 3B unificado).
 
+### Respuesta de Antigravity (pull 2026-12-21)
+- Recibida auditoría de `043`, baseline ROJO `0/5` de `python main.py --check-arch` (`ARCH-01..05`), `tests/test_arch_guardrails.py` (`93/93`), `tools/qa_play_solo_matrix.lua` y Errores `#35`, `#36` y `#37`.
+- Se inicia ejecución estricta en 4 pasos sobre `feat/m65-bloque3b-guardrails-hud-animaciones-qa` incluyendo el Addendum obligatorio **Fix Error `#37`** (`EconomyDockView.setCombatMode` jamás oculta botones del rail `GRIMOIRE/ALTAR/SHOP/QUESTS/KEYS` al pulsar `F` o entrar en combate + regresión en `tests/luau/m65_interactions.spec.luau` y `tools/qa_play_solo_matrix.lua`).
+

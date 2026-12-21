@@ -144,7 +144,7 @@ function SurgeBoonBar.mount(screenGui: ScreenGui, blockedCheck: (() -> boolean)?
 	isBlockedFn = blockedCheck
 	local bar = Instance.new("Frame")
 	bar.Name, bar.AnchorPoint = "SurgeBoonBar", Vector2.new(0.5, 0)
-	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.085), UDim2.fromScale(0.36, 0.11)
+	bar.Position, bar.Size = UDim2.fromScale(0.5, 0.145), UDim2.fromScale(0.36, 0.11)
 	bar.BackgroundTransparency, bar.Visible, bar.ZIndex, bar.Parent = 1, false, 18, screenGui
 	ModalKit.constrain(bar, Vector2.new(360, 72), Vector2.new(500, 88))
 	local header = ModalKit.makeLabel(bar, "SurgeHeader", 12)

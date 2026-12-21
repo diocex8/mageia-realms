@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 
 local VFXRecipes = {}
@@ -177,10 +178,7 @@ function VFXRecipes.spawnReactionPopup(pos: Vector3, reactionName: string, color
 	local anchor, label = buildPopupAnchor(pos, UDim2.fromScale(6.6, 1.6))
 	label.Text = string.upper(reactionName)
 	label.TextColor3 = color
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = UITheme.DivineGold
-	stroke.Thickness = 1.4
-	stroke.Parent = label
+	local stroke = MagitecKit.applyTextStroke(label, UITheme.DivineGold, 1.4)
 	local info = TweenInfo.new(0.85, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	runTween(anchor, info, { Position = anchor.Position + Vector3.new(0, 3.8, 0) })
 	runTween(label, info, { TextTransparency = 1, TextStrokeTransparency = 1 })

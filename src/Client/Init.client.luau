@@ -3,7 +3,18 @@
 local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local playerGui = player:WaitForChild("PlayerGui", 5)
+if not playerGui then
+	warn("[Mageia] PlayerGui timeout")
+	return
+end
+
+local function safeInit(label: string, fn: () -> ()): ()
+	local ok, err = pcall(fn)
+	if not ok then
+		warn("[Mageia Init] " .. label .. ": " .. tostring(err))
+	end
+end
 
 pcall(function()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
@@ -15,29 +26,24 @@ if playerGui:FindFirstChild("MageiaRealmsHUD") then
 	return
 end
 
+local ClientFolder = player.PlayerScripts.Client
+local UIFolder = ClientFolder.UI
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local UIFolder = player.PlayerScripts.Client.UI
-local ScreenScaler = require(UIFolder.ScreenScaler)
-local LoadingScreen = require(UIFolder.LoadingScreen)
-local LobbyMenuView = require(UIFolder.LobbyMenuView)
-local ArenaContextBar = require(UIFolder.ArenaContextBar)
-local HUDView = require(UIFolder.HUDView)
-local DojoDebugOverlay = require(UIFolder.DojoDebugOverlay)
-local EconomyDockView = require(UIFolder.EconomyDockView)
-local RuneForgeModal = require(UIFolder.RuneForgeModal)
-local GrimoireModal = require(UIFolder.GrimoireModal)
-local FusionAltarModal = require(UIFolder.FusionAltarModal)
-local QuestPopoverView = require(UIFolder.QuestPopoverView)
-local KeybindModal = require(UIFolder.KeybindModal)
+local ScreenScaler, LoadingScreen = require(UIFolder.ScreenScaler), require(UIFolder.LoadingScreen)
+local LobbyMenuView, ArenaContextBar = require(UIFolder.LobbyMenuView), require(UIFolder.ArenaContextBar)
+local HUDView, DojoDebugOverlay = require(UIFolder.HUDView), require(UIFolder.DojoDebugOverlay)
+local EconomyDockView, RuneForgeModal = require(UIFolder.EconomyDockView), require(UIFolder.RuneForgeModal)
+local GrimoireModal, FusionAltarModal = require(UIFolder.GrimoireModal), require(UIFolder.FusionAltarModal)
+local QuestPopoverView, KeybindModal = require(UIFolder.QuestPopoverView), require(UIFolder.KeybindModal)
 local SurgeBoonBar = require(UIFolder.SurgeBoonBar)
-local VFXController = require(player.PlayerScripts.Client.VFXController)
-local ImpactJuiceController = require(player.PlayerScripts.Client.ImpactJuiceController)
-local StatusVisualController = require(player.PlayerScripts.Client.StatusVisualController)
-local ArenaDropController = require(player.PlayerScripts.Client.ArenaDropController)
-local CharacterAnimationController = require(player.PlayerScripts.Client.CharacterAnimationController)
-local CombatDepthController = require(player.PlayerScripts.Client.CombatDepthController)
-local MobilityController = require(player.PlayerScripts.Client.MobilityController)
-local InputController = require(player.PlayerScripts.Client.InputController)
+local VFXController, ImpactJuiceController =
+	require(ClientFolder.VFXController), require(ClientFolder.ImpactJuiceController)
+local StatusVisualController, ArenaDropController =
+	require(ClientFolder.StatusVisualController), require(ClientFolder.ArenaDropController)
+local CharacterAnimationController = require(ClientFolder.CharacterAnimationController)
+local CombatDepthController, MobilityController =
+	require(ClientFolder.CombatDepthController), require(ClientFolder.MobilityController)
+local InputController = require(ClientFolder.InputController)
 
 local loadingHandle = LoadingScreen.mount(playerGui)
 LoadingScreen.setProgress(loadingHandle, 0.25)
@@ -51,7 +57,6 @@ screenGui.Parent = playerGui
 
 ScreenScaler.attach(screenGui)
 local hud = HUDView.mount(screenGui, "Fire")
-DojoDebugOverlay.init(screenGui)
 ModalKit.attachBackdrop(screenGui, EconomyDockView.setActiveTab)
 
 local function enterArena(): ()
@@ -87,67 +92,61 @@ ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
 ModalKit.registerModal("QUESTS", QuestPopoverView.setVisible)
 ModalKit.registerModal("KEYS", KeybindModal.setVisible)
 
+local function toggler(modalId: string): () -> ()
+	return function()
+		ModalKit.toggleModal(modalId)
+	end
+end
+
 EconomyDockView.mount(screenGui, {
-	OnGrimoire = function()
-		ModalKit.toggleModal("GRIMOIRE")
-	end,
-	OnAltar = function()
-		ModalKit.toggleModal("ALTAR")
-	end,
-	OnShop = function()
-		ModalKit.toggleModal("SHOP")
-	end,
-	OnQuests = function()
-		ModalKit.toggleModal("QUESTS")
-	end,
-	OnKeys = function()
-		ModalKit.toggleModal("KEYS")
-	end,
+	OnGrimoire = toggler("GRIMOIRE"),
+	OnAltar = toggler("ALTAR"),
+	OnShop = toggler("SHOP"),
+	OnQuests = toggler("QUESTS"),
+	OnKeys = toggler("KEYS"),
 })
 
 ArenaContextBar.mount(screenGui, {
 	OnReturnMenu = returnToLobby,
-	OnOpenQuests = function()
-		ModalKit.toggleModal("QUESTS")
-	end,
+	OnOpenQuests = toggler("QUESTS"),
 	OnCombatStateChanged = EconomyDockView.setCombatMode,
 })
 
 LobbyMenuView.mount(screenGui, {
 	OnPlayArena = enterArena,
-	OnOpenGrimoire = function()
-		ModalKit.toggleModal("GRIMOIRE")
-	end,
-	OnOpenAltar = function()
-		ModalKit.toggleModal("ALTAR")
-	end,
-	OnOpenShop = function()
-		ModalKit.toggleModal("SHOP")
-	end,
-	OnOpenKeys = function()
-		ModalKit.toggleModal("KEYS")
-	end,
+	OnOpenGrimoire = toggler("GRIMOIRE"),
+	OnOpenAltar = toggler("ALTAR"),
+	OnOpenShop = toggler("SHOP"),
+	OnOpenKeys = toggler("KEYS"),
 })
 
 returnToLobby()
+LoadingScreen.setProgress(loadingHandle, 0.55)
 
-VFXController.init()
-ImpactJuiceController.init()
-StatusVisualController.init(screenGui)
-ArenaDropController.init(screenGui)
-CharacterAnimationController.init()
-CombatDepthController.init()
-MobilityController.init(CombatDepthController.isStunned)
-InputController.init(hud)
+safeInit("CharacterAnimationController", CharacterAnimationController.init)
+safeInit("MobilityController", function()
+	MobilityController.init(CombatDepthController.isStunned)
+end)
 
 task.spawn(function()
-	task.wait(0.28)
-	LoadingScreen.setProgress(loadingHandle, 0.50)
-	task.wait(0.28)
-	LoadingScreen.setProgress(loadingHandle, 0.75)
-	task.wait(0.28)
+	safeInit("DojoDebugOverlay", function()
+		DojoDebugOverlay.init(screenGui)
+	end)
+	safeInit("VFXController", VFXController.init)
+	safeInit("ImpactJuiceController", ImpactJuiceController.init)
+	safeInit("StatusVisualController", function()
+		StatusVisualController.init(screenGui)
+	end)
+	safeInit("ArenaDropController", function()
+		ArenaDropController.init(screenGui)
+	end)
+	LoadingScreen.setProgress(loadingHandle, 0.80)
+	safeInit("CombatDepthController", CombatDepthController.init)
+	safeInit("InputController", function()
+		InputController.init(hud)
+	end)
 	LoadingScreen.setProgress(loadingHandle, 1.00)
-	task.wait(0.14)
+	task.wait(0.18)
 	LoadingScreen.dismiss(loadingHandle)
 end)
 
@@ -164,18 +163,19 @@ local function attachHumanoidHealth(character: Model, humanoid: Humanoid): ()
 	local function markDead()
 		if not isDead then
 			isDead = true
-			HUDView.updateHealth(hud, 0)
+			HUDView.updateHealth(hud, 0, math.max(1, humanoid.MaxHealth))
 		end
 	end
 	local function syncHealth()
 		if isDead then
 			return
 		end
+		local maxHp = math.max(1, humanoid.MaxHealth)
 		if humanoid.Health <= 0 or humanoid:GetState() == Enum.HumanoidStateType.Dead then
 			markDead()
 			return
 		end
-		HUDView.updateHealth(hud, humanoid.Health / math.max(1, humanoid.MaxHealth))
+		HUDView.updateHealth(hud, humanoid.Health / maxHp, maxHp)
 	end
 	syncHealth()
 	healthConns[#healthConns + 1] = humanoid.HealthChanged:Connect(syncHealth)

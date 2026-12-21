@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
 
@@ -102,8 +103,7 @@ local function buildPanel(screenGui: ScreenGui): Frame
 	panel.Size, panel.BackgroundColor3 = UDim2.fromScale(0.18, 0.14), UITheme.SurfacePanel
 	panel.BackgroundTransparency, panel.BorderSizePixel, panel.Visible = 0.18, 0, visible
 	panel.Parent = screenGui
-	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness, stroke.Parent = UITheme.DivineGoldDark, UITheme.StrokeThickness, panel
+	MagitecKit.applyBevelStroke(panel, UITheme.DivineGoldDark, UITheme.StrokeThickness, nil)
 	local header = createText(panel, "Header", UDim2.fromScale(0.06, 0.08), UDim2.fromScale(0.88, 0.22))
 	header.Text, header.FontFace, header.TextColor3 = "DOJO TELEMETRY", UITheme.FontDisplay, UITheme.DivineGold
 	dpsLabel = createText(panel, "DpsValue", UDim2.fromScale(0.06, 0.32), UDim2.fromScale(0.88, 0.24))
@@ -135,9 +135,9 @@ function DojoDebugOverlay.init(screenGui: ScreenGui?): ()
 	if screenGui then
 		panelFrame = buildPanel(screenGui)
 	end
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local syncObj = remotes:WaitForChild("DummyTelemetrySync")
-	if syncObj:IsA("RemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local syncObj = remotes and remotes:WaitForChild("DummyTelemetrySync", 8)
+	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onTelemetry)
 	end
 	script.Destroying:Once(DojoDebugOverlay.destroy)

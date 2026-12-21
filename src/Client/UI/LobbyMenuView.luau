@@ -1,9 +1,10 @@
 --!strict
--- Menú Principal / Lobby Horizontal tipo Shindo Life (IDEA-131): 1 sola fuente de verdad UI (cero old*).
+-- Menú Principal / Lobby Horizontal Magitec (IDEA-131): siluetas coronadas con crestas reales (0 addDiamond).
 local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local MagitecKit, ModalKit =
+	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local AudioController = require(script.Parent.Parent.AudioController)
 local LobbyMenuView = {}
 
@@ -14,26 +15,26 @@ export type LobbyCallbacks = {
 	OnOpenShop: () -> (),
 	OnOpenKeys: () -> (),
 }
--- { id, title, subtitle, cta, accentKey }
+-- { id, title, subtitle, cta, accentKey, tag }
 local CARDS: { { string } } = {
-	{ "PLAY", "PLAY / ARENA", "ENTER THE DOJO & ELEMENTAL ARENA", "ENTER ARENA", "Gold" },
-	{ "GRIMOIRE", "GRIMOIRE", "7 ELEMENTS · MASTERY PATHS · PRESETS", "OPEN GRIMOIRE", "Crystal" },
-	{ "ALTAR", "FUSION ALTAR", "AWAKEN ICE, MIST & STORM", "OPEN ALTAR", "Storm" },
-	{ "SHOP", "RUNE FORGE", "FORGE 5→1 · RELIC TRAIT ROLLS", "OPEN FORGE", "Fire" },
+	{ "PLAY", "PLAY / ARENA", "ENTER THE DOJO & ELEMENTAL ARENA", "ENTER ARENA", "Gold", "COMBAT REALM" },
+	{ "GRIMOIRE", "GRIMOIRE", "7 ELEMENTS · MASTERY PATHS · PRESETS", "OPEN GRIMOIRE", "Crystal", "LIVING TOME" },
+	{ "ALTAR", "FUSION ALTAR", "AWAKEN ICE, MIST & STORM", "OPEN ALTAR", "Storm", "HIGHER ARCANUM" },
+	{ "SHOP", "RUNE FORGE", "FORGE 5→1 · RELIC TRAIT ROLLS", "OPEN FORGE", "Fire", "TRANSMUTATION" },
 }
 local rootFrame: Frame?, trackFrame: Frame?, activeTween: Tween? = nil, nil, nil
 local dotFrames: { Frame }, connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}, {}
 local currentIndex, isOpenFlag = 1, false
 
-local function getAccent(key: string): Color3
+local function getPalette(key: string): (Color3, Color3)
 	if key == "Crystal" then
-		return UITheme.RunicCrystal
+		return UITheme.RunicCrystal, UITheme.Elements.Ice.DarkShade
 	elseif key == "Storm" then
-		return UITheme.Elements.Storm.Primary
+		return UITheme.Elements.Storm.Primary, UITheme.Elements.Storm.DarkShade
 	elseif key == "Fire" then
-		return UITheme.Elements.Fire.SecondaryGlow
+		return UITheme.Elements.Fire.SecondaryGlow, UITheme.Elements.Fire.DarkShade
 	end
-	return UITheme.DivineGold
+	return UITheme.DivineGold, UITheme.BackgroundDeep
 end
 local function updateCarouselVisual(animate: boolean): ()
 	if trackFrame then
@@ -86,53 +87,66 @@ local function addBtn(parent: Frame, label: string, box: { number }, onClick: ()
 		onClick = onClick,
 	}, buttonCleanups)
 end
-local function makeCardHandler(cardId: string, callbacks: LobbyCallbacks): () -> ()
-	return function()
-		invokeCardAction(cardId, callbacks)
-	end
+local function decorateCardSilhouette(card: Frame, accent: Color3, darkShade: Color3, tagText: string): ()
+	MagitecKit.applyRunicPanel(card, accent, UDim.new(0, 8), darkShade)
+	local inner = Instance.new("Frame")
+	inner.Name, inner.BackgroundTransparency = "InnerBevel", 1
+	inner.Position, inner.Size, inner.Parent = UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.94, 0.90), card
+	MagitecKit.applyBevelStroke(inner, UITheme.DivineGoldDark, 1.0, nil)
+	local arch = Instance.new("Frame")
+	arch.Name, arch.AnchorPoint = "CrownArch", Vector2.new(0.5, 0.5)
+	arch.Position, arch.Size = UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.36, 0.14)
+	arch.BackgroundColor3, arch.BorderSizePixel, arch.Parent = UITheme.SurfacePanel, 0, card
+	MagitecKit.applyRunicPanel(arch, UITheme.DivineGold, UDim.new(0, 6), UITheme.BackgroundDeep)
+	local tag = ModalKit.makeLabel(arch, "RealmTag", 11)
+	tag.Size, tag.FontFace, tag.TextColor3, tag.TextXAlignment, tag.Text =
+		UDim2.fromScale(1, 1), UITheme.FontLabel, accent, Enum.TextXAlignment.Center, tagText
+	MagitecKit.createCrestBadge(card, accent, UDim2.fromScale(0.5, 0.24), 0.20)
 end
 local function buildCard(track: Frame, index: number, spec: { string }, callbacks: LobbyCallbacks): ()
-	local accent = getAccent(spec[5])
+	local accent, darkShade = getPalette(spec[5])
 	local page = Instance.new("Frame")
-	page.Name, page.BackgroundTransparency = spec[1] .. "Page", 1
+	page.Name, page.BackgroundTransparency, page.ClipsDescendants = spec[1] .. "Page", 1, false
 	page.Position, page.Size, page.Parent = UDim2.fromScale(index - 1, 0), UDim2.fromScale(1, 1), track
 	local card = Instance.new("Frame")
-	card.Name, card.AnchorPoint = spec[1] .. "Card", Vector2.new(0.5, 0.5)
-	card.Position, card.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.84)
+	card.Name, card.AnchorPoint, card.ClipsDescendants = spec[1] .. "Card", Vector2.new(0.5, 0.5), false
+	card.Position, card.Size = UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.86, 0.80)
 	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.SheenLight, 0, page
-	ModalKit.styleSurface(card, accent)
-	ModalKit.addDiamond(card, accent, UDim2.fromScale(0.5, 0.22), 0.16)
-	local title = ModalKit.makeLabel(card, "CardTitle", 28)
-	title.Position, title.Size = UDim2.fromScale(0.08, 0.36), UDim2.fromScale(0.84, 0.18)
+	decorateCardSilhouette(card, accent, darkShade, spec[6])
+	local title = ModalKit.makeLabel(card, "CardTitle", 30)
+	title.Position, title.Size = UDim2.fromScale(0.08, 0.39), UDim2.fromScale(0.84, 0.18)
 	title.FontFace, title.TextColor3, title.TextXAlignment, title.Text =
 		UITheme.FontDisplay, accent, Enum.TextXAlignment.Center, spec[2]
 	local sub = ModalKit.makeLabel(card, "CardSubtitle", 13)
-	sub.Position, sub.Size = UDim2.fromScale(0.08, 0.56), UDim2.fromScale(0.84, 0.11)
+	sub.Position, sub.Size = UDim2.fromScale(0.08, 0.59), UDim2.fromScale(0.84, 0.10)
 	sub.FontFace, sub.TextColor3, sub.TextXAlignment, sub.Text =
 		UITheme.FontLabel, UITheme.TextMuted, Enum.TextXAlignment.Center, spec[3]
-	addBtn(card, spec[4], { 0.26, 0.74, 0.48, 0.17 }, makeCardHandler(spec[1], callbacks))
+	addBtn(card, spec[4], { 0.25, 0.75, 0.50, 0.16 }, function()
+		invokeCardAction(spec[1], callbacks)
+	end)
 end
 local function buildChrome(root: Frame, callbacks: LobbyCallbacks): ()
-	local heading = ModalKit.makeLabel(root, "LobbyTitle", 26)
-	heading.Position, heading.Size = UDim2.fromScale(0.04, 0.08), UDim2.fromScale(0.45, 0.08)
-	heading.FontFace, heading.TextColor3, heading.Text = UITheme.FontDisplay, UITheme.DivineGold, "MAGEIA REALMS"
-	addBtn(root, "KEYS", { 0.87, 0.085, 0.09, 0.055 }, callbacks.OnOpenKeys)
-	addBtn(root, "<", { 0.12, 0.46, 0.055, 0.10 }, function()
+	local heading = MagitecKit.applyRuneHeader(root, "MAGEIA REALMS", UITheme.DivineGold, 0.19)
+	heading.AnchorPoint, heading.TextXAlignment = Vector2.new(0.5, 0), Enum.TextXAlignment.Center
+	heading.Position, heading.Size = UDim2.new(0.5, 0, 0.015, 54), UDim2.fromScale(0.46, 0.085)
+	addBtn(root, "KEYS", { 0.87, 0.115, 0.09, 0.055 }, callbacks.OnOpenKeys)
+	addBtn(root, "<", { 0.12, 0.47, 0.055, 0.10 }, function()
 		LobbyMenuView.scrollBy(-1)
 	end)
-	addBtn(root, ">", { 0.825, 0.46, 0.055, 0.10 }, function()
+	addBtn(root, ">", { 0.825, 0.47, 0.055, 0.10 }, function()
 		LobbyMenuView.scrollBy(1)
 	end)
 end
 local function buildDots(root: Frame): ()
 	local row = Instance.new("Frame")
 	row.Name, row.BackgroundTransparency, row.AnchorPoint = "CarouselDots", 1, Vector2.new(0.5, 0)
-	row.Position, row.Size, row.Parent = UDim2.fromScale(0.5, 0.82), UDim2.fromScale(0.18, 0.025), root
+	row.Position, row.Size, row.Parent = UDim2.fromScale(0.5, 0.83), UDim2.fromScale(0.18, 0.025), root
 	for idx = 1, #CARDS do
 		local dot = Instance.new("Frame")
 		dot.Name, dot.BorderSizePixel = "Dot" .. tostring(idx), 0
 		dot.Position, dot.Size = UDim2.fromScale((idx - 1) * 0.27, 0.15), UDim2.fromScale(0.19, 0.7)
 		dot.BackgroundColor3, dot.Parent = UITheme.StrokeNeutral, row
+		MagitecKit.applyCorner(dot, UDim.new(0.5, 0))
 		dotFrames[idx] = dot
 	end
 end
@@ -158,7 +172,7 @@ function LobbyMenuView.mount(screenGui: ScreenGui, callbacks: LobbyCallbacks): F
 	local viewport = Instance.new("Frame")
 	viewport.Name, viewport.BackgroundTransparency, viewport.ClipsDescendants = "CarouselViewport", 1, true
 	viewport.AnchorPoint, viewport.Position, viewport.Size, viewport.Parent =
-		Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.51), UDim2.fromScale(0.60, 0.58), root
+		Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.52), UDim2.fromScale(0.60, 0.62), root
 	local track = Instance.new("Frame")
 	track.Name, track.BackgroundTransparency, track.Size, track.Parent =
 		"CarouselTrack", 1, UDim2.fromScale(1, 1), viewport
@@ -187,8 +201,8 @@ end
 function LobbyMenuView.destroy(): ()
 	if activeTween then
 		activeTween:Cancel()
-		activeTween = nil
 	end
+	activeTween, isOpenFlag, trackFrame = nil, false, nil
 	for _, conn in connections do
 		conn:Disconnect()
 	end
@@ -198,7 +212,6 @@ function LobbyMenuView.destroy(): ()
 	table.clear(connections)
 	table.clear(buttonCleanups)
 	table.clear(dotFrames)
-	isOpenFlag, trackFrame = false, nil
 	if rootFrame and rootFrame.Parent then
 		rootFrame:Destroy()
 	end

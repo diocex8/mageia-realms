@@ -106,6 +106,9 @@ validado: 2026-12-06
 37. **Botones del HUD (`ALTAR` / `SHOP`) desaparecen y dejan huecos al pulsar `F` (Guardia) o entrar en combate (hallazgo del Dueño tras `043`, 2026-12-21):**
     - **Qué pasó:** Pulsar `F` (`ACTION_GUARD` → `tryCastSlot(4)`) dispara `ArenaContextBar.notifyCombatActivity()`, que invoca `EconomyDockView.setCombatMode(true)` (`src/Client/UI/EconomyDockView.luau:150-157`), poniendo `railButtons.ALTAR.Visible = false` y `railButtons.SHOP.Visible = false`. Desaparecen botones fijos del HUD en pleno uso dejando huecos visuales en la barra superior derecha.
     - **Regla anti-repetición:** Ningún botón del rail del HUD (`GRIMOIRE`, `ALTAR`, `SHOP`, `QUESTS`, `KEYS`) ni de la hotbar puede ocultarse (`.Visible = false`) al pulsar `F` o entrar en combate. Todos permanecen `Visible = true` siempre; si alguna acción requiere `SAFEZONE` (como `MENU`), se indica mediante estado visual atenuado + aviso sin eliminar botones del layout.
+38. **Avatares R15 modernos en Roblox Studio usan `AnimationConstraint` en lugar de `Motor6D` (hallazgo Play Solo M6.5 `044`, 2026-12-21):**
+    - **Qué pasó:** `CharacterAnimationController.refreshJoints` filtraba únicamente `desc:IsA("Motor6D")`. En Play Solo real el avatar R15 del jugador cargó 15 `AnimationConstraint` (`RightShoulder`, `Waist`, `Root`, etc.) y `0` `Motor6D`, dejando `jointCache` vacío y `DistinctFrames = 0`.
+    - **Regla anti-repetición:** Todo buscador de joints procedurales debe aceptar `desc:IsA("Motor6D") or desc:IsA("AnimationConstraint")` y aplicar transformaciones sobre `.Transform` en `RunService.PreSimulation` (compatible con ambos rigs).
 
 ## Relacionadas
 - [[wiki/INDEX]]

@@ -2,8 +2,10 @@
 -- Dock Top-Right Magitec v2 (IDEA-135): sin abreviaturas B/I/M/A, sin solapes, pulso + modo combate.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local InteractionMatrixRules = require(ReplicatedStorage.Shared.Logic.InteractionMatrixRules)
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local MagitecKit, ModalKit =
+	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local AudioController = require(script.Parent.Parent.AudioController)
 local EconomyDockView = {}
 
@@ -63,7 +65,7 @@ local function buildCurrencyCell(strip: Frame, index: number, spec: CurrencySpec
 		img.Position, img.Size, img.ScaleType, img.Parent =
 			UDim2.fromScale(0.02, 0.16), UDim2.fromScale(0.24, 0.68), Enum.ScaleType.Fit, cell
 	else
-		ModalKit.addDiamond(cell, color, UDim2.fromScale(0.14, 0.5), 0.24)
+		MagitecKit.createCrestBadge(cell, color, UDim2.fromScale(0.14, 0.5), 0.34)
 	end
 	local lbl = ModalKit.makeLabel(cell, spec.key .. "Value", 11)
 	lbl.Position, lbl.Size = UDim2.fromScale(0.28, 0.12), UDim2.fromScale(0.70, 0.76)
@@ -147,12 +149,17 @@ function EconomyDockView.setVisible(visible: boolean): ()
 		dockRoot.Visible = visible
 	end
 end
+-- Fix Error #37: los 5 botones (GRIMOIRE/ALTAR/SHOP/QUESTS/KEYS) permanecen Visible=true SIEMPRE (también al pulsar F o en combate).
 function EconomyDockView.setCombatMode(inCombat: boolean): ()
-	if railButtons.ALTAR then
-		railButtons.ALTAR.Visible = not inCombat
+	local vis = InteractionMatrixRules.computeHudRailVisibility(true, inCombat, false)
+	for name, btn in railButtons do
+		btn.Visible = (vis :: any)[name] ~= false
 	end
-	if railButtons.SHOP then
-		railButtons.SHOP.Visible = not inCombat
+	if stripFrame then
+		local stroke = stripFrame:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Color = inCombat and UITheme.HealthFill or UITheme.DivineGoldDark
+		end
 	end
 end
 local function buildActionRail(root: Frame, actions: DockActions?): ()
@@ -176,7 +183,7 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	end
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
-	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.988, 0.085)
+	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.988, 0.145)
 	root.Size, root.Parent = UDim2.fromScale(0.29, 0.088), screenGui
 	ModalKit.constrain(root, Vector2.new(440, 78), Vector2.new(560, 96))
 	buildCurrencyStrip(root)

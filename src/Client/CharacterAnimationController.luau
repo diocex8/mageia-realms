@@ -1,68 +1,87 @@
 --!strict
--- Animaciones híbridas cliente: clips R15 reales (AssetManifest.Animations) + fallback procedural Motor6D.
+-- Motor de animación dinámica cliente (ARCH-05 / Error #36): PreSimulation .Transform 3 fases + locomoción + AnimationPriority.
 local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
-local AssetManifest, UITheme =
-	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.UITheme)
+local RunService = game:GetService("RunService")
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local SpellCombatProfile = require(ReplicatedStorage.Shared.SpellCombatProfile)
+local UITheme = require(ReplicatedStorage.Shared.UITheme)
+local PoseCurves = require(script.Parent.AnimationPoseCurves)
 local VFXMeshLayers = require(script.Parent.VFXMeshLayers)
 
 local CharacterAnimationController = {}
-local JOINT_ALIAS =
-	{ RightShoulder = "Right Shoulder", LeftShoulder = "Left Shoulder", RightHip = "Right Hip", LeftHip = "Left Hip" }
-local TRAIL_ACTIONS = { Dash = true, AirStep = true, Slide = true, Evasive = true }
-local function ang(px: number, py: number, pz: number): CFrame
-	return CFrame.Angles(math.rad(px), math.rad(py), math.rad(pz))
-end
-local POSES: { [string]: { [string]: CFrame } } = {
-	M1_1 = { Waist = ang(0, -26, 0), RightShoulder = ang(68, 22, -18), LeftShoulder = ang(-24, 0, -12) },
-	M1_2 = { Waist = ang(0, 26, 0), LeftShoulder = ang(72, -22, 18), RightShoulder = ang(-26, 0, 12) },
-	M1_3 = { Waist = ang(-14, 0, 0), RightShoulder = ang(92, 0, -8), LeftShoulder = ang(88, 0, 8) },
-	Cast_Light = { RightShoulder = ang(85, 0, -10) },
-	Cast_Heavy = { RightShoulder = ang(96, 0, -14), LeftShoulder = ang(92, 0, 14) },
-	Ultimate = { Waist = ang(12, 0, 0), RightShoulder = ang(158, 0, -18), LeftShoulder = ang(158, 0, 18) },
-	Dash = { Waist = ang(-28, 0, 0), RightShoulder = ang(-50, 0, 14), LeftShoulder = ang(-50, 0, -14) },
-	AirStep = { Waist = ang(-24, 0, 0), RightShoulder = ang(-42, 0, 22), LeftShoulder = ang(-42, 0, -22) },
-	Slide = { Waist = ang(34, 0, 0), RightHip = ang(68, 0, 0), LeftHip = ang(42, 0, 0) },
-	Guard = { RightShoulder = ang(72, -28, -16), LeftShoulder = ang(72, 28, 16) },
-	Evasive = { RootJoint = ang(0, 180, 0), RightShoulder = ang(-35, 0, 24), LeftShoulder = ang(-35, 0, -24) },
+type ActivePlayback = {
+	action: string,
+	elapsed: number,
+	windows: { number },
+	upperOnly: boolean,
+	firedRelease: boolean,
+	onRelease: (() -> ())?,
 }
-local baseC0: { [Motor6D]: CFrame }, activeTweens: { Tween } = {}, {}
-local connections: { RBXScriptConnection } = {}
-local activeTrack: AnimationTrack? = nil
-local restoreToken, initialized = 0, false
 
-local function cancelTweens(): ()
-	for _, tween in activeTweens do
-		tween:Cancel()
+local jointCache: { [string]: any }, cachedChar: Model? = {}, nil
+local trackCache: { [string]: AnimationTrack } = {}
+local activePlay: ActivePlayback?, activeTrack: AnimationTrack? = nil, nil
+local connections: { RBXScriptConnection }, initialized = {}, false
+
+local function refreshJoints(character: Model): ()
+	if cachedChar == character and next(jointCache) ~= nil then
+		return
 	end
-	table.clear(activeTweens)
+	table.clear(jointCache)
+	cachedChar = character
+	for _, desc in character:GetDescendants() do
+		if not (desc:IsA("Motor6D") or desc:IsA("AnimationConstraint")) then
+			continue
+		end
+		jointCache[desc.Name] = desc
+		for canon, alias in PoseCurves.JOINT_ALIAS do
+			if desc.Name == alias then
+				jointCache[canon] = desc
+			end
+		end
+	end
 end
 
-local function restoreAllJoints(duration: number): ()
-	cancelTweens()
-	local info = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	for joint, originC0 in baseC0 do
+local function stepActivePlayback(dt: number): PoseCurves.PoseTable
+	local play = activePlay
+	if not play then
+		return {}
+	end
+	play.elapsed += math.clamp(dt, 0, 0.08)
+	if not play.firedRelease and play.elapsed >= play.windows[1] then
+		play.firedRelease = true
+		if play.onRelease then
+			task.spawn(play.onRelease)
+		end
+	end
+	local total = play.windows[1] + play.windows[2] + play.windows[3]
+	if play.elapsed >= total then
+		activePlay = nil
+		return {}
+	end
+	return PoseCurves.sample(play.action, play.elapsed, play.windows)
+end
+
+local function onPreSimulation(dt: number): ()
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not root or not root:IsA("BasePart") or hum.Health <= 0 then
+		activePlay = nil
+		return
+	end
+	refreshJoints(char)
+	local loco = PoseCurves.computeLocomotion(hum, root)
+	local combat = stepActivePlayback(dt)
+	for name, joint in jointCache do
 		if not joint.Parent then
 			continue
 		end
-		if duration > 0 then
-			local tween = TweenService:Create(joint, info, { C0 = originC0 })
-			activeTweens[#activeTweens + 1] = tween
-			tween:Play()
-		else
-			joint.C0 = originC0
-		end
+		local skipLower = activePlay ~= nil and activePlay.upperOnly and PoseCurves.LOWER_JOINTS[name] == true
+		local combatCf = (not skipLower and combat[name]) or CFrame.identity
+		local locoCf = loco[name] or CFrame.identity
+		joint.Transform = joint.Transform * locoCf * combatCf
 	end
-end
-
-local function findJoint(character: Model, targetName: string): Motor6D?
-	local alt = JOINT_ALIAS[targetName]
-	for _, desc in character:GetDescendants() do
-		if desc:IsA("Motor6D") and (desc.Name == targetName or (alt ~= nil and desc.Name == alt)) then
-			return desc
-		end
-	end
-	return nil
 end
 
 local function tryPlayRealTrack(character: Model, action: string, onCastPoint: (() -> ())?): boolean
@@ -75,13 +94,17 @@ local function tryPlayRealTrack(character: Model, action: string, onCastPoint: (
 	if not animator then
 		return false
 	end
-	if activeTrack then
+	local track = trackCache[action]
+	if not track then
+		local anim = Instance.new("Animation")
+		anim.AnimationId = animId
+		track = animator:LoadAnimation(anim)
+		track.Priority = PoseCurves.PRIORITY_MAP[action] or Enum.AnimationPriority.Action2
+		trackCache[action] = track
+	end
+	if activeTrack and activeTrack ~= track then
 		activeTrack:Stop(0.08)
 	end
-	local anim = Instance.new("Animation")
-	anim.AnimationId = animId
-	local track = animator:LoadAnimation(anim)
-	track.Priority = Enum.AnimationPriority.Action
 	if onCastPoint then
 		track:GetMarkerReachedSignal("CastPoint"):Once(onCastPoint)
 	end
@@ -90,81 +113,55 @@ local function tryPlayRealTrack(character: Model, action: string, onCastPoint: (
 	return true
 end
 
-local function attachTrailIfNeeded(character: Model, action: string, duration: number): ()
-	if not TRAIL_ACTIONS[action] then
-		return
-	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
-		VFXMeshLayers.attachMobilityTrail(root, UITheme.RunicCrystal, duration)
-	end
-end
-
-local function playProcedural(character: Model, action: string, duration: number): ()
-	local pose = POSES[action]
-	if not pose then
-		return
-	end
-	cancelTweens()
-	restoreToken += 1
-	local token = restoreToken
-	local snapInfo = TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	for jointName, offset in pose do
-		local joint = findJoint(character, jointName)
-		if joint then
-			local base = baseC0[joint] or joint.C0
-			baseC0[joint] = base
-			local tween = TweenService:Create(joint, snapInfo, { C0 = base * offset })
-			activeTweens[#activeTweens + 1] = tween
-			tween:Play()
+local function startAction(char: Model, action: string, windows: { number }, onRelease: (() -> ())?): ()
+	local total = windows[1] + windows[2] + windows[3]
+	if PoseCurves.TRAIL_ACTIONS[action] then
+		local root = char:FindFirstChild("HumanoidRootPart")
+		if root and root:IsA("BasePart") then
+			VFXMeshLayers.attachMobilityTrail(root, UITheme.RunicCrystal, total)
 		end
 	end
-	attachTrailIfNeeded(character, action, duration)
-	task.delay(duration, function()
-		if restoreToken == token then
-			restoreAllJoints(0.14)
-		end
-	end)
+	if tryPlayRealTrack(char, action, onRelease) then
+		return
+	end
+	activePlay = {
+		action = action,
+		elapsed = 0,
+		windows = windows,
+		upperOnly = action == "Cast_Light" or action == "Cast_Heavy" or action == "Guard",
+		firedRelease = false,
+		onRelease = onRelease,
+	}
 end
 
 function CharacterAnimationController.stop(): ()
-	restoreToken += 1
+	activePlay = nil
 	if activeTrack then
 		activeTrack:Stop(0.08)
 		activeTrack = nil
 	end
-	restoreAllJoints(0.1)
 end
 
 function CharacterAnimationController.play(action: string, duration: number?, onCastPoint: (() -> ())?): ()
-	local character = Players.LocalPlayer and Players.LocalPlayer.Character
-	local hum = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not hum or hum.Health <= 0 then
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then
 		return
 	end
-	if not tryPlayRealTrack(character, action, onCastPoint) then
-		playProcedural(character, action, math.clamp(duration or 0.26, 0.12, 1.0))
-		if onCastPoint then
-			onCastPoint()
-		end
-	end
+	local dur = math.clamp(duration or 0.34, 0.14, 1.2)
+	startAction(char, action, { dur * 0.28, dur * 0.42, dur * 0.30 }, onCastPoint)
 end
 
-local function bindCharacter(character: Model): ()
-	restoreToken += 1
-	cancelTweens()
-	table.clear(baseC0)
-	for _, desc in character:GetDescendants() do
-		if desc:IsA("Motor6D") then
-			baseC0[desc] = desc.C0
-		end
+function CharacterAnimationController.playSpell(spellId: string, onRelease: (() -> ())?): ()
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not char or not hum or hum.Health <= 0 then
+		return
 	end
-	local hum = character:WaitForChild("Humanoid", 5)
-	if hum and hum:IsA("Humanoid") then
-		connections[#connections + 1] = hum.Died:Connect(function()
-			CharacterAnimationController.stop()
-			restoreAllJoints(0)
-		end)
+	local prof = SpellCombatProfile.get(spellId)
+	startAction(char, prof.AnimationKey, { prof.Anticipation, prof.Active, prof.Recovery }, onRelease)
+	if activePlay then
+		activePlay.upperOnly = prof.UpperBodyOnly
 	end
 end
 
@@ -173,12 +170,14 @@ function CharacterAnimationController.init(): ()
 		return
 	end
 	initialized = true
+	connections[#connections + 1] = RunService.PreSimulation:Connect(onPreSimulation)
 	local player = Players.LocalPlayer
 	if player then
-		if player.Character then
-			task.spawn(bindCharacter, player.Character)
-		end
-		connections[#connections + 1] = player.CharacterAdded:Connect(bindCharacter)
+		connections[#connections + 1] = player.CharacterAdded:Connect(function()
+			activePlay, activeTrack, cachedChar = nil, nil, nil
+			table.clear(jointCache)
+			table.clear(trackCache)
+		end)
 	end
 	script.Destroying:Once(CharacterAnimationController.destroy)
 end
@@ -189,9 +188,9 @@ function CharacterAnimationController.destroy(): ()
 	end
 	table.clear(connections)
 	CharacterAnimationController.stop()
-	restoreAllJoints(0)
-	table.clear(baseC0)
-	initialized = false
+	table.clear(jointCache)
+	table.clear(trackCache)
+	cachedChar, initialized = nil, false
 end
 
 return table.freeze(CharacterAnimationController)

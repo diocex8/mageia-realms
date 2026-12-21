@@ -143,7 +143,7 @@ function ModalKit.makeLabel(parent: GuiObject, name: string, maxPx: number): Tex
 	label.TextColor3, label.TextXAlignment = UITheme.TextPrimary, Enum.TextXAlignment.Left
 	label.Parent = parent
 	local cap = Instance.new("UITextSizeConstraint")
-	cap.MaxTextSize, cap.MinTextSize, cap.Parent = maxPx, 8, label
+	cap.MaxTextSize, cap.MinTextSize, cap.Parent = maxPx, 5, label
 	return label
 end
 

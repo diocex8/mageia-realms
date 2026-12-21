@@ -155,17 +155,14 @@ local function onStateSync(snap: any): ()
 	end
 end
 local function isSoftLockKey(code: Enum.KeyCode, kind: Enum.UserInputType): boolean
-	return code == KeybindController.getKey("SoftLock")
-		or code == Enum.KeyCode.LeftAlt
-		or kind == Enum.UserInputType.MouseButton3
-		or code == Enum.KeyCode.ButtonR3
+	local lockKey = code == KeybindController.getKey("SoftLock") or code == Enum.KeyCode.LeftAlt
+	return lockKey or kind == Enum.UserInputType.MouseButton3 or code == Enum.KeyCode.ButtonR3
 end
 local function onInputBegan(input: InputObject, processed: boolean): ()
+	local code, kind = input.KeyCode, input.UserInputType
 	if processed then
 		return
-	end
-	local code, kind = input.KeyCode, input.UserInputType
-	if code == Enum.KeyCode.F3 then
+	elseif code == Enum.KeyCode.F3 then
 		DojoDebugOverlay.toggle()
 	elseif kind == Enum.UserInputType.MouseButton1 or code == Enum.KeyCode.ButtonR2 then
 		CombatDepthController.triggerBasicAttack()
@@ -189,16 +186,19 @@ local function onCharacterAdded(): ()
 	table.clear(statusExpiries)
 	clearSoftLock()
 end
+local function getRemote(remotes: Instance?, name: string): RemoteEvent?
+	local found = remotes and remotes:WaitForChild(name, 8)
+	return (found and found:IsA("RemoteEvent")) and found or nil
+end
 function CombatDepthController.init(): ()
 	if initialized then
 		return
 	end
 	initialized = true
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
-	local atk, eva = remotes:WaitForChild("BasicAttackRequest"), remotes:WaitForChild("EvasiveRequest")
-	local sync = remotes:WaitForChild("CombatStateSync")
-	attackRemote, evasiveRemote = atk:IsA("RemoteEvent") and atk or nil, eva:IsA("RemoteEvent") and eva or nil
-	if sync:IsA("RemoteEvent") then
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	attackRemote, evasiveRemote = getRemote(remotes, "BasicAttackRequest"), getRemote(remotes, "EvasiveRequest")
+	local sync = getRemote(remotes, "CombatStateSync")
+	if sync then
 		connections[#connections + 1] = sync.OnClientEvent:Connect(onStateSync)
 	end
 	connections[#connections + 1] = UserInputService.InputBegan:Connect(onInputBegan)

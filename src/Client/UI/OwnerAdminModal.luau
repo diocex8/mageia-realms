@@ -69,7 +69,7 @@ end
 
 local function addActionGrid(content: Frame, items: { ActionItem }, startY: number): TextLabel?
 	local foundGod: TextLabel? = nil
-	local cols, gapX, gapY, btnH = 2, 0.02, 0.018, 0.085
+	local cols, gapX, gapY, btnH = 2, 0.02, 0.014, 0.068
 	local width = (1 - gapX) / cols
 	for idx, item in items do
 		local row, col = math.floor((idx - 1) / cols), (idx - 1) % cols
@@ -114,14 +114,14 @@ local function buildToggleLauncher(screenGui: ScreenGui): ()
 end
 
 local function buildUtilitySections(content: Frame): ()
-	makeSectionLabel(content, "PROGRESSION & ECONOMY", 0.415)
+	makeSectionLabel(content, "PROGRESSION & ECONOMY", 0.405)
 	addActionGrid(content, {
 		{ label = "+10K ESS / +50 RUNES", action = "GrantResources", accent = UITheme.DivineGold },
 		{ label = "STEP RANK (1 -> 50)", action = "StepMasteryRank", accent = UITheme.DivineGold },
 		{ label = "MAX LV.50 CELESTIAL", action = "MaxMasteryCurrent", accent = UITheme.RunicCrystal },
 		{ label = "PITY 9/10 MYTHIC", action = "SetPityNearGuarantee", accent = UITheme.DivineGold },
-	}, 0.475)
-	makeSectionLabel(content, "COMBAT & QA TOOLS", 0.695)
+	}, 0.460)
+	makeSectionLabel(content, "COMBAT & QA TOOLS", 0.635)
 	godCaption = addActionGrid(content, {
 		{ label = "REFILL HP / MP / CD", action = "RefillVitals", accent = UITheme.HealthFill },
 		{ label = "GOD MODE: OFF", action = "ToggleGodMode", accent = UITheme.RunicCrystal },
@@ -129,12 +129,13 @@ local function buildUtilitySections(content: Frame): ()
 		{ label = "SPAWN DROPS", action = "SpawnAllDrops", accent = UITheme.ManaGlow },
 		{ label = "TEST STUN (1.5s)", action = "ApplyTestStun", accent = UITheme.Elements.Lightning.Primary },
 		{ label = "COMPLETE QUESTS", action = "CompleteQuests", accent = UITheme.DivineGold },
-	}, 0.755)
+	}, 0.690)
 end
 
 local function buildModalContents(screenGui: ScreenGui): ()
 	local bounds = { Vector2.new(600, 420), Vector2.new(780, 520) }
 	local root, content = ModalKit.createShell(screenGui, "OwnerAdminModal", UDim2.fromScale(0.56, 0.62), bounds)
+	root.ZIndex = 25
 	MagitecKit.applyRuneHeader(content, "OWNER QA ADMIN · MAGEIA REALMS", UITheme.RunicCrystal, 0.115)
 	ModalKit.addButton(content, {
 		text = "CLOSE",
@@ -148,7 +149,7 @@ local function buildModalContents(screenGui: ScreenGui): ()
 	buildElementRow(content)
 	buildUtilitySections(content)
 	local status = ModalKit.makeLabel(content, "AdminStatus", 10)
-	status.Position, status.Size = UDim2.fromScale(0, 0.96), UDim2.fromScale(1, 0.04)
+	status.Position, status.Size = UDim2.fromScale(0, 0.945), UDim2.fromScale(1, 0.045)
 	status.TextColor3, status.Text = UITheme.TextMuted, "Server-Authoritative Owner QA Ready (F8)"
 	statusLabel, rootGui = status, root
 end

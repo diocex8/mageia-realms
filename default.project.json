@@ -40,6 +40,14 @@
         "OutdoorAmbient": [0.24, 0.26, 0.36],
         "GlobalShadows": true
       },
+      "Sky": {
+        "$className": "Sky",
+        "$properties": {
+          "CelestialBodiesShown": true,
+          "MoonAngularSize": 14,
+          "StarCount": 3000
+        }
+      },
       "Atmosphere": {
         "$className": "Atmosphere",
         "$properties": {
@@ -66,12 +74,54 @@
           "Contrast": 0.08,
           "Saturation": 0.12
         }
+      },
+      "Blur": {
+        "$className": "BlurEffect",
+        "$properties": {
+          "Enabled": false,
+          "Size": 0
+        }
+      }
+    },
+    "SoundService": {
+      "$className": "SoundService",
+      "$ignoreUnknownInstances": true,
+      "Master": {
+        "$className": "SoundGroup",
+        "$properties": {
+          "Volume": 1
+        },
+        "SFX_Combat": {
+          "$className": "SoundGroup",
+          "$properties": {
+            "Volume": 0.9
+          }
+        },
+        "SFX_UI": {
+          "$className": "SoundGroup",
+          "$properties": {
+            "Volume": 0.8
+          }
+        },
+        "Ambience": {
+          "$className": "SoundGroup",
+          "$properties": {
+            "Volume": 0.55
+          }
+        },
+        "Music": {
+          "$className": "SoundGroup",
+          "$properties": {
+            "Volume": 0.5
+          }
+        }
       }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "Shared": { "$path": "src/Shared" },
       "Remotes": { "$className": "Folder", "$ignoreUnknownInstances": true },
+      "AdminRemotes": { "$className": "Folder", "$ignoreUnknownInstances": true },
       "Assets": {
         "$className": "Folder",
         "$ignoreUnknownInstances": true,

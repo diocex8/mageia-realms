@@ -62,12 +62,21 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 	}
 	stateSync:FireClient(player, data)
 end
+local function resetPlayerState(player: Player): ()
+	local state = getState(player)
+	state.Mana, state.GuardStart, state.GuardUntil = MAX_MANA, 0, 0
+	table.clear(state.Cooldowns)
+	StatusEffectService.clearPlayer(player)
+	SpellDeliveryService.clearPlayer(player)
+	syncState(player, state, true)
+end
 function CombatService.isGuarding(player: Player): boolean
 	return os.clock() <= getState(player).GuardUntil
 end
 function CombatService.syncPlayerState(player: Player): ()
 	syncState(player, getState(player), false)
 end
+CombatService.refillPlayer = resetPlayerState
 local function replicatePhase(exec: CastExecution, phase: string, origin: Vector3, meta: any?): ()
 	if not vfxChannel then
 		return
@@ -107,15 +116,9 @@ local function bindRespawn(player: Player): ()
 		respawnConns[player.UserId]:Disconnect()
 	end
 	respawnConns[player.UserId] = player.CharacterAdded:Connect(function()
-		local state = getState(player)
-		state.Mana, state.GuardStart, state.GuardUntil = MAX_MANA, 0, 0
-		table.clear(state.Cooldowns)
-		StatusEffectService.clearPlayer(player)
-		SpellDeliveryService.clearPlayer(player)
-		syncState(player, state, true)
+		resetPlayerState(player)
 	end)
 end
-
 local function onPlayerRemoving(player: Player): ()
 	if respawnConns[player.UserId] then
 		respawnConns[player.UserId]:Disconnect()
@@ -167,10 +170,7 @@ local function validateRequest(player: Player, payload: any): any?
 	if typeof(aim) ~= "Vector3" or aim.Magnitude ~= aim.Magnitude or aim.Magnitude < 1e-4 or aim.Magnitude >= 1e6 then
 		return nil
 	end
-	if not CombatProgressionBridge.isElementUnlocked(player, def.Element) then
-		return nil
-	end
-	return def
+	return CombatProgressionBridge.isElementUnlocked(player, def.Element) and def or nil
 end
 
 local function commitCast(exec: CastExecution): ()

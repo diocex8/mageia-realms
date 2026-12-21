@@ -35,7 +35,7 @@ local HUDView, DojoDebugOverlay = require(UIFolder.HUDView), require(UIFolder.Do
 local EconomyDockView, RuneForgeModal = require(UIFolder.EconomyDockView), require(UIFolder.RuneForgeModal)
 local GrimoireModal, FusionAltarModal = require(UIFolder.GrimoireModal), require(UIFolder.FusionAltarModal)
 local QuestPopoverView, KeybindModal = require(UIFolder.QuestPopoverView), require(UIFolder.KeybindModal)
-local SurgeBoonBar = require(UIFolder.SurgeBoonBar)
+local SurgeBoonBar, OwnerAdminModal = require(UIFolder.SurgeBoonBar), require(UIFolder.OwnerAdminModal)
 local VFXController, ImpactJuiceController =
 	require(ClientFolder.VFXController), require(ClientFolder.ImpactJuiceController)
 local StatusVisualController, ArenaDropController =
@@ -85,12 +85,16 @@ FusionAltarModal.mount(screenGui)
 QuestPopoverView.mount(screenGui)
 KeybindModal.mount(screenGui)
 SurgeBoonBar.mount(screenGui, LobbyMenuView.isOpen)
+safeInit("OwnerAdminModal", function()
+	OwnerAdminModal.mount(screenGui)
+end)
 
 ModalKit.registerModal("GRIMOIRE", GrimoireModal.setVisible)
 ModalKit.registerModal("ALTAR", FusionAltarModal.setVisible)
 ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
 ModalKit.registerModal("QUESTS", QuestPopoverView.setVisible)
 ModalKit.registerModal("KEYS", KeybindModal.setVisible)
+ModalKit.registerModal("ADMIN", OwnerAdminModal.setVisible)
 
 local function toggler(modalId: string): () -> ()
 	return function()

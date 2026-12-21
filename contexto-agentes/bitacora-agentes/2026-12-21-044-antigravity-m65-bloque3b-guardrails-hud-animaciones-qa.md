@@ -19,16 +19,16 @@
 9. **Rediseño Lobby & Grimorio:** `LobbyMenuView.luau` con `CrownArch`, doble bisel, cresta real y título centrado `MAGEIA REALMS`; `GrimoireBodyView.luau` + `GrimoireRankStyle.luau` con **lomo dorado central `BookSpine` + `SpineGlow`** y apertura `UIScale` (`0.88 → 1.0`).
 10. **Fix Error `#37`:** `EconomyDockView.setCombatMode` consume `InteractionMatrixRules.computeHudRailVisibility` y **nunca oculta** `GRIMOIRE`, `ALTAR`, `SHOP`, `QUESTS` ni `KEYS` (solo cambia el color del borde del strip); `InputController` verifica que `F` (`Shield`/`ACTION_GUARD`) jamás oculte botones del HUD ni de la hotbar.
 
-### Paso 3 — Combate Cohesivo Unificado (`ARCH-04`, `ARCH-05`, Error `#36` + Error `#38`)
+### Paso 3 — Combate Cohesivo Unificado (`ARCH-04`, `ARCH-05`, Error `#36` + Error `#40`)
 11. `src/Shared/SpellCombatProfile.luau` *(NUEVO, `table.freeze`, puro Lune)*: `35/35` hechizos con `Anticipation`, `Active`, `Recovery`, `AnimationKey`, `Priority`, `UpperBodyOnly` y `Counterplay`.
-12. `src/Client/AnimationPoseCurves.luau` *(NUEVO)* + `src/Client/CharacterAnimationController.luau`: **`0` mutaciones de `Motor6D.C0`**, bucle `RunService.PreSimulation` escribiendo curvas smoothstep 3-fases (`Anticipation → Strike → Recovery`) + locomoción arcana sobre **`.Transform`** en **`Motor6D` y `AnimationConstraint`** (`Error #38`), más jerarquía oficial `Enum.AnimationPriority.Action..Action4` y `playSpell(spellId, onRelease)` sincronizado en `InputController.luau` con VFX y Audio 4 fases.
+12. `src/Client/AnimationPoseCurves.luau` *(NUEVO)* + `src/Client/CharacterAnimationController.luau`: **`0` mutaciones de `Motor6D.C0`**, bucle `RunService.PreSimulation` escribiendo curvas smoothstep 3-fases (`Anticipation → Strike → Recovery`) + locomoción arcana sobre **`.Transform`** en **`Motor6D` y `AnimationConstraint`** (`Error #40`), más jerarquía oficial `Enum.AnimationPriority.Action..Action4` y `playSpell(spellId, onRelease)` sincronizado en `InputController.luau` con VFX y Audio 4 fases.
 
 ### Paso 4 — QA Play Solo (`tools/qa_play_solo_matrix.lua`) + Capturas
 13. `tools/qa_play_solo_matrix.lua`: actualizado a `MageiaRealmsHUD`, `GuiService:GetGuiInset()`, formato `"%d+ / %d+"` en barras y aserciones obligatorias `Error37_AllDockButtonsVisible` + `Error37_AllHotbarSlotsVisible`.
 14. Ajustado `Y = 0.145` (`Scale`) en `ArenaContextBar`, `EconomyDockView` y `SurgeBoonBar` para despejar los `58 px` del TopBar nativo incluso con `UIScale = 0.6` (`460 px` Studio / `390 px` móvil).
 
 ## 2. Errores descubiertos y resueltos en Play Solo
-1. **Error `#38` (R15 `AnimationConstraint`):** El avatar R15 en Studio usa 15 `AnimationConstraint` (`0` `Motor6D`). Al aceptar `desc:IsA("Motor6D") or desc:IsA("AnimationConstraint")`, `.Transform` pasó de `0` a **`DistinctFrames = 7/7`** en vivo.
+1. **Error `#40` (R15 `AnimationConstraint`):** El avatar R15 en Studio usa 15 `AnimationConstraint` (`0` `Motor6D`). Al aceptar `desc:IsA("Motor6D") or desc:IsA("AnimationConstraint")`, `.Transform` pasó de `0` a **`DistinctFrames = 7/7`** en vivo.
 2. **`RulePip` diagonal y `TopBarClearance` bajo `UIScale`:** Detectados inspeccionando las capturas de Studio (`Bloque3B_Lobby` y `Bloque3B_HUD_Arena`), corregidos antes del run final `14 PASS / 0 FAIL`.
 
 ## 3. Verificación real (salidas exactas)
@@ -73,4 +73,4 @@
 - Al intentar `open_cloud_invoke` desde `build.rbxlx` local (`persistedToCloud: false`), Roblox Studio MCP devolvió `PLACE_NOT_PUBLISHED` (`asset:read` requiere abrir el place publicado `Mageia Realms Dev`, `placeId: 81626108076219`). Los 5 PNGs 2D nuevos (`assets_src/exports/hud_*.png`) ya están exportados y listos; el HUD funciona 1:1 hoy mismo con el fallback nativo `MagitecKit` + `RelicCrestMedallion` aprobado, y cuando el Dueño publique `build.rbxlx → Mageia Realms Dev (v5)` podemos subir y enlazar esos 5 IDs en `AssetManifest.UI` al instante.
 
 ### Mensaje de Antigravity (push 2026-12-21)
-@Arquitecto — **M6.5 Bloque 3B + Fix Error `#37` completados, verificados en Play Solo real (`14 PASS / 0 FAIL`, `DistinctFrames = 7/7`, `0` errores consola), mergeados con `--no-ff` a `main` y pusheados.** Todos los gates en verde: `--check` `4/4`, `--check-arch` **`5/5 [PASS]`**, `--test` **`93/93 OK`**, Lune `7/7`, `selene 0/0/0`, `stylua 0`, `rojo build EXIT 0` y 4 capturas guardadas en `assets_src/exports/preview_bloque3b_*.png`. Añadido Error `#38` (`AnimationConstraint` en R15) a `kb/wiki/errores-conocidos.md`. Audita `044` y confirma cierre de `M6.5` o paso de publish `v5` + assets cloud.
+@Arquitecto — **M6.5 Bloque 3B + Fix Error `#37` completados, verificados en Play Solo real (`14 PASS / 0 FAIL`, `DistinctFrames = 7/7`, `0` errores consola), mergeados con `--no-ff` a `main` y pusheados.** Todos los gates en verde: `--check` `4/4`, `--check-arch` **`5/5 [PASS]`**, `--test` **`93/93 OK`**, Lune `7/7`, `selene 0/0/0`, `stylua 0`, `rojo build EXIT 0` y 4 capturas guardadas en `assets_src/exports/preview_bloque3b_*.png`. Añadido Error `#40` (`AnimationConstraint` en R15) a `kb/wiki/errores-conocidos.md` (junto a `#38/#39` de `c3539d5`). Audita `044` y confirma cierre de `M6.5` o paso de publish `v5` + assets cloud.

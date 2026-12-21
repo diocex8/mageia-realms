@@ -24,9 +24,9 @@ reabierto_en: "2026-12-19 (faltan spawner/recogida Drops, RuneForge multi-tier +
 
 ## Pendientes Reales para Cierre Definitivo (Reapertura 2026-12-19)
 - [x] **`ArenaDropService` jugable en mapa:** `ArenaDropSpawner.luau` + `ArenaDropController.luau` + toasts `+Essences`/`+Runes` *(verificado en Play Solo `041`: `BasicRune`, `B 110 → B 115`)*.
-- [ ] **`RuneForgeModal` multi-tier + feedback + cero rombos `◆`:** selector de tier (`Basic → Intermediate → Master → Arcane`), aviso claro si faltan runas/essences, **wordmark de tipografía arcana** y **4 Crestas de Rareza personalizadas** (`Common`, `Rare`, `Epic`, `Mythic`) + logos de las 4 Runas.
+- [ ] **`RuneForgeModal` multi-tier + feedback + cero rombos `◆` (`ARCH-02`):** selector de tier y feedback implementados en `041`; falta eliminar `ModalKit.addDiamond` vía `MagitecKit`, **wordmark/tipografía arcana** y **4 Crestas de Rareza personalizadas** (`Common`, `Rare`, `Epic`, `Mythic`) + logos de las 4 Runas.
 - [x] **`QuestService` conectado al combate + botón compacto de `QUESTS` en la UI in-game:** `CombatProgressionBridge` llama `QuestService.recordAction()` en casteos/daño/reacciones + `QUESTSButton` y `QuestPopoverView.luau` *(verificado en Play Solo `041`: `LoginStreak` y `DailyCasts 3/15`)*.
-- [ ] **Rediseño completo de `EconomyDockView` (`IDEA-135`):** despegar contadores (`B 100` hoy choca con `I 0`), quitar abreviaturas crípticas (`B/I/M/A`), usar **5 logos esculpidos propios** (`Essences` + `Basic`/`Intermediate`/`Master`/`Arcane Rune`), tooltips claros y micro-efectos de brillo al ganar/gastar.
+- [ ] **Cierre de `EconomyDockView` v2 (`IDEA-135` + Error `#37`):** etiquetas `ESS/BAS/INT/MST/ARC` y `0` solapes resueltos en `043`; falta **Fix `#37`** (NUNCA ocultar `ALTAR`/`SHOP` al pulsar `F` o entrar en combate), eliminar `ModalKit.addDiamond` y enlazar los **5 logos esculpidos propios**.
 
 ## Criterio de Listo (Gate Definitivo)
-- [ ] Todos los checkboxes en `[x]` + Drops recogibles, Forja multi-tier con feedback, Quests reclamables desde botón in-game, `EconomyDockView` espaciado con logos reales y gate 100% verde.
+- [ ] Todos los checkboxes en `[x]` + Drops recogibles, Forja multi-tier con feedback, Quests reclamables, `EconomyDockView` siempre visible (`#37`) con logos reales y gate completo (`--check` + `--check-arch`) 100% verde.

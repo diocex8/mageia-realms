@@ -2,6 +2,7 @@
 -- Ranura 1:1: Obsidiana + Oro Celestial, cooldown sin texto encimado, ReadyFlash+pop y atenuado sin maná.
 local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
 local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local AssetManifest, SpellDefinitions =
 	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.SpellDefinitions)
@@ -51,7 +52,8 @@ local function createContent(surface: Frame, palette: ElementPalette): ()
 	styleNode(accent, 0.5, nil)
 	local icon = Instance.new("ImageLabel")
 	icon.Name, icon.Size, icon.Position, icon.BackgroundTransparency, icon.ZIndex, icon.Parent =
-		"Icon", UDim2.fromScale(0.74, 0.74), UDim2.fromScale(0.13, 0.1), 1, 3, surface
+		"Icon", UDim2.fromScale(0.78, 0.78), UDim2.fromScale(0.11, 0.08), 1, 3, surface
+	icon.ScaleType, icon.ImageColor3 = Enum.ScaleType.Fit, UITheme.SheenLight
 	local nameLabel = makeLabel(surface, "SpellName", UDim2.fromScale(0.84, 0.54), UDim2.fromScale(0.08, 0.2))
 	nameLabel.TextWrapped, nameLabel.FontFace, nameLabel.ZIndex = true, UITheme.FontLabel, 3
 	nameLabel.TextColor3, nameLabel.TextStrokeColor3, nameLabel.TextStrokeTransparency =
@@ -101,14 +103,24 @@ function HotbarSlot.setSpell(group: CanvasGroup, spellId: string): ()
 	end
 	local icon, hasIcon = surface:FindFirstChild("Icon"), false
 	if icon and icon:IsA("ImageLabel") then
-		hasIcon = MagitecKit.applySpriteAtlas(icon, AssetManifest.iconFor(spellId))
+		hasIcon = MagitecKit.applySpriteAtlas(icon, SpriteAtlasCatalog.spell(spellId) or AssetManifest.iconFor(spellId))
+		icon.ImageColor3 = UITheme.SheenLight
 	end
 	group:SetAttribute("HasIcon", hasIcon)
 	local nameLabel = surface:FindFirstChild("SpellName")
 	if nameLabel and nameLabel:IsA("TextLabel") then
 		nameLabel.Text, nameLabel.Visible = def.Name, not hasIcon
 	end
-	applyPalette(surface, UITheme.getElementPalette(def.Element))
+	local palette = UITheme.getElementPalette(def.Element)
+	applyPalette(surface, palette)
+	local badge = group:FindFirstChild("KeyBadge")
+	if badge and badge:IsA("TextLabel") then
+		badge.TextColor3 = palette.SecondaryGlow
+		local bStroke = badge:FindFirstChildOfClass("UIStroke")
+		if bStroke then
+			bStroke.Color = palette.Primary
+		end
+	end
 end
 function HotbarSlot.new(parent: GuiObject, slotIndex: number, spellId: string): CanvasGroup
 	local palette = UITheme.getElementPalette(SpellDefinitions[spellId].Element)

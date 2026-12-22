@@ -1,5 +1,5 @@
 --!strict
--- Motor de animación dinámica cliente (ARCH-05 / Error #36): PreSimulation .Transform 3 fases + locomoción + AnimationPriority.
+-- Motor de animación híbrido R15 (Mixamo real + CastPoint con fallback temporizado) + PreSimulation .Transform.
 local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
@@ -9,18 +9,9 @@ local PoseCurves = require(script.Parent.AnimationPoseCurves)
 local VFXMeshLayers = require(script.Parent.VFXMeshLayers)
 
 local CharacterAnimationController = {}
-type ActivePlayback = {
-	action: string,
-	elapsed: number,
-	windows: { number },
-	upperOnly: boolean,
-	firedRelease: boolean,
-	onRelease: (() -> ())?,
-}
-
-local jointCache: { [string]: any }, cachedChar: Model? = {}, nil
-local trackCache: { [string]: AnimationTrack } = {}
-local activePlay: ActivePlayback?, activeTrack: AnimationTrack? = nil, nil
+type ActivePlayback = { [string]: any }
+local jointCache: { [string]: any }, cachedChar: Model?, trackCache: { [string]: AnimationTrack } = {}, nil, {}
+local activePlay: ActivePlayback?, activeTrack: AnimationTrack?, loopTrack: AnimationTrack? = nil, nil, nil
 local connections: { RBXScriptConnection }, initialized = {}, false
 
 local function refreshJoints(character: Model): ()
@@ -30,13 +21,12 @@ local function refreshJoints(character: Model): ()
 	table.clear(jointCache)
 	cachedChar = character
 	for _, desc in character:GetDescendants() do
-		if not (desc:IsA("Motor6D") or desc:IsA("AnimationConstraint")) then
-			continue
-		end
-		jointCache[desc.Name] = desc
-		for canon, alias in PoseCurves.JOINT_ALIAS do
-			if desc.Name == alias then
-				jointCache[canon] = desc
+		if desc:IsA("Motor6D") or desc:IsA("AnimationConstraint") then
+			jointCache[desc.Name] = desc
+			for canon, alias in PoseCurves.JOINT_ALIAS do
+				if desc.Name == alias then
+					jointCache[canon] = desc
+				end
 			end
 		end
 	end
@@ -54,8 +44,7 @@ local function stepActivePlayback(dt: number): PoseCurves.PoseTable
 			task.spawn(play.onRelease)
 		end
 	end
-	local total = play.windows[1] + play.windows[2] + play.windows[3]
-	if play.elapsed >= total then
+	if play.elapsed >= (play.windows[1] + play.windows[2] + play.windows[3]) then
 		activePlay = nil
 		return {}
 	end
@@ -70,58 +59,73 @@ local function onPreSimulation(dt: number): ()
 		activePlay = nil
 		return
 	end
+	if (activeTrack and activeTrack.IsPlaying) or (loopTrack and loopTrack.IsPlaying) then
+		return
+	end
 	refreshJoints(char)
-	local loco = PoseCurves.computeLocomotion(hum, root)
-	local combat = stepActivePlayback(dt)
+	local loco, combat = PoseCurves.computeLocomotion(hum, root), stepActivePlayback(dt)
 	for name, joint in jointCache do
-		if not joint.Parent then
-			continue
+		if joint.Parent then
+			local skipLower = activePlay ~= nil and activePlay.upperOnly and PoseCurves.LOWER_JOINTS[name] == true
+			joint.Transform = joint.Transform
+				* (loco[name] or CFrame.identity)
+				* ((not skipLower and combat[name]) or CFrame.identity)
 		end
-		local skipLower = activePlay ~= nil and activePlay.upperOnly and PoseCurves.LOWER_JOINTS[name] == true
-		local combatCf = (not skipLower and combat[name]) or CFrame.identity
-		local locoCf = loco[name] or CFrame.identity
-		joint.Transform = joint.Transform * locoCf * combatCf
 	end
 end
 
-local function tryPlayRealTrack(character: Model, action: string, onCastPoint: (() -> ())?): boolean
-	local animId = AssetManifest.Animations[action]
-	if typeof(animId) ~= "string" or animId == "" or animId == "rbxassetid://0" then
-		return false
-	end
+local function loadTrack(character: Model, action: string): AnimationTrack?
+	local animId = (AssetManifest.Animations :: any)[action]
 	local hum = character:FindFirstChildOfClass("Humanoid")
 	local animator = hum and hum:FindFirstChildOfClass("Animator")
-	if not animator then
-		return false
+	if typeof(animId) ~= "string" or animId == "" or animId == "rbxassetid://0" or not animator then
+		return nil
 	end
 	local track = trackCache[action]
 	if not track then
 		local anim = Instance.new("Animation")
 		anim.AnimationId = animId
-		track = animator:LoadAnimation(anim)
-		track.Priority = PoseCurves.PRIORITY_MAP[action] or Enum.AnimationPriority.Action2
-		trackCache[action] = track
+		local ok, loaded = pcall(animator.LoadAnimation, animator, anim)
+		anim:Destroy()
+		if not ok or not loaded then
+			return nil
+		end
+		loaded.Priority = PoseCurves.PRIORITY_MAP[action] or Enum.AnimationPriority.Action2
+		trackCache[action], track = loaded, loaded
+	end
+	return track
+end
+local function tryPlayRealTrack(char: Model, action: string, windows: { number }, onCastPoint: (() -> ())?): boolean
+	local track = loadTrack(char, action)
+	if not track then
+		return false
 	end
 	if activeTrack and activeTrack ~= track then
 		activeTrack:Stop(0.08)
 	end
 	if onCastPoint then
-		track:GetMarkerReachedSignal("CastPoint"):Once(onCastPoint)
+		local fired = false
+		local function fireOnce()
+			if not fired then
+				fired = true
+				task.spawn(onCastPoint)
+			end
+		end
+		track:GetMarkerReachedSignal("CastPoint"):Once(fireOnce)
+		task.delay(math.max(0.05, windows[1]), fireOnce)
 	end
 	activeTrack = track
 	track:Play(0.08)
 	return true
 end
-
 local function startAction(char: Model, action: string, windows: { number }, onRelease: (() -> ())?): ()
-	local total = windows[1] + windows[2] + windows[3]
 	if PoseCurves.TRAIL_ACTIONS[action] then
 		local root = char:FindFirstChild("HumanoidRootPart")
 		if root and root:IsA("BasePart") then
-			VFXMeshLayers.attachMobilityTrail(root, UITheme.RunicCrystal, total)
+			VFXMeshLayers.attachMobilityTrail(root, UITheme.RunicCrystal, windows[1] + windows[2] + windows[3])
 		end
 	end
-	if tryPlayRealTrack(char, action, onRelease) then
+	if tryPlayRealTrack(char, action, windows, onRelease) then
 		return
 	end
 	activePlay = {
@@ -133,38 +137,53 @@ local function startAction(char: Model, action: string, windows: { number }, onR
 		onRelease = onRelease,
 	}
 end
-
+function CharacterAnimationController.playLoop(action: string): ()
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local track = char and loadTrack(char, action) or nil
+	if not track then
+		return
+	end
+	if loopTrack and loopTrack ~= track then
+		loopTrack:Stop(0.18)
+	end
+	track.Looped, loopTrack = true, track
+	if not track.IsPlaying then
+		track:Play(0.18)
+	end
+end
+function CharacterAnimationController.stopLoop(): ()
+	if loopTrack then
+		loopTrack:Stop(0.14)
+		loopTrack = nil
+	end
+end
 function CharacterAnimationController.stop(): ()
 	activePlay = nil
 	if activeTrack then
 		activeTrack:Stop(0.08)
 		activeTrack = nil
 	end
+	CharacterAnimationController.stopLoop()
 end
-
 function CharacterAnimationController.play(action: string, duration: number?, onCastPoint: (() -> ())?): ()
 	local char = Players.LocalPlayer and Players.LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not hum or hum.Health <= 0 then
-		return
+	if char and hum and hum.Health > 0 then
+		local dur = math.clamp(duration or 0.34, 0.14, 1.2)
+		startAction(char, action, { dur * 0.28, dur * 0.42, dur * 0.30 }, onCastPoint)
 	end
-	local dur = math.clamp(duration or 0.34, 0.14, 1.2)
-	startAction(char, action, { dur * 0.28, dur * 0.42, dur * 0.30 }, onCastPoint)
 end
-
 function CharacterAnimationController.playSpell(spellId: string, onRelease: (() -> ())?): ()
 	local char = Players.LocalPlayer and Players.LocalPlayer.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	if not char or not hum or hum.Health <= 0 then
-		return
-	end
-	local prof = SpellCombatProfile.get(spellId)
-	startAction(char, prof.AnimationKey, { prof.Anticipation, prof.Active, prof.Recovery }, onRelease)
-	if activePlay then
-		activePlay.upperOnly = prof.UpperBodyOnly
+	if char and hum and hum.Health > 0 then
+		local prof = SpellCombatProfile.get(spellId)
+		startAction(char, prof.AnimationKey, { prof.Anticipation, prof.Active, prof.Recovery }, onRelease)
+		if activePlay then
+			activePlay.upperOnly = prof.UpperBodyOnly
+		end
 	end
 end
-
 function CharacterAnimationController.init(): ()
 	if initialized then
 		return
@@ -174,14 +193,13 @@ function CharacterAnimationController.init(): ()
 	local player = Players.LocalPlayer
 	if player then
 		connections[#connections + 1] = player.CharacterAdded:Connect(function()
-			activePlay, activeTrack, cachedChar = nil, nil, nil
+			activePlay, activeTrack, loopTrack, cachedChar = nil, nil, nil, nil
 			table.clear(jointCache)
 			table.clear(trackCache)
 		end)
 	end
 	script.Destroying:Once(CharacterAnimationController.destroy)
 end
-
 function CharacterAnimationController.destroy(): ()
 	for _, conn in connections do
 		conn:Disconnect()
@@ -192,5 +210,4 @@ function CharacterAnimationController.destroy(): ()
 	table.clear(trackCache)
 	cachedChar, initialized = nil, false
 end
-
 return table.freeze(CharacterAnimationController)

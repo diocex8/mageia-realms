@@ -6,6 +6,7 @@ local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 
 local FusionAltarModal = {}
 
@@ -27,19 +28,19 @@ local function onCloseClick(): ()
 	FusionAltarModal.setVisible(false)
 	ModalKit.notifyClosed("ALTAR")
 end
-local function buildEquationRow(card: Frame, spec: { string }, accent: Color3): ()
+local function buildEquationRow(card: Frame, spec: { string }): ()
 	local row = Instance.new("Frame")
 	row.Name, row.BackgroundTransparency = "EquationRow", 1
 	row.Position, row.Size, row.Parent = UDim2.fromScale(0.06, 0.24), UDim2.fromScale(0.88, 0.20), card
-	MagitecKit.createCrestBadge(row, UITheme.getElementPalette(spec[3]).Primary, UDim2.fromScale(0.16, 0.5), 0.56)
+	MagitecKit.createAtlasBadge(row, SpriteAtlasCatalog.emblem(spec[3]), UDim2.fromScale(0.16, 0.5), 0.60)
 	local plus = ModalKit.makeLabel(row, "Plus", 14)
 	plus.Position, plus.Size = UDim2.fromScale(0.26, 0.2), UDim2.fromScale(0.12, 0.6)
 	setCentered(plus, UITheme.FontDisplay, UITheme.DivineGold, "+")
-	MagitecKit.createCrestBadge(row, UITheme.getElementPalette(spec[4]).Primary, UDim2.fromScale(0.48, 0.5), 0.56)
+	MagitecKit.createAtlasBadge(row, SpriteAtlasCatalog.emblem(spec[4]), UDim2.fromScale(0.48, 0.5), 0.60)
 	local arrow = ModalKit.makeLabel(row, "Arrow", 14)
 	arrow.Position, arrow.Size = UDim2.fromScale(0.58, 0.2), UDim2.fromScale(0.14, 0.6)
 	setCentered(arrow, UITheme.FontDisplay, UITheme.DivineGold, "→")
-	MagitecKit.createCrestBadge(row, accent, UDim2.fromScale(0.83, 0.5), 0.72)
+	MagitecKit.createAtlasBadge(row, SpriteAtlasCatalog.emblem(spec[1]), UDim2.fromScale(0.83, 0.5), 0.74)
 end
 
 local function buildCostPanel(card: Frame, spec: { string }, accent: Color3): (Frame, TextLabel)
@@ -73,10 +74,7 @@ local function makeFuseButton(card: Frame, recipeId: string, accent: Color3): Te
 		end,
 	}
 	local cap = ModalKit.addButton(card, spec, buttonCleanups):FindFirstChild("Caption")
-	if cap and cap:IsA("TextLabel") then
-		return cap
-	end
-	return nil
+	return (cap and cap:IsA("TextLabel")) and cap or nil
 end
 
 local function buildChamber(container: Frame, index: number, spec: { string }): ()
@@ -91,7 +89,7 @@ local function buildChamber(container: Frame, index: number, spec: { string }): 
 	local sub = ModalKit.makeLabel(card, "Sub", 11)
 	sub.Position, sub.Size = UDim2.fromScale(0.06, 0.155), UDim2.fromScale(0.88, 0.08)
 	setCentered(sub, UITheme.FontLabel, UITheme.TextMuted, spec[2])
-	buildEquationRow(card, spec, accent)
+	buildEquationRow(card, spec)
 	local fill, req = buildCostPanel(card, spec, accent)
 	chamberRefs[spec[1]] = {
 		fill = fill,
@@ -199,7 +197,6 @@ function FusionAltarModal.setVisible(isOpen: boolean): ()
 		end
 	end
 end
-
 function FusionAltarModal.destroy(): ()
 	for _, conn in connections do
 		conn:Disconnect()

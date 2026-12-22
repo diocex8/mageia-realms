@@ -42,6 +42,11 @@ AnimationPoseCurves.PRIORITY_MAP = table.freeze({
 	Evasive = Enum.AnimationPriority.Action3,
 	Ultimate = Enum.AnimationPriority.Action4,
 	Stun = Enum.AnimationPriority.Action4,
+	LobbyIdle = Enum.AnimationPriority.Idle,
+	CombatIdle = Enum.AnimationPriority.Idle,
+	CombatRun = Enum.AnimationPriority.Movement,
+	EnterCombat = Enum.AnimationPriority.Action3,
+	ExitCombat = Enum.AnimationPriority.Action,
 })
 
 local CURVES: { [string]: ActionCurve } = {

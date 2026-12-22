@@ -9,23 +9,7 @@ local VFXPool = require(script.Parent.VFXPool)
 local VFXRecipes = require(script.Parent.VFXRecipes)
 local VFXMeshLayers = {}
 
-export type LayerContext = {
-	castId: string?,
-	spellId: string,
-	element: string,
-	delivery: string,
-	phase: string,
-	origin: Vector3,
-	direction: Vector3,
-	speed: number?,
-	maxRange: number?,
-	primary: Color3,
-	secondary: Color3,
-	damage: number,
-	damageType: string?,
-	reaction: string?,
-	folder: Folder,
-}
+export type LayerContext = { [string]: any }
 type ActiveProj = { part: BasePart, meshKey: string, tween: Tween, active: boolean }
 local MESH_MAP: { [string]: { string } } = {
 	Fire = { "FireProjectileCone", "FireImpactRing", "FirePillarCrown" },
@@ -35,6 +19,15 @@ local MESH_MAP: { [string]: { string } } = {
 	Ice = { "IceShardCluster", "IceFrostRing", "IceShardCluster" },
 	Mist = { "MistVeilRibbon", "IceFrostRing", "MistVeilRibbon" },
 	Storm = { "StormBoltTrident", "StormThunderRing", "StormCycloneFunnel" },
+}
+local FLIPBOOK_MAP: { [string]: string } = {
+	Fire = "FlameBurst_4x4",
+	Lightning = "LightningArc_4x4",
+	Water = "WaterSplash_4x4",
+	Wind = "WindSlash_4x4",
+	Ice = "IceShatter_4x4",
+	Mist = "MistCloud_4x4",
+	Storm = "LightningArc_4x4",
 }
 local FALLBACK_FLIPBOOK = "rbxasset://textures/particles/sparkles_main.dds"
 local activeTweens: { Tween }, activeProjectiles: { [string]: ActiveProj } = {}, {}
@@ -63,34 +56,39 @@ local function orientPart(part: BasePart, meshKey: string, origin: Vector3, dire
 		part.CFrame = CFrame.lookAt(origin, origin + direction)
 	end
 end
-local function configureMainEmitter(emitter: ParticleEmitter, primary: Color3, secondary: Color3, count: number): ()
-	local uri = AssetManifest.VFX.ImpactRing
-	emitter.Texture = (typeof(uri) == "string" and uri ~= "" and uri ~= "rbxassetid://0") and uri or FALLBACK_FLIPBOOK
+local function applyFlipbookTexture(emitter: ParticleEmitter, uri: any): ()
+	local valid = typeof(uri) == "string" and uri ~= "" and uri ~= "rbxassetid://0"
+	emitter.Texture = valid and uri or FALLBACK_FLIPBOOK
 	pcall(function()
 		emitter.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
 		emitter.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
 	end)
+end
+local function configureMainEmitter(emitter: ParticleEmitter, ctx: LayerContext, count: number): ()
+	local key = FLIPBOOK_MAP[ctx.element] or "ArcaneImpact_4x4"
+	applyFlipbookTexture(emitter, (AssetManifest.VFX :: any)[key] or AssetManifest.VFX.ImpactRing)
 	emitter.Lifetime, emitter.Speed = NumberRange.new(0.28, 0.56), NumberRange.new(8, 22)
 	emitter.SpreadAngle, emitter.Orientation = Vector2.new(180, 180), Enum.ParticleOrientation.VelocityParallel
-	emitter.Color = ColorSequence.new(primary, secondary)
-	emitter.Size = NumberSequence.new(0.75, 0)
+	emitter.Color = ColorSequence.new(ctx.primary, ctx.secondary)
+	emitter.Size = NumberSequence.new(0.85, 0)
 	emitter:Emit(UserInputService.TouchEnabled and math.max(4, math.floor(count * 0.6)) or count)
 end
-local function emitLayeredBurst(origin: Vector3, primary: Color3, secondary: Color3, count: number): ()
+local function emitLayeredBurst(ctx: LayerContext, count: number): ()
 	local node = VFXPool.acquireBurstNode()
-	node.CFrame = CFrame.new(origin)
+	node.CFrame = CFrame.new(ctx.origin)
 	local emitter, smoke, light =
 		node:FindFirstChild("MainEmitter"), node:FindFirstChild("SmokeEmitter"), node:FindFirstChild("FlashLight")
 	if emitter and emitter:IsA("ParticleEmitter") then
-		configureMainEmitter(emitter, primary, secondary, count)
+		configureMainEmitter(emitter, ctx, count)
 	end
 	if smoke and smoke:IsA("ParticleEmitter") then
+		applyFlipbookTexture(smoke, AssetManifest.VFX.SmokePuff_4x4)
 		smoke.Color = ColorSequence.new(UITheme.SurfacePanel, UITheme.BackgroundDeep)
-		smoke.Size, smoke.Transparency = NumberSequence.new(1.1, 2.4), NumberSequence.new(0.45, 1)
+		smoke.Size, smoke.Transparency = NumberSequence.new(1.1, 2.5), NumberSequence.new(0.45, 1)
 		smoke:Emit(math.max(3, math.floor(count * 0.35)))
 	end
 	if light and light:IsA("PointLight") then
-		light.Color, light.Brightness, light.Enabled = primary, 3.6, true
+		light.Color, light.Brightness, light.Enabled = ctx.primary, 2.0, true
 		runTween(light, TweenInfo.new(0.32, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Brightness = 0 })
 	end
 	task.delay(0.75, function()
@@ -125,7 +123,7 @@ local function renderEarly(ctx: LayerContext, keys: { string }): ()
 	mesh.Size = isRingMesh(meshKey) and Vector3.new(0.24, 2.4, 2.4) or Vector3.new(1.8, 0.9, 3.4)
 	mesh.Transparency = isWindup and 0.22 or 0.12
 	orientPart(mesh, meshKey, ctx.origin, ctx.direction)
-	emitLayeredBurst(ctx.origin, ctx.primary, ctx.secondary, isWindup and 10 or 14)
+	emitLayeredBurst(ctx, isWindup and 10 or 14)
 	local goalSize = isRingMesh(meshKey) and Vector3.new(0.16, 5.2, 5.2) or Vector3.new(4.4, 1.8, 5.6)
 	local info = TweenInfo.new(0.28, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	runTween(mesh, info, { Size = goalSize, Transparency = 1 }).Completed:Once(function()
@@ -151,7 +149,7 @@ local function renderTravel(ctx: LayerContext, meshKey: string): ()
 	orientPart(proj, meshKey, ctx.origin, ctx.direction)
 	local trail = VFXPool.ensureTrail(proj, 0.9)
 	trail.Color, trail.Transparency = ColorSequence.new(UITheme.SheenLight, ctx.secondary), NumberSequence.new(0.12, 1)
-	emitLayeredBurst(ctx.origin, ctx.primary, ctx.secondary, 8)
+	emitLayeredBurst(ctx, 8)
 	local endPos = ctx.origin + ctx.direction * maxRange
 	local goalCf = CFrame.lookAt(endPos, endPos + ctx.direction) * CFrame.Angles(0, 0, math.rad(180))
 	local info = TweenInfo.new(math.clamp(maxRange / speed, 0.12, 1.5), Enum.EasingStyle.Linear)
@@ -173,7 +171,7 @@ local function renderImpact(ctx: LayerContext, keys: { string }): ()
 	ring.Material, ring.Color, ring.Transparency = Enum.Material.ForceField, ctx.primary, 0.1
 	ring.Size = isRingMesh(meshKey) and Vector3.new(0.45, 3.2, 3.2) or Vector3.new(2.6, 2.0, 2.6)
 	orientPart(ring, meshKey, ctx.origin, ctx.direction)
-	emitLayeredBurst(ctx.origin, ctx.primary, ctx.secondary, isHeavy and 28 or 22)
+	emitLayeredBurst(ctx, isHeavy and 28 or 22)
 	if isHeavy or ctx.damage >= 25 then
 		VFXGroundFracture.spawn(ctx.origin, isHeavy and 10 or 6)
 	end

@@ -1,11 +1,11 @@
 --!strict
 -- Modal CanvasGroup editorial de Rune Forge 5->1 multi-tier y Relic Trait Roll con feedback reactivo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local EconomyForgeMath = require(ReplicatedStorage.Shared.Logic.EconomyForgeMath)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local RuneForgeModal = {}
 
 local SOURCE_TIERS = { "Basic", "Intermediate", "Master" }
@@ -72,7 +72,7 @@ local function buildRarityCards(surface: Frame): ()
 		card.Position, card.Size, card.Parent =
 			UDim2.fromScale((idx - 1) * 0.256, 0.245), UDim2.fromScale(0.232, 0.225), surface
 		ModalKit.styleSurface(card, info[3])
-		MagitecKit.createCrestBadge(card, info[4], UDim2.fromScale(0.5, 0.24), 0.30)
+		MagitecKit.createAtlasBadge(card, SpriteAtlasCatalog.rarity(info[1]), UDim2.fromScale(0.5, 0.24), 0.34)
 		local tierLbl, pctLbl = ModalKit.makeLabel(card, "Tier", 11), ModalKit.makeLabel(card, "Percent", 13)
 		tierLbl.Position, tierLbl.Size = UDim2.fromScale(0.08, 0.42), UDim2.fromScale(0.84, 0.22)
 		tierLbl.FontFace, tierLbl.TextColor3 = UITheme.FontLabel, info[4]
@@ -216,5 +216,4 @@ function RuneForgeModal.destroy(): ()
 	end
 	modalGroup = nil
 end
-
 return table.freeze(RuneForgeModal)

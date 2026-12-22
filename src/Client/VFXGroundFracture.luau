@@ -1,6 +1,8 @@
 --!strict
 -- Suelo Fracturado con Herencia de Material (Raycast piso -> Color/Material/MaterialVariant -> Quint/Out -> Quad/In).
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService, Workspace = game:GetService("TweenService"), game:GetService("Workspace")
+local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local VFXPool = require(script.Parent.VFXPool)
 
 local VFXGroundFracture = {}
@@ -41,7 +43,8 @@ local function animateSlab(floorPart: BasePart, hitPos: Vector3, radius: number,
 	local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local basePos = hitPos + radial * math.clamp(radius * 0.55, 2.2, 6.5)
 	local slab = VFXPool.acquireGroundSlab(idx)
-	slab.Color, slab.Material, slab.MaterialVariant = floorPart.Color, floorPart.Material, floorPart.MaterialVariant
+	slab.Color = floorPart.Color:Lerp(UITheme.ShadowTint, 0.22)
+	slab.Material, slab.MaterialVariant, slab.Reflectance = floorPart.Material, floorPart.MaterialVariant, 0
 	if slab:IsA("MeshPart") then
 		slab.TextureID = ""
 	end

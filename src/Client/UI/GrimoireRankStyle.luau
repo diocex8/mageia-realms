@@ -2,10 +2,10 @@
 -- 5 escalones visuales de Maestría (Lv.1->50), Sello Constelación, lomo dorado doble página y apertura Libro Vivo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 
 local GrimoireRankStyle = {}
@@ -43,9 +43,8 @@ function GrimoireRankStyle.refreshSpellKit(element: string, rows: { TextLabel },
 			row.Text = string.format("%d. %s  (%d DMG · %.1fs)", slot, def.Name, def.Damage, def.Cooldown)
 		end
 		if icon then
-			local uri = AssetManifest.iconFor(id)
-			icon.Visible = uri ~= "rbxassetid://0"
-			icon.Image = icon.Visible and uri or ""
+			icon.Visible = MagitecKit.applySpriteAtlas(icon, SpriteAtlasCatalog.spell(id))
+			icon.ImageColor3 = UITheme.SheenLight
 		end
 	end
 end
@@ -83,7 +82,8 @@ function GrimoireRankStyle.buildBookSpine(surface: Frame): Frame
 end
 
 function GrimoireRankStyle.buildConstellationSeal(parent: Frame): Frame
-	local seal = MagitecKit.createCrestBadge(parent, UITheme.DivineGold, UDim2.fromScale(0.5, 0.15), 0.18)
+	local seal =
+		MagitecKit.createAtlasBadge(parent, SpriteAtlasCatalog.emblem("Fire"), UDim2.fromScale(0.5, 0.15), 0.20)
 	seal.Name = "ConstellationSeal"
 	return seal
 end
@@ -96,12 +96,12 @@ function GrimoireRankStyle.applyToChamber(
 	element: string
 ): ()
 	local style = GrimoireRankStyle.getRank(level)
-	local palette = UITheme.getElementPalette(element)
 	rankLabel.Text, rankLabel.TextColor3 = style.Name, style.Accent
 	seal.Size = UDim2.fromScale(style.SealScale, style.SealScale)
-	local star = seal:FindFirstChild("OuterStar")
-	if star and star:IsA("Frame") then
-		star.BackgroundColor3 = palette.Primary
+	local sprite = seal:FindFirstChild("CrestSprite")
+	if sprite and sprite:IsA("ImageLabel") then
+		MagitecKit.applySpriteAtlas(sprite, SpriteAtlasCatalog.emblem(element))
+		sprite.ImageColor3 = UITheme.SheenLight
 	end
 	local sealStroke = seal:FindFirstChildOfClass("UIStroke")
 	if sealStroke then

@@ -46,11 +46,11 @@ local function spawnGuard(): ()
 		return
 	end
 	local model = DummyRigBuilder.build(SPAWN_POS, DUMMY_NAME, DUMMY_ID, MAX_HEALTH)
-	model:SetAttribute("GolemTitle", "GUARD GOLEM · STUN PULSE (6s)")
+	model:SetAttribute("GolemTitle", "GUARD GOLEM · 6s")
 	local head = model:FindFirstChild("Head")
 	local label = head and head:FindFirstChild("HpLabel", true)
 	if label and label:IsA("TextLabel") then
-		label.Text = "GUARD GOLEM · STUN PULSE (6s)"
+		label.Text = "GUARD GOLEM · 6s"
 	end
 	model.Parent = folder
 	guardModel = model

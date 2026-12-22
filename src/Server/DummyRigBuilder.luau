@@ -56,17 +56,19 @@ end
 
 local function buildBillboard(adornee: Part, maxHealth: number): ()
 	local board = Instance.new("BillboardGui")
-	board.Name, board.Size = "GolemStatusBillboard", UDim2.fromScale(7.0, 1.6)
-	board.StudsOffset, board.AlwaysOnTop, board.MaxDistance = Vector3.new(0, 2.4, 0), false, 90
+	board.Name, board.Size = "GolemStatusBillboard", UDim2.fromOffset(124, 26)
+	board.StudsOffset, board.AlwaysOnTop, board.MaxDistance = Vector3.new(0, 2.8, 0), false, 36
 	board.Adornee, board.Parent = adornee, adornee
 	local title = Instance.new("TextLabel")
 	title.Name, title.BackgroundTransparency = "HpLabel", 1
-	title.Size, title.Position = UDim2.fromScale(1, 0.52), UDim2.fromScale(0, 0)
+	title.Size, title.Position = UDim2.fromScale(1, 0.54), UDim2.fromScale(0, 0)
 	title.FontFace, title.TextScaled = UITheme.FontDisplay, true
 	title.TextColor3, title.TextStrokeColor3 = UITheme.DivineGold, UITheme.BackgroundDeep
 	title.TextStrokeTransparency = 0.25
-	title.Text = string.format("ARCANE GOLEM · %d / %d", maxHealth, maxHealth)
+	title.Text = string.format("ARCANE GOLEM · %d", maxHealth)
 	title.Parent = board
+	local cap = Instance.new("UITextSizeConstraint")
+	cap.MaxTextSize, cap.MinTextSize, cap.Parent = 10, 6, title
 	local track = Instance.new("Frame")
 	track.Name, track.BorderSizePixel = "HpTrack", 0
 	track.Position, track.Size = UDim2.fromScale(0.08, 0.58), UDim2.fromScale(0.84, 0.28)

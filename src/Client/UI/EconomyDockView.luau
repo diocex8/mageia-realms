@@ -1,11 +1,11 @@
 --!strict
 -- Dock Top-Right Magitec v2 (IDEA-135): sin abreviaturas B/I/M/A, sin solapes, pulso + modo combate.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local InteractionMatrixRules = require(ReplicatedStorage.Shared.Logic.InteractionMatrixRules)
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local AudioController = require(script.Parent.Parent.AudioController)
 local EconomyDockView = {}
 
@@ -58,17 +58,16 @@ local function buildCurrencyCell(strip: Frame, index: number, spec: CurrencySpec
 	cell.Position, cell.Size, cell.Parent =
 		UDim2.fromScale((index - 1) * 0.20, 0.08), UDim2.fromScale(0.194, 0.84), strip
 	local color = resolveColor(spec.colorKey)
-	local iconUri = (AssetManifest.EconomyIcons :: any)[spec.key] or "rbxassetid://0"
-	if iconUri ~= "rbxassetid://0" then
-		local img = Instance.new("ImageLabel")
-		img.Name, img.BackgroundTransparency, img.Image = "Icon", 1, iconUri
-		img.Position, img.Size, img.ScaleType, img.Parent =
-			UDim2.fromScale(0.02, 0.16), UDim2.fromScale(0.24, 0.68), Enum.ScaleType.Fit, cell
-	else
+	local img = Instance.new("ImageLabel")
+	img.Name, img.BackgroundTransparency, img.ImageColor3 = "Icon", 1, UITheme.SheenLight
+	img.Position, img.Size, img.ScaleType, img.Parent =
+		UDim2.fromScale(0.01, 0.10), UDim2.fromScale(0.28, 0.80), Enum.ScaleType.Fit, cell
+	if not MagitecKit.applySpriteAtlas(img, SpriteAtlasCatalog.economy(spec.key)) then
+		img:Destroy()
 		MagitecKit.createCrestBadge(cell, color, UDim2.fromScale(0.14, 0.5), 0.34)
 	end
 	local lbl = ModalKit.makeLabel(cell, spec.key .. "Value", 10)
-	lbl.Position, lbl.Size = UDim2.fromScale(0.26, 0.12), UDim2.fromScale(0.73, 0.76)
+	lbl.Position, lbl.Size = UDim2.fromScale(0.30, 0.12), UDim2.fromScale(0.69, 0.76)
 	lbl.FontFace, lbl.TextColor3, lbl.Text = UITheme.FontDisplay, color, spec.shortTag .. " " .. tostring(spec.initial)
 	valueLabels[spec.key] = lbl
 	bindCellHover(cell, spec.fullName)

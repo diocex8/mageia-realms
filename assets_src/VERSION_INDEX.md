@@ -10,16 +10,23 @@
 |---|---|---|
 | `branding/game_icon_mageia_realms_512.png` | ✅ Activo | Icono oficial `512×512` de la experiencia en Roblox Creator Hub (Obsidiana + Oro Celestial + Cristal Rúnico `#7EE8FA`). |
 | `branding/wordmark_mageia_realms_transparent.png` | ✅ Activo (`rbxassetid://100214286295745`) | Logo transparente (`1024×880`) subido a Open Cloud y cableado en `AssetManifest.Wordmarks.Title` (`LobbyMenuView` + `LoadingScreen`). |
+| `branding/lobby_logo_halo_256.png` | ✅ Activo (`rbxassetid://109256047837173`) | Halo radial dorado suave detrás del logo `MAGEIA REALMS` en `LobbyMenuView` (`AssetManifest.UI.LobbyLogoHalo`). |
 | `branding/wordmark_mageia_realms_banner.png` | ✅ Activo | Versión panorámica `16:9` original del Dueño para Thumbnail / portada. |
 | `branding/game_icon_mageia_realms_source.jpg` | ✅ Fuente | Master `1024×1024` retocado del icono oficial. |
+| `atlases/ui_atlas_spells_1024.png` | ✅ Activo (`rbxassetid://129463690070999`) | UI Sprite Atlas `1024×1024` Style Lock con los **35 iconos de hechizos** (celda `128×128`, recorte `112×112` en `SpriteAtlasCatalog.luau`). |
+| `atlases/ui_atlas_emblems_economy_1024.png` | ✅ Activo (`rbxassetid://112034677271961`) | UI Sprite Atlas `1024×1024` Style Lock con **7 blasones elementales + 5 iconos de economía + 3 emblemas de rama + 4 sellos de rareza** (`0` rombos en UI). |
+| `atlases/atlas_manifest.json` | ✅ Metadata | Mapa de coordenadas `(x, y)` de los 54 sprites empaquetados en ambos atlases. |
+| `flipbooks/*_4x4.png` (`8` sheets `1024×1024`) | ✅ Activo (`VFX 10/10`) | 8 Flipbooks `4×4` reales (`FlameBurst`, `SmokePuff`, `LightningArc`, `WaterSplash`, `WindSlash`, `IceShatter`, `MistCloud`, `ArcaneImpact`) conectados en `VFXMeshLayers.luau`. |
+| `animations/*.fbx` (`16` clips) + `r15_keyframes.json` | ✅ Activo (`Animations 16/16`) | 16 animaciones Mixamo retargeteadas a Roblox R15 v2 (calibración T-pose → I-pose `±78° Z`, publicadas como `MageiaR15_v2_*` en `AssetManifest.Animations`). |
 | `hud_endcap_left.png` / `hud_endcap_right.png` | ✅ Activo | End-Caps Compuesto 3 Partes (`ScaleType.Fit`) de las barras Health y Mana. |
-| `hud_octagon_medallion.png` | ✅ Activo | Marco octogonal del medallón elemental (en 3C ocultar `buildMedallionCore` detrás para evitar doble figura). |
+| `hud_octagon_medallion.png` | ✅ Activo | Marco octogonal del medallón elemental (sin engranaje procedural duplicado). |
 | `arcane_loading_ring_outer.png` / `inner.png` | ✅ Activo | Anillos giratorios del `LoadingScreen` (*Astrolabe Awakening*). |
-| `hud_arcane_crest_emblem.png` / `hud_element_core_sigil.png` | 🟡 Transicional | Sprites geométricos temporales — **reemplazar en Bloque 3C** por los 7 blasones elementales reales de ForgeGUI (Style Lock). |
-| `vfx/*.fbx` (`18` mallas) | ✅ Activo | Prefabs 3D Blender insertados en `Mageia Realms Dev` (`ReplicatedStorage/Assets/VFX`). |
-| `arena/*.fbx` (`9` mallas) + `arena/arena_trim_sheet_1024.png` | ✅ Activo (`rbxassetid://81901513064728`) | Paquete 3D Paso 2A (`ArenaPillarRunic`, `ArenaArchGateway`, `ArenaCentralAltar`, `ArenaPlatformRim`, `ArcaneGolemBody`, `ManaCrystalFaceted`, `GroundSlab_A/B/C`) integrado en `Mageia Realms Dev v17` (`Workspace/ArenaGeometry` + `ReplicatedStorage/Assets/VFX`). |
-| `style_lock_v3/{Fire_1,Element_Fire,Currency_Essences}.png` | 🟡 En revisión Dueño | 3 piezas maestras Style Lock (`512×512` RGBA transparente, estilo *Hades* × *Genshin*) esperando OK del Dueño para Paso 2B. |
-| `qa_bloque3c_p2a/p2a_*.jpg` (`3` capturas `1280×720`) | ✅ Evidencia QA | Capturas reales con mundo 3D visible de Paso 2A (`main_menu_inworld`, `arena_golem_crystal`, `combat_fracture_slabs`). |
+| `hud_arcane_crest_emblem.png` / `hud_element_core_sigil.png` | ✅ Fallback | Sprites geométricos de respaldo cuando no aplica atlas. |
+| `vfx/*.fbx` (`18` mallas) | ✅ Activo (`VFXMeshes 18/18`) | Prefabs 3D Blender insertados en `Mageia Realms Dev` (`ReplicatedStorage/Assets/VFX`). |
+| `arena/*.fbx` (`9` mallas v2) + `arena/arena_trim_sheet_1024.png` | ✅ Activo (`ArenaProps 10/10`) | Paquete 3D v2 sin Z-fighting (`ArenaCentralAltar_v2_NoZFight` `124444498961559`, `ArenaArchGateway_v2_Solid` `118606989750149`, pilares, borde, Gólem 3D, Cristal de Maná, `GroundSlab_A/B/C`) integrado en `Mageia Realms Dev v20`. |
+| `style_lock_v3/{Fire_1,Element_Fire,Currency_Essences}.png` | ✅ Aprobado (`10/10`) | 3 piezas maestras Style Lock (*Hades* × *Genshin*) usadas como referencia para los 2 Atlases `1024×1024`. |
+| `qa_bloque3c_p2a/p2a_*.jpg` (`3` capturas) | ✅ Evidencia QA 2A | Capturas reales con mundo 3D visible de Paso 2A. |
+| `qa_bloque3c_p2b/p2b_*.jpg` (`4` capturas) | ✅ Evidencia QA 2B | Capturas reales Play Solo de Paso 2B (`main_menu_clean`, `grimoire_no_diamonds`, `hud_hotbar_icons`, `combat_flipbook_r15`). |
 
 ---
 
@@ -27,12 +34,12 @@
 
 | Carpeta de Versión | Contenido | Por qué se archivó |
 |---|---|---|
-| `archive/v1_legacy_m1_m6/` | `ref_m5_ui_concepts.png`, `preview_m5_hud_dock.png`, `preview_m6_grimoire_fusion.png`, `preview_hud_mockup.png`, `relic_bar_frame_9slice.png`, `relic_bar_divider_tick.png`, `relic_crest_medallion.png`, `relic_slot_frame.png` + scripts PIL viejos (`generate_m5_ui_concepts.py`, `generate_hud_mockup.py`). | Diseño descartado: usaba 9-Slice deformado, rombos `◆` repetidos, abreviaturas `B/I/M/A`, logo de texto plano y cajas desalineadas generadas con Python PIL. |
+| `archive/v1_legacy_m1_m6/` | `ref_m5_ui_concepts.png`, `preview_m5_hud_dock.png`, `preview_m6_grimoire_fusion.png`, `preview_hud_mockup.png`, `relic_bar_frame_9slice.png`, `relic_bar_divider_tick.png`, `relic_crest_medallion.png`, `relic_slot_frame.png` + scripts PIL viejos. | Diseño descartado: usaba 9-Slice deformado, rombos `◆` repetidos, abreviaturas `B/I/M/A`, logo de texto plano y cajas desalineadas generadas con Python PIL. |
 | `archive/v2_bloque3b_previews/` | `preview_bloque3b_{lobby,hud_arena,cast_active,grimoire}.png` + `preview_*_vfx*.png`. | Capturas históricas de QA de Bloque 3B (anteriores a los fixes `#41/#42/#43` de TopBar, medallón doble, rombos en Grimorio y arena 3D). |
 | `archive/v2_ai_concepts/` | `combat_hud_dock_concept_*.jpg`, `fusion_altar_ui_concept_*.jpg`, `grimoire_mastery_ui_concept_*.jpg`. | Conceptos exploratorios iniciales movidos fuera de `src/assets/` para mantener limpio el árbol de Rojo. |
 
 ---
 
 ## 3. Regla para Nuevas Versiones
-- Antes de crear un nuevo lote de conceptos/previews (ej. `v3_bloque3c_qa/`), archivar el lote anterior en `assets_src/archive/v<N>_<tema>/` y actualizar este índice.
+- Antes de crear un nuevo lote de conceptos/previews, archivar el lote anterior en `assets_src/archive/v<N>_<tema>/` y actualizar este índice.
 - Todo prompt de mockup/concepto/icono debe cumplir obligatoriamente **`docs/AI_CONCEPT_PROMPT_PROTOCOL.md`**.

@@ -7,6 +7,7 @@ local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local AudioController = require(script.Parent.Parent.AudioController)
+local CharacterAnimationController = require(script.Parent.Parent.CharacterAnimationController)
 local LobbyCameraController = require(script.Parent.Parent.LobbyCameraController)
 local LobbyMenuView = {}
 
@@ -14,12 +15,7 @@ export type LobbyCallbacks = { [string]: () -> () }
 type ActionEntry = { id: string, title: string, subtitle: string, primary: boolean }
 local ACTIONS: { ActionEntry } = {
 	{ id = "PLAY", title = "PLAY", subtitle = "Enter the Arcane Sanctuary & elemental combat arena.", primary = true },
-	{
-		id = "GRIMOIRE",
-		title = "GRIMOIRE",
-		subtitle = "Master 7 elements, branches & loadout presets.",
-		primary = false,
-	},
+	{ id = "GRIMOIRE", title = "GRIMOIRE", subtitle = "Master 7 elements & loadout presets.", primary = false },
 	{ id = "ALTAR", title = "FUSION ALTAR", subtitle = "Awaken Ice, Mist & Storm convergence.", primary = false },
 	{ id = "SHOP", title = "RUNE FORGE", subtitle = "Transmute 5->1 runes & roll relic traits.", primary = false },
 }
@@ -33,7 +29,7 @@ local function makeScrimPanel(root: Frame): Frame
 	local rail = Instance.new("Frame")
 	rail.Name, rail.BorderSizePixel = "LeftRail", 0
 	rail.Position, rail.Size = UDim2.fromScale(0, 0), UDim2.fromScale(0.40, 1)
-	rail.BackgroundColor3, rail.BackgroundTransparency, rail.ZIndex, rail.Parent = UITheme.BackgroundDeep, 0, 8, root
+	rail.BackgroundColor3, rail.BackgroundTransparency, rail.ZIndex, rail.Parent = UITheme.BackgroundDeep, 0, 4, root
 	MagitecKit.applyHorizontalScrim(rail)
 	local line = Instance.new("Frame")
 	line.Name, line.BorderSizePixel = "RailAccentLine", 0
@@ -42,12 +38,19 @@ local function makeScrimPanel(root: Frame): Frame
 	return rail
 end
 local function buildLogoHeader(rail: Frame): ()
+	local haloUri = AssetManifest.UI.LobbyLogoHalo
+	if typeof(haloUri) == "string" and haloUri ~= "" and haloUri ~= "rbxassetid://0" then
+		local halo = Instance.new("ImageLabel")
+		halo.Name, halo.BackgroundTransparency, halo.ScaleType = "LogoHalo", 1, Enum.ScaleType.Fit
+		halo.Position, halo.Size = UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.92, 0.30)
+		halo.Image, halo.ImageTransparency, halo.ZIndex, halo.Parent = haloUri, 0.72, 4, rail
+	end
 	local titleUri = AssetManifest.Wordmarks.Title
 	if typeof(titleUri) == "string" and titleUri ~= "" and titleUri ~= "rbxassetid://0" then
 		local logo = Instance.new("ImageLabel")
 		logo.Name, logo.BackgroundTransparency, logo.ScaleType = "TitleWordmark", 1, Enum.ScaleType.Fit
-		logo.Position, logo.Size = UDim2.fromScale(0.11, 0.075), UDim2.fromScale(0.76, 0.25)
-		logo.Image, logo.ZIndex, logo.Parent = titleUri, 10, rail
+		logo.Position, logo.Size = UDim2.fromScale(0.09, 0.065), UDim2.fromScale(0.80, 0.27)
+		logo.Image, logo.ZIndex, logo.Parent = titleUri, 5, rail
 		return
 	end
 	local fallback = ModalKit.makeLabel(rail, "TitleFallback", 32)
@@ -57,6 +60,7 @@ end
 local function runPlayTransition(callbacks: LobbyCallbacks): ()
 	isTransitioning = true
 	ModalKit.clearFocus()
+	CharacterAnimationController.play("EnterCombat", 0.70)
 	if railFrame then
 		activeTween = TweenService:Create(railFrame, SLIDE_OUT, { Position = UDim2.fromScale(-0.42, 0) })
 		activeTween:Play()
@@ -105,17 +109,17 @@ local function bindRowHover(btn: TextButton, bar: Frame, label: TextLabel, entry
 	local function onOut()
 		setFocus(false)
 	end
-	connections[#connections + 1] = btn.MouseEnter:Connect(onIn)
-	connections[#connections + 1] = btn.MouseLeave:Connect(onOut)
-	connections[#connections + 1] = btn.SelectionGained:Connect(onIn)
-	connections[#connections + 1] = btn.SelectionLost:Connect(onOut)
+	connections[#connections + 1], connections[#connections + 2] =
+		btn.MouseEnter:Connect(onIn), btn.MouseLeave:Connect(onOut)
+	connections[#connections + 3], connections[#connections + 4] =
+		btn.SelectionGained:Connect(onIn), btn.SelectionLost:Connect(onOut)
 end
 local function buildActionRow(rail: Frame, idx: number, entry: ActionEntry, callbacks: LobbyCallbacks): ()
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = entry.id .. "Button", false, ""
 	btn.Position, btn.Size = UDim2.fromScale(0.12, 0.37 + (idx - 1) * 0.086), UDim2.fromScale(0.68, 0.072)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.ZIndex, btn.Parent =
-		UITheme.SurfacePanel, 0.88, 0, 10, rail
+		UITheme.SurfacePanel, 0.88, 0, 5, rail
 	local rowStroke = MagitecKit.applyBevelStroke(btn, UITheme.DivineGoldDark, 1, nil)
 	rowStroke.Transparency = 0.78
 	local bar = Instance.new("Frame")
@@ -155,7 +159,7 @@ function LobbyMenuView.mount(screenGui: ScreenGui, callbacks: LobbyCallbacks): F
 	end
 	local root = Instance.new("Frame")
 	root.Name, root.BorderSizePixel, root.Size, root.BackgroundTransparency, root.ZIndex, root.Visible, root.Parent =
-		"LobbyMenuView", 0, UDim2.fromScale(1, 1), 1, 7, false, screenGui
+		"LobbyMenuView", 0, UDim2.fromScale(1, 1), 1, 4, false, screenGui
 	local rail = makeScrimPanel(root)
 	buildLogoHeader(rail)
 	for idx, entry in ACTIONS do
@@ -184,6 +188,11 @@ function LobbyMenuView.setOpen(open: boolean): ()
 			LobbyCameraController.deactivate()
 			ModalKit.clearFocus()
 		end
+	end
+end
+function LobbyMenuView.setRailHidden(hidden: boolean): ()
+	if railFrame then
+		railFrame.Visible = not hidden
 	end
 end
 function LobbyMenuView.isOpen(): boolean

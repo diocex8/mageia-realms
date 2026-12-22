@@ -57,7 +57,10 @@ screenGui.Parent = playerGui
 
 ScreenScaler.attach(screenGui)
 local hud = HUDView.mount(screenGui, "Fire")
-ModalKit.attachBackdrop(screenGui, EconomyDockView.setActiveTab)
+ModalKit.attachBackdrop(screenGui, function(activeModalId: string?)
+	EconomyDockView.setActiveTab(activeModalId)
+	LobbyMenuView.setRailHidden(activeModalId ~= nil)
+end)
 
 local function enterArena(): ()
 	ModalKit.closeAll()
@@ -65,6 +68,7 @@ local function enterArena(): ()
 	HUDView.setVisible(hud, true)
 	ArenaContextBar.setVisible(true)
 	EconomyDockView.setVisible(true)
+	OwnerAdminModal.setLauncherVisible(true)
 end
 
 local function returnToLobby(): ()
@@ -72,6 +76,7 @@ local function returnToLobby(): ()
 	HUDView.setVisible(hud, false)
 	ArenaContextBar.setVisible(false)
 	EconomyDockView.setVisible(false)
+	OwnerAdminModal.setLauncherVisible(false)
 	LobbyMenuView.setOpen(true)
 end
 

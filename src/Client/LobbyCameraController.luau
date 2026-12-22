@@ -1,16 +1,19 @@
 --!strict
--- Cámara cinematográfica In-World Main Menu (<= 120L): Mouse Parallax ±1.5°, DoF, círculo mágico y Fly-In.
+-- Cámara cinematográfica In-World Main Menu (Error #48): Raycast altar +0.16, oculta billboards Golem y LobbyIdle.
 local Lighting, Players = game:GetService("Lighting"), game:GetService("Players")
 local ReplicatedStorage, RunService = game:GetService("ReplicatedStorage"), game:GetService("RunService")
 local TweenService, UserInputService = game:GetService("TweenService"), game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local AssetManifest, UITheme =
 	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.UITheme)
+local CharacterAnimationController = require(script.Parent.CharacterAnimationController)
+
 local LobbyCameraController = {}
 local STEP_NAME, MAX_SWAY = "MageiaLobbyCameraStep", math.rad(1.5)
 local DEFAULT_ANCHOR = CFrame.lookAt(Vector3.new(-7.5, 5.6, 12.2), Vector3.new(-3.2, 4.2, -4.0))
 local active, swayX, swayY, posedOnce = false, 0, 0, false
 local circlePart: Part?, outerRing: ImageLabel?, innerRing: ImageLabel?, flyTween: Tween? = nil, nil, nil, nil
+local dummyConn: RBXScriptConnection? = nil
 
 local function setDepthOfField(enabled: boolean): ()
 	local dof = Lighting:FindFirstChild("LobbyDepthOfField")
@@ -18,6 +21,56 @@ local function setDepthOfField(enabled: boolean): ()
 		dof.Enabled = enabled
 		dof.FocusDistance, dof.InFocusRadius, dof.FarIntensity, dof.NearIntensity = 15, 26, 0.28, 0
 	end
+end
+local function setDummyBillboardsEnabled(enabled: boolean): ()
+	local folder = Workspace:FindFirstChild("DojoDummies")
+	if not folder then
+		return
+	end
+	for _, desc in folder:GetDescendants() do
+		if desc:IsA("BillboardGui") then
+			desc.Enabled = enabled
+		end
+	end
+end
+local function watchDummyBillboards(hide: boolean): ()
+	if dummyConn then
+		dummyConn:Disconnect()
+		dummyConn = nil
+	end
+	setDummyBillboardsEnabled(not hide)
+	if not hide then
+		return
+	end
+	local folder = Workspace:FindFirstChild("DojoDummies")
+	if folder then
+		dummyConn = folder.DescendantAdded:Connect(function(desc)
+			if active and desc:IsA("BillboardGui") then
+				desc.Enabled = false
+			end
+		end)
+	end
+end
+local function sampleAltarSurfaceY(): number
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	local exclude: { Instance } = {}
+	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+	if ch then
+		exclude[#exclude + 1] = ch
+	end
+	if circlePart then
+		exclude[#exclude + 1] = circlePart
+	end
+	for _, name in { "DojoDummies", "Drops", "MageiaVFX" } do
+		local found = Workspace:FindFirstChild(name)
+		if found then
+			exclude[#exclude + 1] = found
+		end
+	end
+	params.FilterDescendantsInstances = exclude
+	local hit = Workspace:Raycast(Vector3.new(0, 8, 0), Vector3.new(0, -16, 0), params)
+	return hit and hit.Position.Y or 0.76
 end
 local function getAnchorCFrame(): CFrame
 	local arena = Workspace:FindFirstChild("ArenaGeometry")
@@ -28,7 +81,9 @@ local function poseAvatarOnAltar(): ()
 	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
 	if root and root:IsA("BasePart") then
-		root.CFrame, posedOnce = CFrame.lookAt(Vector3.new(0, 3.8, 0), Vector3.new(-4.5, 3.8, 9.5)), true
+		local y = sampleAltarSurfaceY() + 3.1
+		root.CFrame, posedOnce = CFrame.lookAt(Vector3.new(0, y, 0), Vector3.new(-4.5, y, 9.5)), true
+		CharacterAnimationController.playLoop("LobbyIdle")
 	end
 end
 local function destroyCircle(): ()
@@ -46,10 +101,11 @@ local function addRing(sgui: SurfaceGui, uri: string, col: Color3, sc: number): 
 end
 local function spawnCircle(): ()
 	destroyCircle()
+	local surfaceY = sampleAltarSurfaceY()
 	local part = Instance.new("Part")
 	part.Name, part.Anchored, part.Transparency = "LobbyAvatarCircle", true, 1
 	part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = false, false, false, false
-	part.Size, part.CFrame, part.Parent = Vector3.new(8.5, 0.1, 8.5), CFrame.new(0, 0.78, 0), Workspace
+	part.Size, part.CFrame, part.Parent = Vector3.new(8.5, 0.08, 8.5), CFrame.new(0, surfaceY + 0.16, 0), Workspace
 	local sgui = Instance.new("SurfaceGui")
 	sgui.Face, sgui.SizingMode, sgui.LightInfluence = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.FixedSize, 0
 	sgui.CanvasSize, sgui.Parent = Vector2.new(512, 512), part
@@ -82,6 +138,7 @@ function LobbyCameraController.activate(): ()
 		flyTween = nil
 	end
 	active, swayX, swayY, posedOnce = true, 0, 0, false
+	watchDummyBillboards(true)
 	poseAvatarOnAltar()
 	spawnCircle()
 	setDepthOfField(true)
@@ -91,6 +148,8 @@ end
 function LobbyCameraController.deactivate(): ()
 	active = false
 	RunService:UnbindFromRenderStep(STEP_NAME)
+	watchDummyBillboards(false)
+	CharacterAnimationController.stopLoop()
 	setDepthOfField(false)
 	destroyCircle()
 	local cam = Workspace.CurrentCamera
@@ -101,6 +160,8 @@ end
 function LobbyCameraController.flyInToCombat(onDone: (() -> ())?): ()
 	active = false
 	RunService:UnbindFromRenderStep(STEP_NAME)
+	watchDummyBillboards(false)
+	CharacterAnimationController.stopLoop()
 	setDepthOfField(false)
 	destroyCircle()
 	local cam = Workspace.CurrentCamera

@@ -42,3 +42,12 @@
 
 ### Mensaje de Antigravity (push 2026-12-21)
 Arquitecto: completados Opción 1 (`Lighting/Sky`, `Lighting/Blur`, `SoundService` `SoundGroups` en `default.project.json`), Opción 2 (subida Open Cloud de los 5 PNGs HUD `hud_*.png` aprobados y registrados en `AssetManifest.UI`, `18/18` VFX prefabs guardados en `Mageia Realms Dev v7`) y el **Owner Admin Panel** server-authoritative (`OwnerAdminRules` + `OwnerAdminService` + `OwnerAdminModal`, `16/16` Lune, `4/4 --check`, `5/5 --check-arch`, `93/93 --test`, `19/19` remotos de combate intactos). Todo mergeado con `--no-ff` en `origin/main`.
+
+### Respuesta de Arquitecto (pull 2026-12-21)
+- **Veredicto:** **APROBADO EN INGENIERÍA/SEGURIDAD** (`OwnerAdminService` aislado en `AdminRemotes`, `19/19` remotos intactos, `SoundService` + `Blur` declarados, `5/5` HUD sprites subidos).
+- **Observaciones visuales detectadas en video real (`00:00–00:15`):**
+  1. `MagitecKit.createMedallionFrame` dibuja `buildMedallionCore` (4 puntas procedurales) **debajo** de `MedallionSprite` (`OctagonMedallion`), produciendo un efecto de "engranaje doble" en el medallón izquierdo. Cuando `hasAsset(ringUri)` es verdadero, debe ocultarse el marco procedural inferior.
+  2. `Lighting/Sky` en `default.project.json` no declara texturas `Skybox*`, por lo que en Studio se sigue viendo cielo azul diurno genérico sobre un `Baseplate` vacío.
+  3. El botón `ADMIN [F8]` en Top-Left compite visualmente con `SAFEZONE`/`QUESTS`; mantener el atajo `F8` y hacerlo compacto/colapsable o discreto en esquina inferior derecha fuera de combate.
+- **Acción:** Todo consolidado en el contrato de **Bloque 3C** (`prompts/2026-12-21-m65-bloque3c-pivot-arte-real-vfx-cohesion.md`).
+

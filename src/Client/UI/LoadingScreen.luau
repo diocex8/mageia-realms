@@ -81,8 +81,16 @@ local function addLabel(root: Frame, name: string, pos: UDim2, size: UDim2): Tex
 end
 
 local function createChrome(root: Frame): Frame
-	local title = addLabel(root, "Title", UDim2.fromScale(0.06, 0.14), UDim2.fromScale(0.36, 0.12))
-	title.FontFace, title.TextColor3, title.Text = UITheme.FontDisplay, UITheme.DivineGold, "MAGEIA REALMS"
+	local wordmarkUri = AssetManifest.Wordmarks.Title
+	if hasValidAsset(wordmarkUri) then
+		local logo = Instance.new("ImageLabel")
+		logo.Name, logo.BackgroundTransparency, logo.ScaleType = "TitleWordmark", 1, Enum.ScaleType.Fit
+		logo.Position, logo.Size = UDim2.fromScale(0.05, 0.08), UDim2.fromScale(0.34, 0.36)
+		logo.Image, logo.Parent = wordmarkUri, root
+	else
+		local title = addLabel(root, "Title", UDim2.fromScale(0.06, 0.14), UDim2.fromScale(0.36, 0.12))
+		title.FontFace, title.TextColor3, title.Text = UITheme.FontDisplay, UITheme.DivineGold, "MAGEIA REALMS"
+	end
 	local lore = addLabel(root, "LoreTip", UDim2.fromScale(0.06, 0.80), UDim2.fromScale(0.56, 0.06))
 	lore.FontFace, lore.TextColor3 = UITheme.FontBody, UITheme.TextMuted
 	lore.Text = "Parry within 0.28s to deflect incoming spells with zero damage."

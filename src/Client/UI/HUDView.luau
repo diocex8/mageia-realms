@@ -1,5 +1,5 @@
 --!strict
--- Vista raíz del HUD Compuesto 3 Partes: ElementMedallion + 2 barras apiladas (Health 100% / Mana 80%) + 5 ranuras.
+-- Vista raíz del HUD Compuesto 3 Partes: ElementMedallion + 2 barras apiladas simétricas (Health 100% / Mana 100%) + 5 ranuras.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local ResourceBar = require(script.Parent.ResourceBar)

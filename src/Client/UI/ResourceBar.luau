@@ -91,11 +91,11 @@ end
 
 function ResourceBar.new(parent: GuiObject, labelText: string, fillColor: Color3): CanvasGroup
 	local isHealth = labelText == "Health"
-	local initialMax = isHealth and 100 or 100
+	local initialMax = 100
 	local group = Instance.new("CanvasGroup")
 	group.Name = labelText .. "Bar"
 	group.BackgroundTransparency = 1
-	group.Size = UDim2.fromScale(isHealth and 1.0 or 0.80, 0.48)
+	group.Size = UDim2.fromScale(1.0, 0.48)
 	group.Parent = parent
 	createExternalHeader(group, labelText, isHealth)
 	local shell = Instance.new("Frame")

@@ -1,18 +1,19 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-21 · **Fase Activa:** 🟢 **`M6.5` — Bloque 3B (`044`) + Escena/Assets HUD v1.2/Owner Admin (`045`) COMPLETADOS (`4/4 CHECK`, `5/5 ARCH`, `93/93 TEST`, `8/8 LUNE`) · Batuta devuelta al Arquitecto para auditoría de `044`–`045` y cierre de `M6.5` / apertura de `M7`.**
+> **Última actualización:** 2026-12-21 · **Fase Activa:** 🟡 **`M6.5` — `044`+`045` APROBADOS EN INGENIERÍA/GATES (`4/4 CHECK`, `5/5 ARCH`, `93/93 TEST`, `8/8 LUNE`) PERO RECHAZADOS PARA CIERRE VISUAL TRAS VIDEO REAL DEL DUEÑO · Abierto Bloque 3C (Pivot Arte Real + Fixes `#38/#39/#41/#42/#43`).**
 
 | Campo | Valor Actual |
 |---|---|
-| **Último push / pull** | **Push:** Antigravity (`045`, merge `--no-ff` de `feat/m65-scene-assets-and-owner-admin` en `origin/main`) · **Batuta:** **Arquitecto** (auditar `044` + `045` y decidir cierre `M6.5` / Errores `#38/#39` / apertura `M7`) |
-| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` activas en `tickets/hacer/`. Suite actual: **`93/93` Python OK** (`0` cambios en `tests/*.py`), **`8/8` Lune PASS** (incl. `m65_interactions.spec.luau` y `m65_owner_admin.spec.luau`). |
-| **Avance `M6.5`** | ✅ Paso 1 (`038`) · ✅ Bloque 1 (`039`) · ✅ Bloque 2A (`040`) · ✅ Bloque 2B (`041`) · ✅ Bloque 2C (`042`) · ✅ Bloque 3A (`043`) · ✅ Bloque 3B (`044`, `14 PASS / 0 FAIL` Play Solo) · ✅ **Escena + 5 Sprites HUD Open Cloud + Owner Admin Panel (`045`):** `Lighting/Sky`+`Blur` + `SoundService/Master` (`4` SoundGroups) en `default.project.json`, `5/5` PNGs `hud_*.png` `Approved` en `AssetManifest.UI`, `18/18` `MeshPart` VFX guardados en `Mageia Realms Dev v7`, y `OwnerAdminModal` (`F8`) 100% server-authoritative (`UserId 11951841447` / Creator / Studio) sin alterar `19/19` remotos. |
-| **Pendiente en `M6.5`** | **Publish `build.rbxlx` → `Mageia Realms Dev`:** el Dueño abre `build.rbxlx` y pulsa `File → Publish to Roblox As... → Mageia Realms Dev` para llevar los scripts nuevos + 5 IDs HUD + Admin Panel a la nube. También siguen abiertos `#38`/`#39` (Flipbooks `4×4`, pool real VFX, proyectil/windup servidor) para el siguiente bloque. |
-| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#40`** (`#35/#36/#37/#40` resueltos en `044`; `#38/#39` abiertos para pulido VFX/Windup servidor). |
-| **Gate actual en disco** | `stylua --check` `0` · `selene src/` `0/0/0` · Lune `8/8` (`100%`) · `python main.py --check` **`4/4 [PASS]`** · `python main.py --check-arch` **`5/5 [PASS]`** · `python main.py --test` **`93/93 OK`** · `rojo build` `EXIT 0`. |
+| **Último push / pull** | **Pull/Auditoría:** Arquitecto (2026-12-21 sobre `044`–`045` + video real `00:00–00:15` + 4 capturas) · **Batuta:** **Antigravity** (ejecutar **Bloque 3C** según `prompts/2026-12-21-m65-bloque3c-pivot-arte-real-vfx-cohesion.md`) |
+| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` activas en `tickets/hacer/`. Suite actual: **`93/93` Python OK** (`0` cambios en `tests/*.py`), **`8/8` Lune PASS**. Nuevo comando **`python main.py --check-assets`** para medir cobertura real de `AssetManifest.luau`. |
+| **Diagnóstico Video + Assets (`#41`–`#43`)** | Ingeniería/Seguridad: **sólida**. Problema raíz: `AssetManifest.luau` sigue en **`0/35` iconos, `0/11` animaciones R15, `0/2` flipbooks VFX, `0/38` sonidos y `0/9` economy/wordmarks** (`29/124` = `23.4%`, solo `11/11` UI + `18/18` VFXMeshes). Además en video real se detectaron: `MANA ORB` rojo + `BillboardGui` gigante (`#41`), Top-Left pisado por menú Roblox + Top-Right con clipping + medallón doble-engranaje + rombo repetido 16 veces (`#42`), poses procedurales rígidas (`#43`), y Arena/Dummies de primitivas sin Flipbooks ni `Windup` servidor (`#38/#39`). |
+| **Bloque 3C (Activo)** | **Pista 1 (Código/Cohesión/Game Feel):** Fixes `#41`, `#38` (proyectil sincronizado `castId` + Flipbooks `4×4` + pool), `#39` (`Windup` servidor + `Interruptible`), cohesión visual HUD (obsidiana+oro, Top-Left/Top-Right sin solapes a `1280×720`, sin doble medallón ni texto borroso), y Game Feel (`FOV kick 70→78→70`, resorte de cámara, Hitstop `0.05 s` + `Highlight` blanco). **Pista 2 (Assets Reales):** Arena 3D + Gólem 3D + Cristal de Maná en Blender 3.6 LTS, 8 Flipbooks `4×4` reales, iconos silueta únicos por elemento/hechizo y clips R15 reales (Blender/Animation Editor). |
+| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#43`** (`#38/#39/#41/#42/#43` abiertos para Bloque 3C). |
+| **Gate actual en disco** | `python main.py --check` **`4/4 [PASS]`** · `python main.py --check-arch` **`5/5 [PASS]`** · `python main.py --test` **`93/93 OK`** · `python main.py --check-assets` **`29/124` (`23.4%` — deuda activa de assets reales)**. |
 
 ## Pendientes del Dueño
-1. Abrir `build.rbxlx` en Roblox Studio (y opcionalmente **File → Publish to Roblox As... → `Mageia Realms Dev`**) para probar en vivo los 5 sprites HUD nuevos y el **Owner Admin Panel (`ADMIN [F8]`)** con los 7 elementos, rangos `Lv. 1→50`, God Mode, drops y boons.
+1. Decidir si para **Pista 2** (Iconos de los 7 elementos/hechizos y Clips R15 clave) prefiere: (a) que Antigravity genere/exporte el primer set vía Blender/SVG limpio para iterar rápido, o (b) co-producir los clips R15 principales en **Roblox Animation Editor / Moon Animator 2** (toma ~15 min y eleva la calidad 10× frente a poses generadas por script).
 
 ## Dudas abiertas
-- Ninguna bloqueante; listo para auditoría `044`–`045` del Arquitecto.
+- Ver contrato `prompts/2026-12-21-m65-bloque3c-pivot-arte-real-vfx-cohesion.md`.
+

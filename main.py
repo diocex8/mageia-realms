@@ -17,6 +17,7 @@ from pathlib import Path
 from auditor import (
     Resultado,
     auditar_arquitectura_estricta,
+    auditar_cobertura_assets,
     auditar_estricto_y_contratos,
     auditar_legibilidad,
     auditar_paridad_catalogos,
@@ -114,6 +115,24 @@ def ejecutar_check_arch() -> int:
     return 0
 
 
+def ejecutar_check_assets() -> int:
+    secciones = auditar_cobertura_assets(RAIZ)
+    print("=" * 72)
+    print("MAGEIA REALMS · COBERTURA DE ASSETS REALES (AssetManifest.luau)")
+    print("=" * 72)
+    total_reales = 0
+    total_entradas = 0
+    for nombre, reales, totales in secciones:
+        total_reales += reales
+        total_entradas += totales
+        pct = (100.0 * reales / totales) if totales else 100.0
+        marca = "OK" if reales == totales and totales > 0 else ("PARTIAL" if reales > 0 else "EMPTY")
+        print(f"[{marca:7s}] {nombre:14s}: {reales:2d}/{totales:2d} reales ({pct:5.1f}%)")
+    pct_global = (100.0 * total_reales / total_entradas) if total_entradas else 0.0
+    print(f"\nCOBERTURA GLOBAL DE ASSETS REALES: {total_reales}/{total_entradas} ({pct_global:.1f}%)")
+    return 0 if total_reales == total_entradas and total_entradas > 0 else 1
+
+
 def ejecutar_tests() -> int:
     suite = unittest.defaultTestLoader.discover(
         start_dir=str(RAIZ / "tests"), pattern="test_*.py", top_level_dir=str(RAIZ)
@@ -127,6 +146,8 @@ def main(argv: list[str]) -> int:
         return ejecutar_tests()
     if "--check-arch" in argv:
         return ejecutar_check_arch()
+    if "--check-assets" in argv:
+        return ejecutar_check_assets()
     if "--json" in argv:
         datos = {nombre.lower().split(" · ")[0].replace(" ", "_"): resultado.__dict__ for nombre, resultado in _resultados()}
         print(json.dumps(datos, ensure_ascii=False, indent=2))

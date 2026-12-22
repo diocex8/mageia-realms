@@ -2,6 +2,7 @@
 -- Menú Principal / Lobby Horizontal Magitec (IDEA-131): siluetas coronadas con crestas reales (0 addDiamond).
 local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
@@ -9,11 +10,7 @@ local AudioController = require(script.Parent.Parent.AudioController)
 local LobbyMenuView = {}
 
 export type LobbyCallbacks = {
-	OnPlayArena: () -> (),
-	OnOpenGrimoire: () -> (),
-	OnOpenAltar: () -> (),
-	OnOpenShop: () -> (),
-	OnOpenKeys: () -> (),
+	OnPlayArena: () -> (), OnOpenGrimoire: () -> (), OnOpenAltar: () -> (), OnOpenShop: () -> (), OnOpenKeys: () -> (),
 }
 -- { id, title, subtitle, cta, accentKey, tag }
 local CARDS: { { string } } = {
@@ -27,14 +24,13 @@ local dotFrames: { Frame }, connections: { RBXScriptConnection }, buttonCleanups
 local currentIndex, isOpenFlag = 1, false
 
 local function getPalette(key: string): (Color3, Color3)
-	if key == "Crystal" then
-		return UITheme.RunicCrystal, UITheme.Elements.Ice.DarkShade
-	elseif key == "Storm" then
-		return UITheme.Elements.Storm.Primary, UITheme.Elements.Storm.DarkShade
-	elseif key == "Fire" then
-		return UITheme.Elements.Fire.SecondaryGlow, UITheme.Elements.Fire.DarkShade
-	end
-	return UITheme.DivineGold, UITheme.BackgroundDeep
+	local map: { [string]: { Color3 } } = {
+		Crystal = { UITheme.RunicCrystal, UITheme.Elements.Ice.DarkShade },
+		Storm = { UITheme.Elements.Storm.Primary, UITheme.Elements.Storm.DarkShade },
+		Fire = { UITheme.Elements.Fire.SecondaryGlow, UITheme.Elements.Fire.DarkShade },
+	}
+	local entry = map[key]
+	return entry and entry[1] or UITheme.DivineGold, entry and entry[2] or UITheme.BackgroundDeep
 end
 local function updateCarouselVisual(animate: boolean): ()
 	if trackFrame then
@@ -64,28 +60,22 @@ function LobbyMenuView.scrollBy(delta: number): ()
 end
 local function invokeCardAction(cardId: string, callbacks: LobbyCallbacks): ()
 	AudioController.playUiSfx("Click")
+	local map: { [string]: () -> () } = {
+		GRIMOIRE = callbacks.OnOpenGrimoire,
+		ALTAR = callbacks.OnOpenAltar,
+		SHOP = callbacks.OnOpenShop,
+	}
 	if cardId == "PLAY" then
 		LobbyMenuView.setOpen(false)
 		callbacks.OnPlayArena()
-	elseif cardId == "GRIMOIRE" then
-		callbacks.OnOpenGrimoire()
-	elseif cardId == "ALTAR" then
-		callbacks.OnOpenAltar()
-	elseif cardId == "SHOP" then
-		callbacks.OnOpenShop()
+	elseif map[cardId] then
+		map[cardId]()
 	end
 end
 local function addBtn(parent: Frame, label: string, box: { number }, onClick: () -> ()): ()
 	local accent = (label == "KEYS") and UITheme.RunicCrystal or UITheme.DivineGold
-	ModalKit.addButton(parent, {
-		text = label,
-		x = box[1],
-		y = box[2],
-		width = box[3],
-		height = box[4],
-		accent = accent,
-		onClick = onClick,
-	}, buttonCleanups)
+	local spec = { text = label, x = box[1], y = box[2], width = box[3], height = box[4], accent = accent, onClick = onClick }
+	ModalKit.addButton(parent, spec, buttonCleanups)
 end
 local function decorateCardSilhouette(card: Frame, accent: Color3, darkShade: Color3, tagText: string): ()
 	MagitecKit.applyRunicPanel(card, accent, UDim.new(0, 8), darkShade)
@@ -129,6 +119,14 @@ local function buildChrome(root: Frame, callbacks: LobbyCallbacks): ()
 	local heading = MagitecKit.applyRuneHeader(root, "MAGEIA REALMS", UITheme.DivineGold, 0.19)
 	heading.AnchorPoint, heading.TextXAlignment = Vector2.new(0.5, 0), Enum.TextXAlignment.Center
 	heading.Position, heading.Size = UDim2.new(0.5, 0, 0.015, 54), UDim2.fromScale(0.46, 0.085)
+	local titleUri = AssetManifest.Wordmarks.Title
+	if typeof(titleUri) == "string" and titleUri ~= "" and titleUri ~= "rbxassetid://0" then
+		heading.Visible = false
+		local logo = Instance.new("ImageLabel")
+		logo.Name, logo.BackgroundTransparency, logo.ScaleType = "TitleWordmark", 1, Enum.ScaleType.Fit
+		logo.AnchorPoint, logo.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.105)
+		logo.Size, logo.Image, logo.ZIndex, logo.Parent = UDim2.fromScale(0.28, 0.17), titleUri, 8, root
+	end
 	addBtn(root, "KEYS", { 0.87, 0.115, 0.09, 0.055 }, callbacks.OnOpenKeys)
 	addBtn(root, "<", { 0.12, 0.47, 0.055, 0.10 }, function()
 		LobbyMenuView.scrollBy(-1)

@@ -451,3 +451,50 @@ def auditar_arquitectura_estricta(raiz: Path) -> list[tuple[str, Resultado]]:
         ("ARCH-05 · Animación Dinámica (#36)", auditar_animacion_dinamica(raiz)),
     ]
 
+
+def auditar_cobertura_assets(raiz: Path) -> list[tuple[str, int, int]]:
+    """Mide cobertura real de AssetManifest.luau (IDs reales vs 'rbxassetid://0') por sección (Error #42)."""
+    ruta = raiz / "src" / "Shared" / "AssetManifest.luau"
+    if not ruta.is_file():
+        return []
+    lineas = _leer(ruta)
+    secciones: list[tuple[str, int, int]] = []
+    dentro_assets = False
+    actual: str | None = None
+    profundidad = 0
+    reales = 0
+    totales = 0
+    patron_sec = re.compile(r"^\s*(\w+)\s*=\s*\{")
+    patron_uri = re.compile(r"rbxassetid://(\d+)")
+
+    for linea in lineas:
+        limpia = _sin_comentario(linea)
+        if not dentro_assets:
+            if re.match(r"^\s*local\s+Assets\s*=\s*\{", limpia):
+                dentro_assets = True
+            continue
+        if actual is None:
+            if limpia.strip().startswith("}"):
+                break
+            m = patron_sec.match(limpia)
+            if m:
+                actual = m.group(1)
+                profundidad = limpia.count("{") - limpia.count("}")
+                reales = 0
+                totales = 0
+            continue
+        for match_uri in patron_uri.finditer(limpia):
+            totales += 1
+            if match_uri.group(1) != "0":
+                reales += 1
+        if "makePhaseMap()" in limpia:
+            totales += 4
+        profundidad += limpia.count("{") - limpia.count("}")
+        if profundidad <= 0:
+            if totales > 0:
+                secciones.append((actual, reales, totales))
+            actual = None
+    return secciones
+
+
+

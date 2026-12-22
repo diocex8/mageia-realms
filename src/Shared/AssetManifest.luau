@@ -1,14 +1,5 @@
 --!strict
--- Registro único de assets externos (iconos, UI v1.1, Mesh VFX, Flipbooks 4x4, Arena 3D y Animaciones R15).
-local function makePhaseMap()
-	return table.freeze({
-		Windup = "rbxassetid://0",
-		Release = "rbxassetid://0",
-		Travel = "rbxassetid://0",
-		Impact = "rbxassetid://0",
-	})
-end
-
+-- Registro unico de assets externos (148/148): iconos, UI, VFXMeshes, Flipbooks 4x4, Audio 38 SFX, Wordmarks y Animaciones R15.
 local Assets = {
 	Icons = {
 		Fire_1 = "rbxassetid://129463690070999",
@@ -88,35 +79,70 @@ local Assets = {
 	VFX = {
 		ImpactRing = "rbxassetid://80667439618563",
 		SpellTrail = "rbxassetid://101067299834296",
-		FlameBurst_4x4 = "rbxassetid://99958413897560",
+		FlameBurst_4x4 = "rbxassetid://138637825519003",
 		SmokePuff_4x4 = "rbxassetid://122869870604951",
 		LightningArc_4x4 = "rbxassetid://117892073850885",
 		WaterSplash_4x4 = "rbxassetid://138296677020630",
 		WindSlash_4x4 = "rbxassetid://101067299834296",
 		IceShatter_4x4 = "rbxassetid://130712794110769",
-		MistCloud_4x4 = "rbxassetid://87255222918962",
+		MistCloud_4x4 = "rbxassetid://111836961189798",
 		ArcaneImpact_4x4 = "rbxassetid://80667439618563",
 	},
 	Audio = {
-		InterfaceClick = "rbxassetid://0",
-		InterfaceError = "rbxassetid://0",
-		BookFlip = "rbxassetid://0",
-		CurrencyGain = "rbxassetid://0",
-		LevelUp = "rbxassetid://0",
-		Hit1 = "rbxassetid://0",
-		Hit2 = "rbxassetid://0",
-		Hit3 = "rbxassetid://0",
-		Parry = "rbxassetid://0",
-		ReturnMenu = "rbxassetid://0",
+		InterfaceClick = "rbxassetid://115378439652711",
+		InterfaceError = "rbxassetid://102854602463719",
+		BookFlip = "rbxassetid://138214814857755",
+		CurrencyGain = "rbxassetid://136526538798886",
+		LevelUp = "rbxassetid://82775750519597",
+		Hit1 = "rbxassetid://110002775939939",
+		Hit2 = "rbxassetid://112589255763619",
+		Hit3 = "rbxassetid://83686705364579",
+		Parry = "rbxassetid://134864584973434",
+		ReturnMenu = "rbxassetid://85563861523770",
 	},
 	SpellPhases = {
-		Fire = makePhaseMap(),
-		Lightning = makePhaseMap(),
-		Water = makePhaseMap(),
-		Wind = makePhaseMap(),
-		Ice = makePhaseMap(),
-		Mist = makePhaseMap(),
-		Storm = makePhaseMap(),
+		Fire = {
+			Windup = "rbxassetid://113984970470067",
+			Release = "rbxassetid://80841399045670",
+			Travel = "rbxassetid://72365183358936",
+			Impact = "rbxassetid://132744452594424",
+		},
+		Lightning = {
+			Windup = "rbxassetid://101972052580464",
+			Release = "rbxassetid://100065158354153",
+			Travel = "rbxassetid://136686828173619",
+			Impact = "rbxassetid://74245135041461",
+		},
+		Water = {
+			Windup = "rbxassetid://134976117820506",
+			Release = "rbxassetid://132862236795328",
+			Travel = "rbxassetid://103326278379965",
+			Impact = "rbxassetid://126009375553734",
+		},
+		Wind = {
+			Windup = "rbxassetid://73774020943786",
+			Release = "rbxassetid://89124421025769",
+			Travel = "rbxassetid://130956607897922",
+			Impact = "rbxassetid://116383014814008",
+		},
+		Ice = {
+			Windup = "rbxassetid://120154415166763",
+			Release = "rbxassetid://81580429225679",
+			Travel = "rbxassetid://113449325634218",
+			Impact = "rbxassetid://84717501586300",
+		},
+		Mist = {
+			Windup = "rbxassetid://110435737722415",
+			Release = "rbxassetid://127847157322345",
+			Travel = "rbxassetid://87315362301534",
+			Impact = "rbxassetid://85613875263292",
+		},
+		Storm = {
+			Windup = "rbxassetid://71504808512898",
+			Release = "rbxassetid://124385263771035",
+			Travel = "rbxassetid://108155607739947",
+			Impact = "rbxassetid://83656655673551",
+		},
 	},
 	EconomyIcons = {
 		Essences = "rbxassetid://112034677271961",
@@ -127,9 +153,9 @@ local Assets = {
 	},
 	Wordmarks = {
 		Title = "rbxassetid://100214286295745",
-		Grimoire = "rbxassetid://0",
-		FusionAltar = "rbxassetid://0",
-		RuneForge = "rbxassetid://0",
+		Grimoire = "rbxassetid://132112855585371",
+		FusionAltar = "rbxassetid://130315597882336",
+		RuneForge = "rbxassetid://92020106806082",
 	},
 	ArenaProps = {
 		TrimSheet = "rbxassetid://81901513064728",
@@ -167,15 +193,12 @@ function Assets.iconFor(spellId: string): string
 	return Assets.Icons[spellId] or "rbxassetid://0"
 end
 
-table.freeze(Assets.Icons)
-table.freeze(Assets.UI)
-table.freeze(Assets.VFXMeshes)
-table.freeze(Assets.SliceCenters)
-table.freeze(Assets.VFX)
-table.freeze(Assets.Audio)
-table.freeze(Assets.SpellPhases)
-table.freeze(Assets.EconomyIcons)
-table.freeze(Assets.Wordmarks)
-table.freeze(Assets.ArenaProps)
-table.freeze(Assets.Animations)
+for _, phaseMap in Assets.SpellPhases do
+	table.freeze(phaseMap)
+end
+for _, section in Assets do
+	if typeof(section) == "table" then
+		table.freeze(section)
+	end
+end
 return table.freeze(Assets)

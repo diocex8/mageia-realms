@@ -170,7 +170,7 @@ local function buildActionRail(root: Frame, actions: DockActions?): ()
 	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
 	makeRailButton(rail, "KEYS", 4, actions and actions.OnKeys)
 	local tip = ModalKit.makeLabel(root, "CurrencyTooltip", 11)
-	tip.Position, tip.Size = UDim2.fromScale(0, -0.26), UDim2.fromScale(1, 0.24)
+	tip.Position, tip.Size = UDim2.fromScale(0, 1.04), UDim2.fromScale(1, 0.24)
 	tip.FontFace, tip.TextColor3, tip.TextXAlignment, tip.Visible =
 		UITheme.FontLabel, UITheme.DivineGold, Enum.TextXAlignment.Right, false
 	tooltipLabel = tip
@@ -181,9 +181,9 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	end
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
-	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.988, 0.145)
-	root.Size, root.Parent = UDim2.fromScale(0.36, 0.090), screenGui
-	ModalKit.constrain(root, Vector2.new(476, 80), Vector2.new(590, 96))
+	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.992, 0.014)
+	root.Size, root.Parent = UDim2.fromScale(0.34, 0.080), screenGui
+	ModalKit.constrain(root, Vector2.new(456, 72), Vector2.new(556, 86))
 	buildCurrencyStrip(root)
 	buildActionRail(root, actions)
 	local syncObj = ReplicatedStorage:FindFirstChild("Remotes")

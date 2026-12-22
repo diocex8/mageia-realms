@@ -27,6 +27,10 @@
 | `style_lock_v3/{Fire_1,Element_Fire,Currency_Essences}.png` | ✅ Aprobado (`10/10`) | 3 piezas maestras Style Lock (*Hades* × *Genshin*) usadas como referencia para los 2 Atlases `1024×1024`. |
 | `qa_bloque3c_p2a/p2a_*.jpg` (`3` capturas) | ✅ Evidencia QA 2A | Capturas reales con mundo 3D visible de Paso 2A. |
 | `qa_bloque3c_p2b/p2b_*.jpg` (`4` capturas) | ✅ Evidencia QA 2B | Capturas reales Play Solo de Paso 2B (`main_menu_clean`, `grimoire_no_diamonds`, `hud_hotbar_icons`, `combat_flipbook_r15`). |
+| `branding/wordmark_{grimoire,fusion_altar,rune_forge}_transparent.png` (`1024×256` RGBA) | ✅ Activo (`Wordmarks 4/4`) | 3 Wordmarks generados con `forge-mcp:generation_image`, limpiados (despill verde) y publicados vía Open Cloud (`132112855585371`, `130315597882336`, `92020106806082`), cableados en `ModalHeaderTitle.luau`. |
+| `assets_src/audio/*.wav` (`38` archivos `44.1 kHz` 16-bit) + `sfx_manifest.json` | ✅ Activo (`Audio 10/10` + `SpellPhases 28/28`) | 38 SFX sintetizados por capas (`generate_sfx_pack_38.py`) y publicados vía Open Cloud (`148/148` cobertura total). |
+| `assets_src/forgegui_icons/README.md` | ✅ Hook listo | Carpeta drop-in para los 54 iconos finales de **ForgeGUI** empaquetables con `build_ui_sprite_atlases.py --from-forgegui`. |
+| `qa_bloque3e/b3e_*.jpg` (`4` capturas `1280×720`) | ✅ Evidencia QA 3E | Capturas reales Play Solo `v27` (`b3e_hud_corners_clean`, `b3e_mouse_aim_cast`, `b3e_flipbook_vfx_visible`, `b3e_modal_wordmark`). |
 
 ---
 

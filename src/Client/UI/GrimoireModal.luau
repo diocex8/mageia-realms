@@ -3,7 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local ModalKit, ModalHeaderTitle =
+	require(ReplicatedStorage.Shared.UI.ModalKit), require(ReplicatedStorage.Shared.UI.ModalHeaderTitle)
 local AudioController = require(script.Parent.Parent.AudioController)
 local GrimoireBodyView = require(script.Parent.GrimoireBodyView)
 local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
@@ -86,9 +87,12 @@ local function onCloseClick(): ()
 	ModalKit.notifyClosed("GRIMOIRE")
 end
 local function buildChrome(surface: Frame): ()
-	local title = ModalKit.makeLabel(surface, "Title", 20)
-	title.Size, title.FontFace = UDim2.fromScale(0.52, 0.09), UITheme.FontDisplay
-	title.TextColor3, title.Text = UITheme.DivineGold, "ARCANE GRIMOIRE"
+	ModalHeaderTitle.mount(
+		surface,
+		"Grimoire",
+		"ARCANE GRIMOIRE",
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.48, 0.105) }
+	)
 	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 12)
 	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
 	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal

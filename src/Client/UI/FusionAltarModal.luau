@@ -1,13 +1,12 @@
 --!strict
 -- Fusion Altar reactivo (Ice, Mist, Storm): barras reales de MasteryStateSync y feedback de requisitos.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local ModalHeaderTitle = require(ReplicatedStorage.Shared.UI.ModalHeaderTitle)
 local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
-
 local FusionAltarModal = {}
 
 type ChamberRefs = { fill: Frame, reqLabel: TextLabel, buttonCap: TextLabel?, parents: { string } }
@@ -100,14 +99,13 @@ local function buildChamber(container: Frame, index: number, spec: { string }): 
 end
 
 local function buildChrome(surface: Frame): ()
-	local title = ModalKit.makeLabel(surface, "Title", 20)
-	title.Position, title.Size = UDim2.fromScale(0.07, 0), UDim2.fromScale(0.86, 0.09)
-	setCentered(title, UITheme.FontDisplay, UITheme.DivineGold, "FUSION ALTAR")
+	local headerBounds = { UDim2.fromScale(0.14, 0), UDim2.fromScale(0.72, 0.095) }
+	ModalHeaderTitle.mount(surface, "FusionAltar", "FUSION ALTAR", headerBounds)
 	local status = ModalKit.makeLabel(surface, "FusionStatus", 11)
 	status.Position, status.Size = UDim2.fromScale(0.07, 0.095), UDim2.fromScale(0.86, 0.065)
 	setCentered(status, UITheme.FontLabel, UITheme.RunicCrystal, "COMBINE MASTERED ELEMENTS TO AWAKEN HIGHER ARCANUM")
 	statusLabel = status
-	ModalKit.addButton(surface, {
+	local closeSpec: ModalKit.ButtonSpec = {
 		text = "X",
 		x = 0.92,
 		y = 0,
@@ -115,7 +113,8 @@ local function buildChrome(surface: Frame): ()
 		height = 0.095,
 		accent = UITheme.DivineGold,
 		onClick = onCloseClick,
-	}, buttonCleanups)
+	}
+	ModalKit.addButton(surface, closeSpec, buttonCleanups)
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
 	rule.Position, rule.Size = UDim2.fromScale(0, 0.172), UDim2.fromScale(1, 0.004)

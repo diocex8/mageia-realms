@@ -7,6 +7,7 @@ from our 3 approved Style Lock masters + 6 chroma-keyed icon sheets into 2 VRAM-
   - assets_src/exports/atlases/atlas_manifest.json
 """
 
+import argparse
 import json
 import os
 from collections import deque
@@ -110,7 +111,45 @@ def place_in_cell(atlas: Image.Image, icon_rgba: Image.Image, grid_col: int, gri
     return {"offset": [cell_x + PAD, cell_y + PAD], "size": [ART, ART]}
 
 
+def load_forgegui_icon(path: str) -> Image.Image:
+    """Load a ForgeGUI PNG export: preserve real alpha, or key out #FF00FF / solid corners, then crop."""
+    raw = Image.open(path).convert("RGBA")
+    arr = np.array(raw, dtype=np.uint8)
+    h, w, _ = arr.shape
+    border_alpha = np.concatenate([arr[0, :, 3], arr[h - 1, :, 3], arr[:, 0, 3], arr[:, w - 1, 3]])
+    if np.any(border_alpha < 250):
+        bbox = raw.getbbox()
+        return raw.crop(bbox) if bbox else raw
+    corners = np.array([arr[0, 0, :3], arr[0, w - 1, :3], arr[h - 1, 0, :3], arr[h - 1, w - 1, :3]], dtype=np.float32)
+    m_score = np.minimum(corners[:, 0], corners[:, 2]) - corners[:, 1]
+    if np.mean(m_score) > 45.0:
+        return key_out_magenta_crop(raw.convert("RGB"))
+    bbox = raw.getbbox()
+    return raw.crop(bbox) if bbox else raw
+
+
+def resolve_icon(expected_name: str, fallback: Image.Image, forgegui_dir: str | None, stats: dict) -> Image.Image:
+    if forgegui_dir:
+        candidate = os.path.join(forgegui_dir, f"{expected_name}.png")
+        if os.path.isfile(candidate):
+            stats["loaded"] += 1
+            return load_forgegui_icon(candidate)
+        stats["fallback"] += 1
+    return fallback
+
+
 def main():
+    parser = argparse.ArgumentParser(description="Mageia Realms UI Sprite Atlas Packer")
+    parser.add_argument("--from-forgegui", action="store_true", help="Prefer PNG exports from assets_src/forgegui_icons/")
+    parser.add_argument(
+        "--forgegui-dir",
+        default=os.path.join(REPO, "assets_src", "forgegui_icons"),
+        help="Directory with ForgeGUI PNG exports",
+    )
+    args = parser.parse_args()
+    fg_dir = args.forgegui_dir if args.from_forgegui else None
+    stats = {"loaded": 0, "fallback": 0}
+
     sliced = {k: slice_sheet(k) for k in SHEETS}
     fire1_master = Image.open(os.path.join(STYLE_DIR, "Fire_1.png")).convert("RGBA")
     elem_fire_master = Image.open(os.path.join(STYLE_DIR, "Element_Fire.png")).convert("RGBA")
@@ -160,7 +199,8 @@ def main():
     for col, elem in enumerate(elements):
         for slot in range(1, 6):
             sid = f"{elem}_{slot}"
-            manifest["spells"][sid] = place_in_cell(spells_atlas, spell_sources[sid], col, slot - 1)
+            img = resolve_icon(sid, spell_sources[sid], fg_dir, stats)
+            manifest["spells"][sid] = place_in_cell(spells_atlas, img, col, slot - 1)
 
     spells_path = os.path.join(OUT_DIR, "ui_atlas_spells_1024.png")
     spells_atlas.save(spells_path, "PNG", optimize=True)
@@ -178,7 +218,8 @@ def main():
         ("Storm", sliced["s5"][(1, 2)]),
     ]
     for col, (k, img) in enumerate(emblem_list):
-        manifest["emblems"][k] = place_in_cell(emblems_atlas, img, col, 0)
+        picked = resolve_icon(f"Element_{k}", img, fg_dir, stats)
+        manifest["emblems"][k] = place_in_cell(emblems_atlas, picked, col, 0)
 
     economy_list = [
         ("Essences", essences_master),
@@ -188,7 +229,8 @@ def main():
         ("Arcane", sliced["s6"][(1, 0)]),
     ]
     for col, (k, img) in enumerate(economy_list):
-        manifest["economy"][k] = place_in_cell(emblems_atlas, img, col, 1)
+        picked = resolve_icon(f"Currency_{k}", img, fg_dir, stats)
+        manifest["economy"][k] = place_in_cell(emblems_atlas, picked, col, 1)
 
     branch_list = [
         ("Offensive", sliced["s4"][(2, 1)]),
@@ -196,7 +238,8 @@ def main():
         ("Kinetic", sliced["s5"][(2, 0)]),
     ]
     for col, (k, img) in enumerate(branch_list):
-        manifest["branches"][k] = place_in_cell(emblems_atlas, img, col, 2)
+        picked = resolve_icon(f"Branch_{k}", img, fg_dir, stats)
+        manifest["branches"][k] = place_in_cell(emblems_atlas, picked, col, 2)
 
     rarity_list = [
         ("Common", sliced["s5"][(2, 1)]),
@@ -205,7 +248,8 @@ def main():
         ("Mythic", sliced["s6"][(1, 2)]),
     ]
     for col, (k, img) in enumerate(rarity_list):
-        manifest["rarities"][k] = place_in_cell(emblems_atlas, img, col, 3)
+        picked = resolve_icon(f"Rarity_{k}", img, fg_dir, stats)
+        manifest["rarities"][k] = place_in_cell(emblems_atlas, picked, col, 3)
 
     emblems_path = os.path.join(OUT_DIR, "ui_atlas_emblems_economy_1024.png")
     emblems_atlas.save(emblems_path, "PNG", optimize=True)
@@ -215,6 +259,8 @@ def main():
     with open(mf_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
     print(f"Saved manifest: {mf_path}")
+    if fg_dir:
+        print(f"ForgeGUI mode: Loaded {stats['loaded']}/54 icons from {fg_dir}, {stats['fallback']} fallback")
 
 
 if __name__ == "__main__":

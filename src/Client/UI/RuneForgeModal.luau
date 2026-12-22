@@ -5,6 +5,7 @@ local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(R
 local EconomyForgeMath = require(ReplicatedStorage.Shared.Logic.EconomyForgeMath)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local ModalHeaderTitle = require(ReplicatedStorage.Shared.UI.ModalHeaderTitle)
 local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local RuneForgeModal = {}
 
@@ -97,16 +98,13 @@ local function buildPitySection(surface: Frame): ()
 	end
 	local fb = ModalKit.makeLabel(surface, "FeedbackLabel", 11)
 	fb.Position, fb.Size = UDim2.fromScale(0, 0.63), UDim2.fromScale(0.52, 0.085)
-	fb.FontFace, fb.TextColor3, fb.Text = UITheme.FontLabel, UITheme.RunicCrystal, "Select tier & forge 5→1 or roll"
+	fb.FontFace, fb.TextColor3, fb.Text = UITheme.FontLabel, UITheme.RunicCrystal, "Forge 5→1 or roll"
 	feedbackLabel = fb
-	local btn = addBtn(
-		surface,
-		{ "TIER: BASIC → INT", 0.54, 0.63, 0.46, 0.095, 11, UITheme.DivineGoldDark },
-		function()
-			selectedTierIdx = (selectedTierIdx % #SOURCE_TIERS) + 1
-			refreshTierLabel()
-		end
-	)
+	local tierSpec = { "TIER: BASIC → INT", 0.54, 0.63, 0.46, 0.095, 11, UITheme.DivineGoldDark }
+	local btn = addBtn(surface, tierSpec, function()
+		selectedTierIdx = (selectedTierIdx % #SOURCE_TIERS) + 1
+		refreshTierLabel()
+	end)
 	local cap = btn:FindFirstChild("Caption")
 	tierCaption = (cap and cap:IsA("TextLabel")) and cap or nil
 	refreshTierLabel()
@@ -146,12 +144,9 @@ end
 
 local function buildChrome(surface: Frame): ()
 	local divider = Instance.new("Frame")
-	local title = ModalKit.makeLabel(surface, "Title", 18)
-	title.Size, title.FontFace = UDim2.fromScale(0.82, 0.11), UITheme.FontDisplay
-	title.TextColor3, title.Text = UITheme.DivineGold, "RUNE FORGE & RELIC ALTAR"
-	divider.BackgroundColor3 = UITheme.DivineGoldDark
-	divider.Position, divider.Size, divider.BorderSizePixel, divider.Parent =
-		UDim2.fromScale(0, 0.135), UDim2.fromScale(1, 0.005), 0, surface
+	ModalHeaderTitle.mount(surface, "RuneForge", "RUNE FORGE", { UDim2.fromScale(0, 0), UDim2.fromScale(0.82, 0.115) })
+	divider.BackgroundColor3, divider.BorderSizePixel = UITheme.DivineGoldDark, 0
+	divider.Position, divider.Size, divider.Parent = UDim2.fromScale(0, 0.135), UDim2.fromScale(1, 0.005), surface
 	addBtn(surface, { "X", 0.88, 0.005, 0.12, 0.10, 13, UITheme.DivineGold }, function()
 		RuneForgeModal.setVisible(false)
 		ModalKit.notifyClosed("SHOP")

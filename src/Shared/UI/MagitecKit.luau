@@ -29,18 +29,31 @@ function MagitecKit.applyCorner(target: GuiObject, radius: UDim): UICorner
 	corner.CornerRadius, corner.Parent = radius, target
 	return corner
 end
+local function setGrad3(target: Instance, name: string, colors: { Color3 }): UIGradient
+	local found = target:FindFirstChild(name)
+	local grad = (found and found:IsA("UIGradient")) and found or Instance.new("UIGradient")
+	local K = ColorSequenceKeypoint.new
+	grad.Name, grad.Rotation = name, 90
+	grad.Color = ColorSequence.new({ K(0, colors[1]), K(0.42, colors[2]), K(1, colors[3]) })
+	grad.Parent = target
+	return grad
+end
 function MagitecKit.applyBevelStroke(target: GuiObject, color: Color3, thickness: number, gradEnd: Color3?): UIStroke
 	local stroke = target:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 	stroke.Color, stroke.Thickness = gradEnd and UITheme.SheenLight or color, thickness
 	stroke.ApplyStrokeMode, stroke.LineJoinMode, stroke.Parent =
 		Enum.ApplyStrokeMode.Border, Enum.LineJoinMode.Bevel, target
 	if gradEnd then
-		local grad = stroke:FindFirstChild("StrokeGradient")
-		local uiGrad = (grad and grad:IsA("UIGradient")) and grad or Instance.new("UIGradient")
-		uiGrad.Name, uiGrad.Rotation, uiGrad.Color, uiGrad.Parent =
-			"StrokeGradient", 90, ColorSequence.new(color, gradEnd), stroke
+		setGrad3(stroke, "StrokeGradient", { UITheme.SheenLight, color, gradEnd })
 	end
 	return stroke
+end
+function MagitecKit.applySlicedFrame(parent: GuiObject, uri: string, sliceCenter: Rect, tint: Color3?): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name, img.BackgroundTransparency, img.ScaleType = "SlicedFrame", 1, Enum.ScaleType.Slice
+	img.Size, img.Image, img.SliceCenter = UDim2.fromScale(1, 1), uri, sliceCenter
+	img.ImageColor3, img.Parent = tint or UITheme.SheenLight, parent
+	return img
 end
 function MagitecKit.applyTextStroke(label: TextLabel, color: Color3, thickness: number): UIStroke
 	local stroke = label:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
@@ -50,23 +63,15 @@ function MagitecKit.applyTextStroke(label: TextLabel, color: Color3, thickness: 
 end
 function MagitecKit.applyRunicPanel(target: GuiObject, accent: Color3, cornerR: UDim?, darkBottom: Color3?): UIStroke
 	MagitecKit.applyCorner(target, cornerR or UDim.new(0, UITheme.ModalCornerRadius))
-	local found = target:FindFirstChild("SurfaceGradient")
-	local grad = (found and found:IsA("UIGradient")) and found or Instance.new("UIGradient")
-	grad.Name, grad.Rotation = "SurfaceGradient", 90
-	grad.Color, grad.Parent = ColorSequence.new(UITheme.SurfaceElevated, darkBottom or UITheme.BackgroundDeep), target
+	setGrad3(
+		target,
+		"SurfaceGradient",
+		{ UITheme.SurfaceElevated, UITheme.SurfacePanel, darkBottom or UITheme.BackgroundDeep }
+	)
 	return MagitecKit.applyBevelStroke(target, accent, UITheme.StrokeThickness, UITheme.DivineGoldDark)
 end
 function MagitecKit.applyGlossyFill(target: GuiObject, topC: Color3, midC: Color3, darkC: Color3): UIGradient
-	local found = target:FindFirstChild("GlossGradient")
-	local grad = (found and found:IsA("UIGradient")) and found or Instance.new("UIGradient")
-	grad.Name, grad.Rotation = "GlossGradient", 90
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, topC),
-		ColorSequenceKeypoint.new(0.42, midC),
-		ColorSequenceKeypoint.new(1, darkC),
-	})
-	grad.Parent = target
-	return grad
+	return setGrad3(target, "GlossGradient", { topC, midC, darkC })
 end
 local function addFitSprite(parent: GuiObject, name: string, uri: string, size: UDim2): ImageLabel
 	local img = Instance.new("ImageLabel")

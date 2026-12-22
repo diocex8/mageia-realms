@@ -1,13 +1,14 @@
 --!strict
--- Motor central de microinteracciones: Activated (PC+Touch+Gamepad), hover/press, modales y recarga de barras.
+-- Motor central de microinteracciones: Activated, Exponential/Quint/Back en UI, Quad en barras líquidas.
 local TweenService = game:GetService("TweenService")
 local UIAnimator = {}
 
-local HOVER_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local PRESS_INFO = TweenInfo.new(0.07, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local RELEASE_INFO = TweenInfo.new(0.11, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local CLOSE_INFO = TweenInfo.new(0.13, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-local REGEN_SETTLE = TweenInfo.new(0.24, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local HOVER_INFO = TweenInfo.new(0.14, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+local PRESS_INFO = TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+local RELEASE_INFO = TweenInfo.new(0.16, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+local CLOSE_INFO = TweenInfo.new(0.15, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+local BAR_INFO = Enum.EasingStyle.Quad
+local REGEN_SETTLE = TweenInfo.new(0.24, BAR_INFO, Enum.EasingDirection.Out)
 local activeSweeps = setmetatable({}, { __mode = "k" })
 
 type BindingContext = {
@@ -49,6 +50,13 @@ local function tweenScale(scale: UIScale, targetScale: number, info: TweenInfo):
 	TweenService:Create(scale, info, { Scale = targetScale }):Play()
 end
 
+local function shiftSurfaceGradient(target: GuiObject, offsetY: number, info: TweenInfo): ()
+	local grad = target:FindFirstChild("SurfaceGradient")
+	if grad and grad:IsA("UIGradient") then
+		TweenService:Create(grad, info, { Offset = Vector2.new(0, offsetY) }):Play()
+	end
+end
+
 local function track(context: BindingContext, signal: RBXScriptSignal, callback: () -> ()): ()
 	context.connections[#context.connections + 1] = signal:Connect(callback)
 end
@@ -57,9 +65,11 @@ local function setHoverVisual(context: BindingContext, active: boolean): ()
 	context.isHovered = active
 	if active then
 		tweenScale(context.scale, 1.04, HOVER_INFO)
+		shiftSurfaceGradient(context.target, -0.14, HOVER_INFO)
 		context.stroke.Color, context.stroke.Thickness = context.accentColor, context.baseThickness + 0.8
 	else
 		tweenScale(context.scale, 1, RELEASE_INFO)
+		shiftSurfaceGradient(context.target, 0, RELEASE_INFO)
 		context.stroke.Color, context.stroke.Thickness = context.baseColor, context.baseThickness
 	end
 end
@@ -166,7 +176,7 @@ end
 
 function UIAnimator.tweenBarFill(bar: GuiObject, ratio: number, seconds: number, color: Color3): ()
 	local safeRatio = math.clamp(ratio, 0, 1)
-	TweenService:Create(bar, TweenInfo.new(seconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+	TweenService:Create(bar, TweenInfo.new(seconds, BAR_INFO, Enum.EasingDirection.Out), {
 		Size = UDim2.fromScale(safeRatio, 1),
 		BackgroundColor3 = color,
 	}):Play()
@@ -188,7 +198,7 @@ end
 function UIAnimator.openModal(panel: CanvasGroup): ()
 	local scale = ensureScale(panel)
 	panel.GroupTransparency, scale.Scale = 1, 0.94
-	local info = TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	local info = TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	TweenService:Create(panel, info, { GroupTransparency = 0 }):Play()
 	TweenService:Create(scale, info, { Scale = 1 }):Play()
 end

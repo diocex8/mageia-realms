@@ -1,5 +1,5 @@
 --!strict
--- Object Pool cliente en Workspace/MageiaVFXPool (<= 140L): Meshes, BurstNodes, Trails y GroundSlabs Blender.
+-- Object Pool cliente en Workspace/MageiaVFXPool: Meshes, 4-Phase BurstNodes, Trails y GroundSlabs.
 local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local VFXPool = {}
 local PARK_CFRAME, SLAB_KEYS = CFrame.new(0, -500, 0), { "GroundSlab_A", "GroundSlab_B", "GroundSlab_C" }
@@ -81,19 +81,43 @@ function VFXPool.resetTrail(part: BasePart): ()
 		trail:Clear()
 	end
 end
+local function makeEmitter(node: BasePart, name: string, lightEmit: number, drag: number): ParticleEmitter
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name, emitter.Rate, emitter.LightEmission, emitter.Drag = name, 0, lightEmit, drag
+	emitter.LightInfluence, emitter.Parent = 0, node
+	return emitter
+end
 local function createBurstNode(): BasePart
 	local node = makeBasePart("PooledBurstNode", false)
 	node.Size = Vector3.one * 0.4
-	local main = Instance.new("ParticleEmitter")
-	main.Name, main.Rate, main.LightEmission, main.Drag, main.Parent = "MainEmitter", 0, 0.9, 3.5, node
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Name, smoke.Rate, smoke.LightEmission, smoke.ZOffset, smoke.Drag = "SmokeEmitter", 0, 0.15, -1, 4.2
-	smoke.Lifetime, smoke.Speed, smoke.SpreadAngle, smoke.Parent =
-		NumberRange.new(0.42, 0.72), NumberRange.new(4, 11), Vector2.new(180, 180), node
+	local charge = makeEmitter(node, "ChargeEmitter", 0.85, 5.0)
+	charge.SpreadAngle, charge.Lifetime, charge.Speed =
+		Vector2.new(180, 180), NumberRange.new(0.18, 0.34), NumberRange.new(-10, -4)
+	makeEmitter(node, "MainEmitter", 0.92, 3.5)
+	local sparks = makeEmitter(node, "SparksEmitter", 1.0, 2.6)
+	sparks.Orientation, sparks.Acceleration = Enum.ParticleOrientation.VelocityParallel, Vector3.new(0, -34, 0)
+	sparks.SpreadAngle, sparks.Lifetime, sparks.Speed =
+		Vector2.new(180, 180), NumberRange.new(0.32, 0.65), NumberRange.new(16, 38)
+	local smoke = makeEmitter(node, "SmokeEmitter", 0.12, 4.2)
+	smoke.ZOffset, smoke.Acceleration, smoke.LightInfluence = -1, Vector3.new(0, 3.5, 0), 0.35
+	smoke.Lifetime, smoke.Speed, smoke.SpreadAngle =
+		NumberRange.new(0.55, 1.05), NumberRange.new(3, 9), Vector2.new(180, 180)
 	local light = Instance.new("PointLight")
-	light.Name, light.Enabled, light.Range, light.Parent = "FlashLight", false, 18, node
+	light.Name, light.Enabled, light.Range, light.Parent = "FlashLight", false, 20, node
 	node.Parent = VFXPool.ensureFolder()
 	return node
+end
+function VFXPool.setActiveTimeScale(scale: number): ()
+	local folder = poolFolder
+	if not folder then
+		return
+	end
+	local safeScale = math.clamp(scale, 0, 1)
+	for _, desc in folder:GetDescendants() do
+		if desc:IsA("ParticleEmitter") then
+			desc.TimeScale = safeScale
+		end
+	end
 end
 function VFXPool.acquireBurstNode(): BasePart
 	return (#burstPool > 0) and (table.remove(burstPool) :: BasePart) or createBurstNode()

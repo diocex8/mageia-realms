@@ -65,7 +65,7 @@ function GrimoireRankStyle.getRank(level: number): RankStyle
 	elseif lv >= 11 then
 		return { Name = "ADEPT", Accent = UITheme.ManaFill, StrokeThickness = 1.8, SealScale = 0.18 }
 	end
-	return { Name = "INITIATE", Accent = UITheme.StrokeNeutral, StrokeThickness = 1.4, SealScale = 0.16 }
+	return { Name = "INITIATE", Accent = UITheme.TextPrimary, StrokeThickness = 1.4, SealScale = 0.16 }
 end
 
 function GrimoireRankStyle.buildBookSpine(surface: Frame): Frame
@@ -136,7 +136,7 @@ function GrimoireRankStyle.playBookOpen(panel: CanvasGroup, stroke: UIStroke?, e
 	uiScale.Name, uiScale.Scale, uiScale.Parent = "BookOpenScale", 0.88, panel
 	activeBookTween = TweenService:Create(
 		uiScale,
-		TweenInfo.new(0.24, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+		TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 		{ Scale = 1.0 }
 	)
 	activeBookTween:Play()
@@ -145,7 +145,7 @@ function GrimoireRankStyle.playBookOpen(panel: CanvasGroup, stroke: UIStroke?, e
 		spineGlow.BackgroundColor3, spineGlow.BackgroundTransparency = UITheme.getElementPalette(element).Primary, 0.05
 		activeSpineTween = TweenService:Create(
 			spineGlow,
-			TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+			TweenInfo.new(0.45, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = 0.68 }
 		)
 		activeSpineTween:Play()

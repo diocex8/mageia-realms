@@ -109,11 +109,11 @@ function HotbarSlot.setSpell(group: CanvasGroup, spellId: string): ()
 	if not def or not surface then
 		return
 	end
-	local iconId = AssetManifest.iconFor(spellId)
-	local hasIcon = iconId ~= "rbxassetid://0"
+	local iconSpec = AssetManifest.iconFor(spellId)
+	local hasIcon = false
 	local icon = surface:FindFirstChild("Icon")
 	if icon and icon:IsA("ImageLabel") then
-		icon.Image = hasIcon and iconId or ""
+		hasIcon = MagitecKit.applySpriteAtlas(icon, iconSpec)
 	end
 	local nameLabel = surface:FindFirstChild("SpellName")
 	if nameLabel and nameLabel:IsA("TextLabel") then

@@ -1,0 +1,140 @@
+--!strict
+-- Object Pool cliente en Workspace/MageiaVFXPool (<= 140L): Meshes, BurstNodes, Trails y GroundSlabs.
+local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
+local VFXPool = {}
+local PARK_CFRAME = CFrame.new(0, -500, 0)
+local MAX_MESH_PER_KEY, MAX_BURST_NODES, MAX_GROUND_SLABS = 6, 18, 24
+local poolFolder: Folder?, meshPools: { [string]: { BasePart } } = nil, {}
+local burstPool: { BasePart }, slabPool: { BasePart } = {}, {}
+
+function VFXPool.ensureFolder(): Folder
+	if poolFolder and poolFolder.Parent then
+		return poolFolder
+	end
+	local found = Workspace:FindFirstChild("MageiaVFXPool")
+	if not (found and found:IsA("Folder")) then
+		found = Instance.new("Folder")
+		found.Name, found.Parent = "MageiaVFXPool", Workspace
+	end
+	poolFolder = found :: Folder
+	return poolFolder :: Folder
+end
+local function createPooledMesh(meshKey: string): BasePart
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local prefab = assets and assets:FindFirstChild("VFX") and assets.VFX:FindFirstChild(meshKey)
+	local part: BasePart
+	if prefab and prefab:IsA("MeshPart") then
+		part = prefab:Clone()
+	else
+		local fallback = Instance.new("Part")
+		local ring = string.find(meshKey, "Ring") or string.find(meshKey, "Crown") or string.find(meshKey, "Vortex")
+		fallback.Shape = ring and Enum.PartType.Cylinder or Enum.PartType.Ball
+		part = fallback
+	end
+	part.Name, part.Anchored, part.CastShadow = "Pooled_" .. meshKey, true, false
+	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
+	part.Material, part.Transparency, part.CFrame, part.Parent =
+		Enum.Material.ForceField, 1, PARK_CFRAME, VFXPool.ensureFolder()
+	return part
+end
+function VFXPool.acquireMesh(meshKey: string): BasePart
+	local bucket = meshPools[meshKey]
+	return (bucket and #bucket > 0) and (table.remove(bucket) :: BasePart) or createPooledMesh(meshKey)
+end
+function VFXPool.releaseMesh(meshKey: string, part: BasePart): ()
+	if not part.Parent then
+		return
+	end
+	VFXPool.resetTrail(part)
+	part.Transparency, part.CFrame = 1, PARK_CFRAME
+	local bucket = meshPools[meshKey] or {}
+	meshPools[meshKey] = bucket
+	if #bucket < MAX_MESH_PER_KEY then
+		bucket[#bucket + 1] = part
+	end
+end
+function VFXPool.ensureTrail(part: BasePart, offset: number): Trail
+	local existing = part:FindFirstChildOfClass("Trail")
+	if existing then
+		existing:Clear()
+		existing.Enabled = true
+		return existing
+	end
+	local attA, attB = Instance.new("Attachment"), Instance.new("Attachment")
+	attA.Position, attB.Position = Vector3.new(0, offset, 0), Vector3.new(0, -offset, 0)
+	attA.Parent, attB.Parent = part, part
+	local trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1, trail.Lifetime = attA, attB, 0.24
+	trail.LightEmission, trail.FaceCamera, trail.Parent = 0.85, true, part
+	return trail
+end
+function VFXPool.resetTrail(part: BasePart): ()
+	local trail = part:FindFirstChildOfClass("Trail")
+	if trail then
+		trail.Enabled = false
+		trail:Clear()
+	end
+end
+local function makeBasePart(name: string, castShadow: boolean): Part
+	local part = Instance.new("Part")
+	part.Name, part.Anchored, part.CastShadow = name, true, castShadow
+	part.CanCollide, part.CanTouch, part.CanQuery, part.Transparency, part.CFrame = false, false, false, 1, PARK_CFRAME
+	return part
+end
+local function createBurstNode(): BasePart
+	local node = makeBasePart("PooledBurstNode", false)
+	node.Size = Vector3.one * 0.4
+	local main = Instance.new("ParticleEmitter")
+	main.Name, main.Rate, main.LightEmission, main.Drag, main.Parent = "MainEmitter", 0, 0.9, 3.5, node
+	local smoke = Instance.new("ParticleEmitter")
+	smoke.Name, smoke.Rate, smoke.LightEmission, smoke.ZOffset = "SmokeEmitter", 0, 0.15, -1
+	smoke.Drag, smoke.Lifetime, smoke.Speed, smoke.SpreadAngle, smoke.Parent =
+		4.2, NumberRange.new(0.42, 0.72), NumberRange.new(4, 11), Vector2.new(180, 180), node
+	local light = Instance.new("PointLight")
+	light.Name, light.Enabled, light.Range, light.Parent = "FlashLight", false, 18, node
+	node.Parent = VFXPool.ensureFolder()
+	return node
+end
+function VFXPool.acquireBurstNode(): BasePart
+	return (#burstPool > 0) and (table.remove(burstPool) :: BasePart) or createBurstNode()
+end
+function VFXPool.releaseBurstNode(node: BasePart): ()
+	if not node.Parent then
+		return
+	end
+	local light = node:FindFirstChild("FlashLight")
+	if light and light:IsA("PointLight") then
+		light.Enabled, light.Brightness = false, 0
+	end
+	node.CFrame = PARK_CFRAME
+	if #burstPool < MAX_BURST_NODES then
+		burstPool[#burstPool + 1] = node
+	end
+end
+function VFXPool.acquireGroundSlab(): BasePart
+	if #slabPool > 0 then
+		return table.remove(slabPool) :: BasePart
+	end
+	local slab = makeBasePart("PooledGroundSlab", true)
+	slab.Parent = VFXPool.ensureFolder()
+	return slab
+end
+function VFXPool.releaseGroundSlab(slab: BasePart): ()
+	if slab.Parent then
+		slab.Transparency, slab.CFrame = 1, PARK_CFRAME
+		if #slabPool < MAX_GROUND_SLABS then
+			slabPool[#slabPool + 1] = slab
+		end
+	end
+end
+function VFXPool.destroy(): ()
+	table.clear(meshPools)
+	table.clear(burstPool)
+	table.clear(slabPool)
+	if poolFolder and poolFolder.Parent then
+		poolFolder:Destroy()
+	end
+	poolFolder = nil
+end
+script.Destroying:Once(VFXPool.destroy)
+return table.freeze(VFXPool)

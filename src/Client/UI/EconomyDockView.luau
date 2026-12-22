@@ -67,8 +67,8 @@ local function buildCurrencyCell(strip: Frame, index: number, spec: CurrencySpec
 	else
 		MagitecKit.createCrestBadge(cell, color, UDim2.fromScale(0.14, 0.5), 0.34)
 	end
-	local lbl = ModalKit.makeLabel(cell, spec.key .. "Value", 11)
-	lbl.Position, lbl.Size = UDim2.fromScale(0.28, 0.12), UDim2.fromScale(0.70, 0.76)
+	local lbl = ModalKit.makeLabel(cell, spec.key .. "Value", 10)
+	lbl.Position, lbl.Size = UDim2.fromScale(0.26, 0.12), UDim2.fromScale(0.73, 0.76)
 	lbl.FontFace, lbl.TextColor3, lbl.Text = UITheme.FontDisplay, color, spec.shortTag .. " " .. tostring(spec.initial)
 	valueLabels[spec.key] = lbl
 	bindCellHover(cell, spec.fullName)
@@ -80,7 +80,7 @@ local function buildCurrencyStrip(root: Frame): ()
 	strip.Parent = root
 	ModalKit.styleSurface(strip, UITheme.DivineGoldDark)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight, pad.Parent = UDim.new(0.02, 0), UDim.new(0.02, 0), strip
+	pad.PaddingLeft, pad.PaddingRight, pad.Parent = UDim.new(0.012, 0), UDim.new(0.012, 0), strip
 	for idx, spec in CURRENCIES do
 		buildCurrencyCell(strip, idx, spec)
 	end
@@ -184,8 +184,8 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
 	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.988, 0.145)
-	root.Size, root.Parent = UDim2.fromScale(0.29, 0.088), screenGui
-	ModalKit.constrain(root, Vector2.new(440, 78), Vector2.new(560, 96))
+	root.Size, root.Parent = UDim2.fromScale(0.36, 0.090), screenGui
+	ModalKit.constrain(root, Vector2.new(476, 80), Vector2.new(590, 96))
 	buildCurrencyStrip(root)
 	buildActionRail(root, actions)
 	local syncObj = ReplicatedStorage:FindFirstChild("Remotes")

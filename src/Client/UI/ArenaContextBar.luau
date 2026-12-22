@@ -22,10 +22,8 @@ local SAFEZONE_RADIUS = 32.0
 local COMBAT_TIMEOUT = 5.0
 local POLL_INTERVAL = 0.25
 
-local rootFrame: Frame? = nil
-local zoneBadge: TextLabel? = nil
-local menuCaption: TextLabel? = nil
-local questProgLabel: TextLabel? = nil
+local rootFrame: Frame?, zoneBadge: TextLabel?, menuCaption: TextLabel? = nil, nil, nil
+local questProgLabel: TextLabel?, questBarFill: Frame? = nil, nil
 local lastCombatAt = -100
 local inCombatState = false
 local inSafeZoneState = true
@@ -94,7 +92,11 @@ local function onQuestSync(payload: any): ()
 	local daily = typeof(payload.Daily) == "table" and payload.Daily or {}
 	local casts = math.floor(daily.DailyCasts or 0)
 	local dmg = math.floor(daily.DailyDamage or 0)
-	questProgLabel.Text = string.format("QUESTS · Casts %d/15 · Dmg %d/500", casts, dmg)
+	questProgLabel.Text = string.format("QUESTS · %d/15 Casts · %d/500 Dmg", casts, dmg)
+	if questBarFill then
+		local ratio = math.clamp((math.min(casts / 15, 1) + math.min(dmg / 500, 1)) * 0.5, 0.04, 1)
+		questBarFill.Size = UDim2.fromScale(ratio, 1)
+	end
 end
 
 local function buildTopRow(root: Frame): ()
@@ -129,14 +131,16 @@ end
 local function buildQuestTracker(root: Frame): ()
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = "QuestProg", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0, 0.56), UDim2.fromScale(1, 0.44)
+	btn.Position, btn.Size = UDim2.fromScale(0, 0.54), UDim2.fromScale(1, 0.46)
 	btn.BackgroundColor3, btn.BorderSizePixel, btn.Parent = UITheme.SheenLight, 0, root
-	ModalKit.styleSurface(btn, UITheme.StrokeNeutral)
-	local lbl = ModalKit.makeLabel(btn, "TrackerLabel", 11)
-	lbl.Position, lbl.Size = UDim2.fromScale(0.05, 0.12), UDim2.fromScale(0.90, 0.76)
+	ModalKit.styleSurface(btn, UITheme.DivineGoldDark)
+	local lbl = ModalKit.makeLabel(btn, "TrackerLabel", 10)
+	lbl.Position, lbl.Size = UDim2.fromScale(0.04, 0.10), UDim2.fromScale(0.92, 0.52)
 	lbl.FontFace, lbl.TextColor3 = UITheme.FontLabel, UITheme.TextPrimary
-	lbl.Text = "QUESTS · Casts 0/15 · Dmg 0/500"
+	lbl.Text = "QUESTS · 0/15 Casts · 0/500 Dmg"
 	questProgLabel = lbl
+	questBarFill = ModalKit.makeBar(btn, UDim2.fromScale(0.04, 0.70), UDim2.fromScale(0.92, 0.18), UITheme.DivineGold)
+	questBarFill.Size = UDim2.fromScale(0.04, 1)
 	buttonCleanups[#buttonCleanups + 1] = UIAnimator.bindInteractiveButton(btn, UITheme.RunicCrystal, function()
 		if callbacksRef then
 			callbacksRef.OnOpenQuests()
@@ -170,9 +174,9 @@ function ArenaContextBar.mount(screenGui: ScreenGui, callbacks: ContextCallbacks
 	callbacksRef = callbacks
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "ArenaContextBar", 1, 20
-	root.Position, root.Size = UDim2.fromScale(0.015, 0.145), UDim2.fromScale(0.24, 0.086)
+	root.Position, root.Size = UDim2.fromScale(0.015, 0.15), UDim2.fromScale(0.24, 0.095)
 	root.Visible, root.Parent = false, screenGui
-	ModalKit.constrain(root, Vector2.new(280, 66), Vector2.new(380, 82))
+	ModalKit.constrain(root, Vector2.new(272, 70), Vector2.new(360, 86))
 	buildTopRow(root)
 	buildQuestTracker(root)
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -202,7 +206,7 @@ function ArenaContextBar.destroy(): ()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)
-	zoneBadge, menuCaption, questProgLabel, callbacksRef = nil, nil, nil, nil
+	zoneBadge, menuCaption, questProgLabel, questBarFill, callbacksRef = nil, nil, nil, nil, nil
 	inCombatState, inSafeZoneState, pollAccum = false, true, 0
 	if rootFrame and rootFrame.Parent then
 		rootFrame:Destroy()

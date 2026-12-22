@@ -36,7 +36,8 @@ local function acquireEffectPart(): BasePart
 		local effectPart = Instance.new("Part")
 		effectPart.Name, effectPart.Anchored, effectPart.CastShadow = "PooledVFX", true, false
 		effectPart.CanCollide, effectPart.CanQuery, effectPart.CanTouch = false, false, false
-		effectPart.Material, effectPart.Transparency, effectPart.Parent = Enum.Material.Neon, 1, ensurePoolFolder()
+		effectPart.Material, effectPart.Transparency, effectPart.Parent =
+			Enum.Material.ForceField, 1, ensurePoolFolder()
 		partPool[#partPool + 1] = effectPart
 		return effectPart
 	end
@@ -110,21 +111,20 @@ local function buildLayerContext(
 	damage: number
 ): VFXMeshLayers.LayerContext
 	local profile = ElementVFXProfile.getProfile(element)
-	local dir = Vector3.new(0, 0, -1)
-	if typeof(payload.aimDirection) == "Vector3" and payload.aimDirection.Magnitude > 1e-4 then
-		dir = payload.aimDirection.Unit
-	end
-	local shown = damage
-	if typeof(payload.damage) == "number" and payload.damage == payload.damage and payload.damage >= 0 then
-		shown = payload.damage
-	end
+	local aim = payload.aimDirection
+	local dir = (typeof(aim) == "Vector3" and aim.Magnitude > 1e-4) and aim.Unit or Vector3.new(0, 0, -1)
+	local rawDmg = payload.damage
+	local shown = (typeof(rawDmg) == "number" and rawDmg == rawDmg and rawDmg >= 0) and rawDmg or damage
 	return {
+		castId = payload.castId,
 		spellId = payload.spellId,
 		element = element,
 		delivery = delivery,
 		phase = payload.phase,
 		origin = payload.origin,
 		direction = dir,
+		speed = payload.speed,
+		maxRange = payload.maxRange,
 		primary = (payload.phase == "Windup" and profile.Windup[1]) or profile.Impact,
 		secondary = profile.Release,
 		damage = shown,

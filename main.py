@@ -133,6 +133,12 @@ def ejecutar_check_assets() -> int:
     return 0 if total_reales == total_entradas and total_entradas > 0 else 1
 
 
+def ejecutar_check_rules() -> int:
+    from tools.audit_middle_rules import imprimir_reporte
+
+    return imprimir_reporte(RAIZ)
+
+
 def ejecutar_tests() -> int:
     suite = unittest.defaultTestLoader.discover(
         start_dir=str(RAIZ / "tests"), pattern="test_*.py", top_level_dir=str(RAIZ)
@@ -148,6 +154,8 @@ def main(argv: list[str]) -> int:
         return ejecutar_check_arch()
     if "--check-assets" in argv:
         return ejecutar_check_assets()
+    if "--check-rules" in argv:
+        return ejecutar_check_rules()
     if "--json" in argv:
         datos = {nombre.lower().split(" · ")[0].replace(" ", "_"): resultado.__dict__ for nombre, resultado in _resultados()}
         print(json.dumps(datos, ensure_ascii=False, indent=2))

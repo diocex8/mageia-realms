@@ -74,3 +74,15 @@ ICONS & TYPOGRAPHY: unique custom silhouette icon per element/spell/currency (ze
 - [ ] ¿Cumple estrictamente `#0B0E15` / `#141924` / `#E0BA66` / `#7EE8FA` sin colores genéricos?
 - [ ] ¿Todos los paneles están alineados a retícula con `0` solape en Top-Left (menú Roblox) y `0` texto cortado?
 - [ ] ¿El archivo se guardó en la carpeta de versión correcta (`assets_src/VERSION_INDEX.md`)?
+
+---
+
+## 6. Estándar de Empaquetado en Atlas (`1024×1024`) vs. PNG Individual
+- **Empaquetar en Atlas (`1024×1024` RGBA):**
+  - **VFX animados:** Flipbooks `4×4` u `8×8` (`ParticleEmitter.FlipbookLayout`).
+  - **Iconos UI repetibles** (`35` hechizos, `7` blasones, `5` divisas, `3` ramas): después de generarlos con ForgeGUI Style Lock, empaquetarlos en 1–2 **UI Sprite Atlases `1024×1024`** (celdas `128×128` con **`6–8 px` de padding transparente** anti-bleeding) consumidos en Luau vía `ImageRectOffset` + `ImageRectSize`.
+  - **Props 3D Blender:** 1 Trim Sheet / Palette Atlas compartido por toda la Arena.
+- **Mantener como PNG individual (NUNCA meter en atlas):**
+  - Marcos con `ScaleType.Slice` (incompatibles con `ImageRectOffset` en Roblox).
+  - Assets hero grandes `>= 512 px` (Logo `MAGEIA REALMS`, Anillos del Astrolabio, End-Caps) para conservar nitidez 1:1.
+

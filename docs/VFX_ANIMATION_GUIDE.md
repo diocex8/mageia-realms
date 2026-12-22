@@ -75,3 +75,23 @@ Con solo **8 sprite sheets `1024×1024` (`Grid4x4`, fondo negro para `LightEmiss
    - `Action4`: `Ultimate` (cuerpo completo) y reacciones de `Stun`/`Parry`.
 2. **Prohibido mutar o tweenear `Motor6D.C0`:** el fallback procedural mientras se completan todos los clips `.fbx`/R15 debe ejecutarse en **`RunService.PreSimulation`** aplicando curvas suaves en 3 tramos (`Anticipation → Strike → Recovery`) sobre **`Motor6D.Transform`**, compatible con `Animator`.
 3. **Presupuesto de rendimiento (60 FPS en móvil):** máximo `25–40` partículas emitidas por ráfaga (`60%` en `UserInputService.TouchEnabled`), 100% cliente vía `UnreliableRemoteEvent`, 0 fugas en `.Destroying` y reciclaje real desde `MageiaVFXPool`.
+
+---
+
+## 5. Ciclo Cerrado de VFX con IA (Patrón Flare / Studio MCP)
+1. **Cero partículas stock de Roblox:** todo efecto nuevo genera o reutiliza texturas Flipbook propias y mallas UV-unwrapped en Blender (`Error #38`).
+2. **Storyboard de Escena por Beats (obligatorio antes de codificar):** cada hechizo declara su línea de tiempo completa:
+   - `t = 0.00–0.20 s` (*Anticipation*): telegrafiado en suelo + carga + postura.
+   - `t = 0.20–0.45 s` (*Release / Travel*): malla UV + trail + humo de contraste.
+   - `t = 0.45–0.55 s` (*Impact / Peak*): Hitstop `0.05 s` + `Highlight` blanco + Flipbook `4×4` + FOV kick + camera shake amortiguado.
+   - `t = 0.55–1.80 s` (*Aftermath*): marca/cráter en suelo + brasas residuales + humo disipándose.
+3. **Bucle de Autocorrección Visual vía Studio MCP (`screen_capture`):** nunca aprobar un VFX solo por logs de consola. En Play Solo se capturan **3 instantes del hechizo (`Windup`, `Peak/Impact`, `Aftermath`)**, se inspeccionan visualmente escala/contraste/silueta y se corrigen antes de entregar al Dueño.
+
+---
+
+## 6. Estándar Universal de Atlases, Flipbooks y Trim Sheets (`1024×1024` Máx.)
+1. **VFX (`ParticleEmitter`):** siempre **Flipbooks `4×4` u `8×8`** (`1024×1024` RGBA, `Enum.FlipbookLayout.Grid4x4`) — 1 textura = 16–64 frames con 1 sola descarga.
+2. **Iconos UI (`<= 256 px` — hechizos, blasones, divisas, ramas):** empaquetar en **UI Sprite Atlases `1024×1024`** leídos con `ImageRectOffset` + `ImageRectSize` y **`4–8 px` de padding transparente** entre celdas (evita *color bleeding* en mipmaps y reduce 40+ subidas/draw calls a 1–2 texturas en VRAM).
+3. **Escenario y Props 3D (Blender):** usar **Trim Sheets / Color Palette Atlases `1024×1024`** compartidos por múltiples `MeshPart` de la Arena.
+4. **Excepciones (PNG individual obligatorio):** marcos `ScaleType.Slice` (9-Slice incompatible con `ImageRectOffset` en Roblox) y assets hero grandes `>= 512 px` (Logo `MAGEIA REALMS`, Anillos del Astrolabio `1024×1024`, End-Caps de alta nitidez).
+

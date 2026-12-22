@@ -70,16 +70,18 @@ Ejecutar Bloque 3C en 2 pistas ordenadas (primero Pista 1 de Código/Fixes/Game 
 - MUST: Todo módulo `.luau` inicia con `--!strict`, <= 220 líneas, funciones <= 30 líneas, <= 4 parámetros, limpieza en `.Destroying`.
 - MUST: Mantener `19/19` remotos en `ReplicatedStorage/Remotes` (`AdminRemotes` aislado).
 - MUST: Respetar `ADR-001` (scripts en `src/*.luau`; Studio MCP solo para escena/prefabs/QA).
+- MUST: Aplicar el estándar de Atlases (`docs/VFX_ANIMATION_GUIDE.md §6` y `docs/AI_CONCEPT_PROMPT_PROTOCOL.md §6`): Flipbooks `4x4` (`1024x1024`) para VFX, UI Sprite Atlas `1024x1024` con padding `6-8 px` (`ImageRectOffset`/`ImageRectSize`) para lotes de iconos pequeños/medianos, Trim Sheet compartido en Blender para la Arena, y PNG individual solo para 9-Slice o hero assets `>= 512 px`.
+- MUST: Aplicar el ciclo cerrado de VFX (patrón Flare/MCP, `docs/VFX_ANIMATION_GUIDE.md §5`): dirigir cada hechizo como Escena/Timeline (`Anticipation -> Travel -> Peak+Hitstop -> Aftermath`) y auto-corregir capturando 3 frames reales (`Windup`, `Impact`, `Aftermath`) en Play Solo antes de entregar.
 - MUST NOT: Volver a usar `ModalKit.addDiamond` ni un único rombo/engranaje genérico recoloreado para los 7 elementos.
-- MUST NOT: Usar `Neon` sólido en todas las mallas VFX ni `BillboardGui` con `UDim2.fromScale` sin límite en drops.
+- MUST NOT: Usar partículas stock default de Roblox, `Neon` sólido en todas las mallas VFX ni `BillboardGui` con `UDim2.fromScale` sin límite en drops.
 </restricciones>
 
 <criterios_aceptacion>
 1. `python main.py --check` -> `4/4 [PASS]`
 2. `python main.py --check-arch` -> `5/5 [PASS]`
 3. `python main.py --test` -> `93/93 OK`
-4. `python main.py --check-assets` -> subida real verificada (`VFX` Flipbooks >= 8/8, `Icons` >= 20/35, `Animations` >= 6/11)
+4. `python main.py --check-assets` -> subida real verificada (`VFX` Flipbooks >= 8/8, `Icons` >= 20/35 o Atlas empaquetado registrado, `Animations` >= 6/11)
 5. `stylua --check`, `selene src/`, `lune run tests/luau/*.spec.luau`, `rojo build` -> EXIT 0.
-6. Play Solo real (`tools/qa_play_solo_matrix.lua`) a `1280x720` con capturas sobre el escenario 3D real mostrando: `0` solape Top-Left con menú Roblox, `0` clipping Top-Right, `MANA ORB` azul y compacto, proyectil cancelado al impactar + Flipbook 4x4, Hitstop + FOV kick, y Arena 3D + Gólem 3D visibles.
+6. Play Solo real (`tools/qa_play_solo_matrix.lua`) a `1280x720` con capturas multiframe (`Windup`, `Peak/Impact`, `Aftermath`) sobre la Arena 3D real mostrando: `0` solape Top-Left con menú Roblox, `0` clipping Top-Right, `MANA ORB` azul y compacto, proyectil cancelado al impactar + Flipbook 4x4, Hitstop + FOV kick, y Arena 3D + Gólem 3D visibles.
 </criterios_aceptacion>
 ```

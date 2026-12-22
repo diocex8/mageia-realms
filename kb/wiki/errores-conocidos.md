@@ -145,6 +145,9 @@ validado: 2026-12-06
 50. **Primitivas `Enum.Material.Neon` planas en `VFXRecipes` ocultando mallas esculpidas y flipbooks (Bloque 3D `049`, 2026-12-22):**
     - **Qué pasó:** `VFXRecipes.makeNeonPart` instanciaba discos/esferas/cilindros con `Material.Neon` plano y curvas lineales que quemaban el viewport y tapaban los prefabs MeshPart de Blender y los Flipbooks `4×4`.
     - **Regla anti-repetición:** Prohibir `Enum.Material.Neon` sólido en `VFXRecipes`/`VFXMeshLayers`; usar planos `AstrolabePlane` con `SurfaceGui` (`AstrolabeRingOuter`/`Inner`), mallas `ForceField` y partículas de 4 fases con `NumberSequence` no-lineales (`Size`, `Transparency`, `Squash`) y `ColorSequence` de 3 paradas.
+51. **Doble desplazamiento vertical sobre `DeviceSafeInsets` en HUD superior + `Decal` ID en `ParticleEmitter.Texture` (Auditoría `049`, 2026-12-22):**
+    - **Qué pasó:** (a) Con `ScreenGui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets` ya descontando la TopBar de Roblox (`58 px`), colocar `ArenaContextBar` en `Y = 0.15` y `EconomyDockView` en `Y = 0.145` duplicaba el margen superior y dejaba ambos bloques flotando demasiado abajo en pantalla; (b) usar IDs de `Decal` (o assets no resueltos a `Image` ID) en `ParticleEmitter.Texture` provoca `No asset content representation found while do_not_fallback_to_baseline is set to true` e invisibiliza los Flipbooks `4×4`.
+    - **Regla anti-repetición:** (1) Bajo `DeviceSafeInsets`, esquinado superior limpio en `Y = 0.012–0.025` (`X = 0.008` Top-Left, `X = 0.992` Top-Right); (2) Todo ID de `AssetManifest.VFX` debe validarse como `Image` asset (vía `InsertService:LoadAsset` / `Decal.Texture` o Open Cloud `AssetType = Image`) y comprobar `0` warnings `ContentId` en Play Solo antes de cerrar.
 
 ## Relacionadas
 - [[wiki/INDEX]]

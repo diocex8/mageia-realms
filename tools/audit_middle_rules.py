@@ -272,18 +272,22 @@ def check_audio_pitch_variation(raiz: Path) -> tuple[bool, str]:
 def check_topbar_safe_area_and_backdrop(raiz: Path) -> tuple[bool, str]:
     dock = _leer(raiz / "src" / "Client" / "UI" / "EconomyDockView.luau")
     modal = _leer(raiz / "src" / "Shared" / "UI" / "ModalKit.luau")
+    init_cli = _leer(raiz / "src" / "Client" / "Init.client.luau")
+    scaler = _leer(raiz / "src" / "Client" / "UI" / "ScreenScaler.luau")
     m_y = re.search(
         r"root\.AnchorPoint\s*,\s*root\.Position\s*=\s*Vector2\.new\([^)]+\)\s*,\s*UDim2\.fromScale\(\s*[\d.]+\s*,\s*([\d.]+)\s*\)",
         dock,
     )
     if not m_y:
         m_y = re.search(r"root\.Position\s*=\s*UDim2\.fromScale\(\s*[\d.]+\s*,\s*([\d.]+)\s*\)", dock)
-    y_val = float(m_y.group(1)) if m_y else 0.0
+    y_val = float(m_y.group(1)) if m_y else -1.0
+    safe_insets = "DeviceSafeInsets" in init_cli or "DeviceSafeInsets" in scaler
     z_ok = 'ZIndex = "EconomyDockView", 1, 20' in dock or ", 20" in dock
     veil_ok = "0.72" in modal
-    if y_val >= 0.085 and z_ok and veil_ok:
-        return True, f"EconomyDockView en Y={y_val} (>=0.085), ZIndex=20 y ModalKit backdrop 0.72"
-    return False, f"Safe Area Top-Right / ModalKit fuera de norma (Y={y_val}, veil_ok={veil_ok})"
+    y_ok = (0.006 <= y_val <= 0.16) if safe_insets else (y_val >= 0.085)
+    if y_ok and z_ok and veil_ok:
+        return True, f"DeviceSafeInsets={safe_insets}, EconomyDockView en Y={y_val}, ZIndex=20 y ModalKit backdrop 0.72"
+    return False, f"Safe Area Top-Right / ModalKit fuera de norma (Y={y_val}, safe_insets={safe_insets}, veil_ok={veil_ok})"
 
 
 def check_animation_presimulation_transform(raiz: Path) -> tuple[bool, str]:
@@ -339,7 +343,7 @@ ESPEC_REGLAS: list[tuple[str, str, int, bool, str, str, Callable[[Path], tuple[b
     # ZONA FINAL (76% - 100%)
     ("R-FIN-01", "AGENTS.md", 221, True, "kb/ + bitacora-agentes/", "Integridad documental obligatoria (kb/ + ESTADO_SINCRONIZACION)", check_kb_integrity),
     ("R-FIN-02", "docs/ART_DIRECTION.md", 211, False, "src/Client/AudioController.luau", "Audio Impact con variación de pitch PlaybackSpeed ±8%", check_audio_pitch_variation),
-    ("R-FIN-03", "docs/UI_UX_GUIDE.md", 127, False, "EconomyDockView + ModalKit", "Safe Area Top-Right (Y>=0.085, ZIndex=20) y backdrop único 0.72", check_topbar_safe_area_and_backdrop),
+    ("R-FIN-03", "docs/UI_UX_GUIDE.md", 127, False, "EconomyDockView + ModalKit", "Safe Area Top-Right (DeviceSafeInsets, ZIndex=20) y backdrop único 0.72", check_topbar_safe_area_and_backdrop),
     ("R-FIN-04", "docs/VFX_ANIMATION_GUIDE.md", 76, True, "CharacterAnimationController", "Animación procedural en PreSimulation + .Transform (0 .C0)", check_animation_presimulation_transform),
     ("R-FIN-05", "docs/VFX_ANIMATION_GUIDE.md", 94, False, "src/Client/UI + AssetManifest", "UI Sprite Atlas (ImageRectOffset + ImageRectSize) adoptado", check_ui_sprite_atlas_rect),
     ("R-FIN-06", "docs/AI_CONCEPT_PROMPT_PROTOCOL.md", 76, False, "assets_src/", "Assets archivados por versión con VERSION_INDEX.md", check_assets_version_archive),

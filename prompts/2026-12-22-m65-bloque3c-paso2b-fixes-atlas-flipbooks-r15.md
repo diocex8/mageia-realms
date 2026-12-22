@@ -16,11 +16,16 @@ Technical Artist Roblox (Blender 3.6 LTS + Open Cloud + Studio MCP + Image Pipel
   4. **Barras rojas y texto amontonado de los Gólems ensuciando el Main Menu (`p2a_main_menu_inworld.jpg`).**
   5. **Lajas de `VFXGroundFracture` quemadas a blanco-amarillo** (`FlashLight.Brightness = 6.0` + falta de Flipbooks `4×4` en `AssetManifest.VFX`).
   6. **Logo `MAGEIA REALMS` algo oscuro sobre el scrim del Lobby.**
-- Clips Mixamo del Dueño: buscar en `assets_src/mixamo/*.fbx` (si algún clip faltara, generar fallback R15 keyframeado de 15 huesos en Blender 3.6 LTS sin bloquear el cierre).
+- Clips Mixamo reales ya colocados por el Dueño en `assets_src/mixamo/`:
+  * `Fighting Idle.fbx`, `Bouncing Fight Idle.fbx`, `Standing Idle.fbx`, `Standing Idle To Fight Idle.fbx`, `Fight Idle To Standing Idle.fbx`
+  * `Sprint.fbx`, `Standing Dodge Forward.fbx`
+  * `Punching.fbx`, `Hook Punch.fbx`, `Uppercut.fbx`
+  * `Standing 1H Magic Attack 01.fbx`, `Standing 2H Magic Area Attack 01.fbx`, `Standing 2H Magic Attack 04.fbx`
+  * **`Magic Spell Pack.zip` (3.2 MB)** — **DESCOMPRIMIR en `assets_src/mixamo/magic_spell_pack/`** e inspeccionar todos los `.fbx` internos para rescatar `Guard` (ej. *Block / Shield / Defensive*), `AirStep` (salto mágico), `Evasive` (esquive atrás/lateral) y `Slide`/variantes de casteo.
 </contexto>
 
 <objetivo>
-(1) Erradicar los 6 bugs visuales de Paso 2A (`0` Z-fighting, `0` solapes de UI, arcos sólidos, lajas con tono piedra real), (2) producir y empaquetar los 50 iconos reales bajo el Style Lock aprobado en UI Sprite Atlases `1024×1024` (eliminando el 100% de rombos y llevando `python main.py --check-rules` a **`23/23 PASS (100%)`**), (3) generar y subir **8 Flipbooks `4×4` reales (`1024×1024`)** para `AssetManifest.VFX` y (4) retargetear/publicar los **clips R15 reales** (`AssetManifest.Animations`, cerrando Error `#43`).
+(1) Erradicar los 6 bugs visuales de Paso 2A (`0` Z-fighting, `0` solapes de UI, arcos sólidos, lajas con tono piedra real), (2) producir y empaquetar los 50 iconos reales bajo el Style Lock aprobado en UI Sprite Atlases `1024×1024` (eliminando el 100% de rombos y llevando `python main.py --check-rules` a **`23/23 PASS (100%)`**), (3) generar y subir **8 Flipbooks `4×4` reales (`1024×1024`)** para `AssetManifest.VFX` y (4) auditar, descomprimir, retargetear y publicar los **clips R15 reales de Mixamo** (`AssetManifest.Animations` completo 11/11 + poses de Lobby/transición, cerrando Error `#43`).
 </objetivo>
 
 <entregables>
@@ -49,8 +54,24 @@ Technical Artist Roblox (Blender 3.6 LTS + Open Cloud + Studio MCP + Image Pipel
    - Generar/renderizar 8 sprite sheets `Grid4x4` limpios (`FlameBurst_4x4`, `SmokePuff_4x4`, `LightningArc_4x4`, `WaterSplash_4x4`, `WindSlash_4x4`, `IceShatter_4x4`, `MistCloud_4x4`, `ArcaneImpact_4x4`), subirlos a Open Cloud y enlazarlos en `AssetManifest.VFX` y `VFXMeshLayers.luau` (eliminando el disco plano amarillo de impacto).
 
 4. **Clips R15 Reales (Mixamo → Blender 3.6 LTS → Roblox Animation, cerrando Error `#43`):**
-   - Tomar los `.fbx` de `assets_src/mixamo/` (o generar fallback R15 keyframeado de 15 huesos si faltara alguno), retargetear al rig R15 estándar (1 acción por `.fbx`, root motion limpiado, curvas con peso de cadera/rodillas/follow-through) para: `CombatIdle`, `CombatRun`, `M1_1`, `M1_2`, `M1_3`, `Cast_Light`, `Cast_Heavy`, `Dash`, `Guard`, `Ultimate`.
-   - Exportar `.fbx` R15 limpios a `assets_src/exports/animations/`, importar/publicar en Roblox (`AssetManifest.Animations`) y verificar en `CharacterAnimationController.luau` con `Enum.AnimationPriority` oficial (`Idle/Movement/Action/Action2/Action3/Action4`).
+   - **Paso 4.1 (Descomprimir e inventariar `Magic Spell Pack.zip`):** extraer `assets_src/mixamo/Magic Spell Pack.zip` a `assets_src/mixamo/magic_spell_pack/`, listar todos los `.fbx` en la bitácora indicando cuáles se usan y cuáles se archivan en `assets_src/mixamo/unused/` (sin borrar nada).
+   - **Paso 4.2 (Mapeo creativo obligatorio a `AssetManifest.Animations` + transiciones Lobby/Combate):**
+     * `M1_1` ← `Punching.fbx`
+     * `M1_2` ← `Hook Punch.fbx`
+     * `M1_3` ← `Uppercut.fbx`
+     * `Cast_Light` ← `Standing 1H Magic Attack 01.fbx` (o mejor 1H del pack)
+     * `Cast_Heavy` ← `Standing 2H Magic Area Attack 01.fbx`
+     * `Ultimate` ← `Standing 2H Magic Attack 04.fbx` (o el hechizo más dramático del `Magic Spell Pack`)
+     * `Dash` ← `Standing Dodge Forward.fbx` (limpiar desplazamiento en root Z para que Roblox controle la velocidad)
+     * `Guard` ← buscar primero `Block / Shield / Defensive` dentro de `Magic Spell Pack.zip`; si no trae ninguno, **adaptación creativa**: congelar/loopea la fase defensiva de brazos cruzados/elevados en guardia de `Fighting Idle.fbx` (elevando ambos antebrazos al pecho/rostro + ligera inclinación de torso en Blender) para un escudo mágico arcano limpio.
+     * `AirStep`, `Evasive`, `Slide` ← buscar equivalentes dentro de `Magic Spell Pack.zip` (salto, esquive atrás/lateral, deslizamiento/agachado); si falta alguno, adaptar el frame más limpio del pack o keyframear R15 en Blender.
+     * **Bonus de Inmersión AAA (aprovechando los clips extra del Dueño):**
+       - `LobbyIdle` ← `Standing Idle.fbx` (pose serena del mago en el Main Menu).
+       - `EnterCombat` ← `Standing Idle To Fight Idle.fbx` (reproducir justo al pulsar `PLAY` durante el *Camera Fly-In* de `0.60 s` — transición de consola AAA).
+       - `ExitCombat` ← `Fight Idle To Standing Idle.fbx` (al volver al Lobby o salir de combate tras 6 s sin atacar).
+       - `CombatIdle` ← `Fighting Idle.fbx` (descartar `Bouncing Fight Idle.fbx` si resulta demasiado "boxeador", o reservarlo para combo melee; documentar decisión en bitácora).
+       - `CombatRun` ← `Sprint.fbx` (verificar `In Place` / quitar root Z).
+   - **Paso 4.3 (Retarget R15 + Seguridad de `CastPoint`):** retargetear al rig R15 (1 acción por `.fbx`, root motion limpiado, curvas con peso real), exportar a `assets_src/exports/animations/`, publicar en Roblox, registrar en `AssetManifest.Animations` y asegurar en `CharacterAnimationController.luau` que si un clip real no tiene evento `KeyframeMarker "CastPoint"`, dispare un fallback temporizado `task.delay(windows[1], onCastPoint)` (guardado con bandera `fired` para disparar una sola vez) para que ningún hechizo quede sin lanzarse.
 </entregables>
 
 <restricciones>

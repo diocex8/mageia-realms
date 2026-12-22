@@ -95,3 +95,9 @@ Con solo **8 sprite sheets `1024×1024` (`Grid4x4`, fondo negro para `LightEmiss
 3. **Escenario y Props 3D (Blender):** usar **Trim Sheets / Color Palette Atlases `1024×1024`** compartidos por múltiples `MeshPart` de la Arena.
 4. **Excepciones (PNG individual obligatorio):** marcos `ScaleType.Slice` (9-Slice incompatible con `ImageRectOffset` en Roblox) y assets hero grandes `>= 512 px` (Logo `MAGEIA REALMS`, Anillos del Astrolabio `1024×1024`, End-Caps de alta nitidez).
 
+---
+
+## 7. Reglas Estrictas de Dirección Visual y Game Juice (Bloque 3D, 2026-12-22)
+1. **Prohibido modelar o animar a ciegas por código:** ningún script crea geometría compleja con `Part` ni sustituye clips R15 manipulando `Motor6D.C0`. Los clips base vienen de Blender/Mixamo/Studio; Luau solo orquesta `AnimationTrack` (blending `0.15–0.25 s`, `Enum.AnimationPriority`), **Hitstop** (`0.04–0.08 s` congelando `Animator` + `VFXPool.setActiveTimeScale(0.05)`), **Camera Shake** amortiguado y **FOV Kick** (`70 → 78`, `Exponential/Out`).
+2. **VFX obligatoriamente en 4 fases no-lineales (0 `Neon` plano):** *Anticipación* (`AstrolabePlane SurfaceGui` + `ChargeEmitter` + `PointLight`), *Impacto* (Mesh Blender `ForceField` + Flipbook `4×4 OneShot` + `ColorSequence` 3 paradas + `PointLight Exponential/Out`), *Disipación* (`SparksEmitter` gravedad `-34` + `Squash` + `VFXGroundFracture`) y *Residuo* (`SmokePuff_4x4` lento + marca rúnica en suelo). Prohibidos `Size`/`Transparency` estáticos en `ParticleEmitter`.
+

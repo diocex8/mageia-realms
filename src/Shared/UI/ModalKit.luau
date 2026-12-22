@@ -124,16 +124,20 @@ function ModalKit.fireRemote(name: string, payload: any): ()
 		remote:FireServer(payload)
 	end
 end
+local function addGrad3(parent: Instance, name: string, colors: { Color3 }): ()
+	local K, g = ColorSequenceKeypoint.new, Instance.new("UIGradient")
+	g.Name, g.Rotation, g.Parent = name, 90, parent
+	g.Color = ColorSequence.new({ K(0, colors[1]), K(0.45, colors[2]), K(1, colors[3]) })
+end
 function ModalKit.styleSurface(target: GuiObject, accent: Color3): ()
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius, corner.Parent = UDim.new(0, UITheme.ModalCornerRadius), target
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new(UITheme.SurfaceElevated, UITheme.BackgroundDeep)
-	gradient.Rotation, gradient.Parent = 90, target
+	addGrad3(target, "SurfaceGradient", { UITheme.SurfaceElevated, UITheme.SurfacePanel, UITheme.BackgroundDeep })
 	local stroke = Instance.new("UIStroke")
-	stroke.Color, stroke.Thickness = accent, 1.5
+	stroke.Color, stroke.Thickness = UITheme.SheenLight, 1.5
 	stroke.ApplyStrokeMode, stroke.LineJoinMode, stroke.Parent =
 		Enum.ApplyStrokeMode.Border, Enum.LineJoinMode.Bevel, target
+	addGrad3(stroke, "StrokeGradient", { UITheme.SheenLight, accent, UITheme.DivineGoldDark })
 end
 function ModalKit.addDiamond(parent: GuiObject, color: Color3, pos: UDim2, sizeScale: number): Frame
 	local gem = Instance.new("Frame")
@@ -165,40 +169,34 @@ function ModalKit.makeBar(parent: GuiObject, pos: UDim2, size: UDim2, accent: Co
 	return fill
 end
 function ModalKit.constrain(target: GuiObject, minSize: Vector2, maxSize: Vector2): ()
-	local constraint = Instance.new("UISizeConstraint")
-	constraint.MinSize, constraint.MaxSize, constraint.Parent = minSize, maxSize, target
+	local c = Instance.new("UISizeConstraint")
+	c.MinSize, c.MaxSize, c.Parent = minSize, maxSize, target
 end
 function ModalKit.addButton(parent: GuiObject, spec: ButtonSpec, cleanups: { () -> () }): TextButton
-	local button = Instance.new("TextButton")
-	button.Name, button.AutoButtonColor, button.Text = spec.text .. "Button", false, ""
-	button.Position, button.Size = UDim2.fromScale(spec.x, spec.y), UDim2.fromScale(spec.width, spec.height)
-	button.BackgroundColor3, button.BorderSizePixel, button.Parent = UITheme.SheenLight, 0, parent
-	ModalKit.styleSurface(button, spec.accent)
-	local caption = ModalKit.makeLabel(button, "Caption", 13)
-	caption.Position, caption.Size = UDim2.fromScale(0.06, 0.12), UDim2.fromScale(0.88, 0.76)
-	caption.FontFace, caption.Text = UITheme.FontDisplay, spec.text
-	caption.TextColor3, caption.TextXAlignment = spec.accent, Enum.TextXAlignment.Center
-	cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(button, UITheme.SheenLight, spec.onClick)
-	return button
-end
-local function makeBlocker(parent: GuiObject, name: string, zIndex: number, bgTrans: number): TextButton
 	local btn = Instance.new("TextButton")
-	btn.Name, btn.Text, btn.AutoButtonColor = name, "", false
-	btn.Selectable, btn.Active, btn.ZIndex = false, true, zIndex
-	btn.Size, btn.BorderSizePixel = UDim2.fromScale(1, 1), 0
-	btn.BackgroundColor3, btn.BackgroundTransparency, btn.Parent = UITheme.SheenLight, bgTrans, parent
+	btn.Name, btn.AutoButtonColor, btn.Text = spec.text .. "Button", false, ""
+	btn.Position, btn.Size = UDim2.fromScale(spec.x, spec.y), UDim2.fromScale(spec.width, spec.height)
+	btn.BackgroundColor3, btn.BorderSizePixel, btn.Parent = UITheme.SheenLight, 0, parent
+	ModalKit.styleSurface(btn, spec.accent)
+	local cap = ModalKit.makeLabel(btn, "Caption", 13)
+	cap.Position, cap.Size = UDim2.fromScale(0.06, 0.12), UDim2.fromScale(0.88, 0.76)
+	cap.FontFace, cap.Text = UITheme.FontDisplay, spec.text
+	cap.TextColor3, cap.TextXAlignment = spec.accent, Enum.TextXAlignment.Center
+	cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(btn, UITheme.SheenLight, spec.onClick)
 	return btn
 end
-function ModalKit.createShell(
-	screenGui: ScreenGui,
-	name: string,
-	size: UDim2,
-	bounds: { Vector2 }
-): (CanvasGroup, Frame)
+local function makeBlocker(parent: GuiObject, name: string, zIndex: number, bgTrans: number): TextButton
+	local b = Instance.new("TextButton")
+	b.Name, b.Text, b.AutoButtonColor, b.Selectable, b.Active, b.ZIndex = name, "", false, false, true, zIndex
+	b.Size, b.BorderSizePixel, b.BackgroundColor3, b.BackgroundTransparency, b.Parent =
+		UDim2.fromScale(1, 1), 0, UITheme.SheenLight, bgTrans, parent
+	return b
+end
+function ModalKit.createShell(gui: ScreenGui, name: string, size: UDim2, bounds: { Vector2 }): (CanvasGroup, Frame)
 	local root = Instance.new("CanvasGroup")
 	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 24
 	root.Position, root.Size = UDim2.fromScale(0.5, 0.50), size
-	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
+	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, gui
 	ModalKit.constrain(root, bounds[1], bounds[2])
 	makeBlocker(root, "ClickShield", 1, 1)
 	local surface = makeBlocker(root, "Surface", 2, 0)
@@ -207,8 +205,8 @@ function ModalKit.createShell(
 	content.Name, content.BackgroundTransparency, content.Size, content.Parent =
 		"Content", 1, UDim2.fromScale(1, 1), surface
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0.03, 0), UDim.new(0.03, 0)
-	pad.PaddingTop, pad.PaddingBottom, pad.Parent = UDim.new(0.04, 0), UDim.new(0.04, 0), content
+	pad.PaddingLeft, pad.PaddingRight, pad.PaddingTop, pad.PaddingBottom, pad.Parent =
+		UDim.new(0.03, 0), UDim.new(0.03, 0), UDim.new(0.04, 0), UDim.new(0.04, 0), content
 	return root, content
 end
 return table.freeze(ModalKit)

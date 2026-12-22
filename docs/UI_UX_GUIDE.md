@@ -141,3 +141,9 @@ La regla anterior pedía "hover 1.06 + rotación 2° + brillo". Se **refina** a 
 | **Tipografía de Títulos** | Fuente sans estándar en `ARCANE GRIMOIRE` / `FUSION ALTAR` con look de plantilla genérica. | **Tipografía arcana dibujada / wordmarks PNG** para encabezados mayores + fuente serif/display arcana coherente en `UITheme.luau`. |
 | **Espaciado y Densidad** | Lista de 7 elementos pegada entre sí; `B 100` chocando contra `◆I 0` en el Economy Dock; abreviaturas poco intuitivas. | `UIListLayout.Padding` generoso (`>= 8–10 px` / `0.025–0.035 Scale`), `UIPadding` interno en cada fila, contadores de economía separados con su icono propio, tooltip descriptivo y pulso luminoso al cambiar valor. |
 | **Grimorio y Sensación de Poder** | Panel estático sin animación de libro ni diferencia visual entre `Lv. 1` y `Lv. 50`. | **Animación de Libro Vivo** al abrir/desbloquear elemento (animación distinta por elemento + futura capa de **Estrellas/Sellos** por forma y color) + **5 rangos visuales de nivel** (`Initiate` → `Celestial`) que escalan marco, brillo y cresta. |
+
+---
+
+## 11. Regla Estricta de UI Producción (Bloque 3D, 2026-12-22)
+1. **Prohibidos los rectángulos planos con `UICorner`:** todo panel principal combina `ImageLabel` (`ScaleType.Slice` / atlas) cuando aplica, `UIGradient` vertical de **3 paradas** (`SurfaceElevated → SurfacePanel → BackgroundDeep`), `UIStroke` biselado con `UIGradient` de **3 paradas** (`SheenLight → acento → DivineGoldDark`), `UIPadding` consistente y `CanvasGroup`.
+2. **Micro-interacciones con física (`UIAnimator`):** prohibidos `Linear` y `Quad` para menús/botones; usar **`Exponential`**, **`Quint`** o **`Back`** (`0.10–0.24 s`, hover `1.04x` + desplazamiento `SurfaceGradient.Offset`, press `0.95x`). `Quad` queda reservado únicamente a barras líquidas (`tweenBarFill` / `setBarRegenGlow`) para preservar `R-MED-05`.

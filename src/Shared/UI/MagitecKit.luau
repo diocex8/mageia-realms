@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local AssetManifest, UITheme =
 	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.UITheme)
+local SpriteAtlasCatalog = require(script.Parent.SpriteAtlasCatalog)
 local MagitecKit = {}
 export type SpriteAtlasSpec = { uri: string, rectOffset: Vector2?, rectSize: Vector2? }
 
@@ -81,42 +82,48 @@ local function makePip(parent: GuiObject, name: string, rect: { number }, color:
 	pip.BackgroundColor3, pip.BorderSizePixel, pip.Rotation, pip.Parent = color, 0, rect[4], parent
 	return pip
 end
-function MagitecKit.createCrestBadge(parent: GuiObject, accent: Color3, pos: UDim2, sizeScale: number): Frame
+function MagitecKit.createAtlasBadge(parent: GuiObject, spec: any, pos: UDim2, sizeScale: number): Frame
 	local root = Instance.new("Frame")
 	root.Name, root.AnchorPoint, root.ClipsDescendants = "CrestBadge", Vector2.new(0.5, 0.5), false
 	root.Position, root.Size = pos, UDim2.fromScale(sizeScale, sizeScale)
 	root.BackgroundColor3, root.BorderSizePixel, root.Parent = UITheme.BackgroundDeep, 0, parent
 	local aspect = Instance.new("UIAspectRatioConstraint")
 	aspect.AspectRatio, aspect.Parent = 1, root
-	MagitecKit.applyCorner(root, UDim.new(0.28, 0))
+	MagitecKit.applyCorner(root, UDim.new(0.24, 0))
 	MagitecKit.applyBevelStroke(root, UITheme.DivineGold, 1.4, UITheme.DivineGoldDark)
-	local spriteUri = AssetManifest.UI.ArcaneCrestEmblem
-	if hasAsset(spriteUri) then
-		addFitSprite(root, "CrestSprite", spriteUri, UDim2.fromScale(1.12, 1.12)).ImageColor3 = accent
-	else
-		local ring = makePip(root, "OuterStar", { 0.5, 0.5, 0.72, 45 }, accent)
-		ring.BackgroundTransparency = 0.25
-		MagitecKit.applyCorner(ring, UDim.new(0.18, 0))
-		MagitecKit.applyCorner(makePip(root, "InnerJewel", { 0.5, 0.5, 0.42, 0 }, UITheme.SheenLight), UDim.new(1, 0))
+	local img = addFitSprite(root, "CrestSprite", "", UDim2.fromScale(0.92, 0.92))
+	img.ImageColor3 = UITheme.SheenLight
+	MagitecKit.applySpriteAtlas(img, spec or AssetManifest.UI.ArcaneCrestEmblem)
+	return root
+end
+function MagitecKit.createCrestBadge(parent: GuiObject, accent: Color3, pos: UDim2, sizeScale: number): Frame
+	local root = MagitecKit.createAtlasBadge(parent, AssetManifest.UI.ArcaneCrestEmblem, pos, sizeScale)
+	local sprite = root:FindFirstChild("CrestSprite")
+	if sprite and sprite:IsA("ImageLabel") then
+		sprite.ImageColor3 = accent
 	end
 	return root
 end
 function MagitecKit.updateMedallionElement(medallion: GuiObject, elementId: string): ()
 	local palette = UITheme.getElementPalette(elementId)
-	local outerFlame = medallion:FindFirstChild("SigilOuter", true)
-	local midFlame = medallion:FindFirstChild("SigilMid", true)
+	local spec = SpriteAtlasCatalog.emblem(elementId)
 	local sprite = medallion:FindFirstChild("SigilSprite", true)
-	if outerFlame and outerFlame:IsA("Frame") then
-		outerFlame.BackgroundColor3 = palette.Primary
-	end
-	if midFlame and midFlame:IsA("Frame") then
-		midFlame.BackgroundColor3 = palette.SecondaryGlow
-	end
+	local hasEmblem = false
 	if sprite and sprite:IsA("ImageLabel") then
-		local custom = AssetManifest.iconFor(elementId .. "_1")
-		local uri = hasAsset(custom) and custom or AssetManifest.UI.ElementCoreSigil
-		sprite.Visible = MagitecKit.applySpriteAtlas(sprite, uri)
-		sprite.ImageColor3 = palette.Primary
+		hasEmblem = MagitecKit.applySpriteAtlas(sprite, spec or AssetManifest.UI.ElementCoreSigil)
+		sprite.Visible = hasEmblem
+		sprite.ImageColor3 = spec and UITheme.SheenLight or palette.Primary
+	end
+	for _, sigName in { "SigilOuter", "SigilMid", "SigilCore" } do
+		local sig = medallion:FindFirstChild(sigName, true)
+		if sig and sig:IsA("Frame") then
+			sig.Visible = not hasEmblem
+			if sigName == "SigilOuter" then
+				sig.BackgroundColor3 = palette.Primary
+			elseif sigName == "SigilMid" then
+				sig.BackgroundColor3 = palette.SecondaryGlow
+			end
+		end
 	end
 end
 local function buildMedallionWell(parent: Frame, sizeScale: number): ()
@@ -130,10 +137,6 @@ local function buildMedallionWell(parent: Frame, sizeScale: number): ()
 	makePip(well, "SigilCore", { 0.5, 0.54, 0.15, 45 }, UITheme.SheenLight)
 end
 local function buildMedallionFallback(med: Frame): ()
-	for idx, pt in { { 0.5, 0.03 }, { 0.97, 0.5 }, { 0.5, 0.97 }, { 0.03, 0.5 } } do
-		makePip(med, "CardinalSpike" .. tostring(idx), { pt[1], pt[2], 0.19, 45 }, UITheme.DivineGold)
-		makePip(med, "CardinalGem" .. tostring(idx), { pt[1], pt[2], 0.085, 45 }, UITheme.RunicCrystal)
-	end
 	local oct = makePip(med, "OctagonPlate", { 0.5, 0.5, 0.80, 0 }, UITheme.SurfacePanel)
 	MagitecKit.applyCorner(oct, UDim.new(0.24, 0))
 	MagitecKit.applyBevelStroke(oct, UITheme.DivineGold, 2.2, UITheme.DivineGoldDark)
@@ -153,7 +156,7 @@ function MagitecKit.createMedallionFrame(parent: GuiObject, elementId: string): 
 	else
 		buildMedallionFallback(med)
 	end
-	local sigilImg = addFitSprite(med, "SigilSprite", "", UDim2.fromScale(0.50, 0.50))
+	local sigilImg = addFitSprite(med, "SigilSprite", "", UDim2.fromScale(0.58, 0.58))
 	sigilImg.ZIndex, sigilImg.Visible = 10, false
 	MagitecKit.updateMedallionElement(med, elementId)
 	return med
@@ -194,16 +197,6 @@ function MagitecKit.applyRuneHeader(parent: GuiObject, titleText: string, accent
 	local rule = Instance.new("Frame")
 	rule.Name, rule.BorderSizePixel, rule.Position, rule.Size, rule.BackgroundColor3, rule.Parent =
 		"RuneRule", 0, UDim2.fromScale(0, yRule), UDim2.fromScale(1, 0.004), UITheme.DivineGoldDark, parent
-	local pip = Instance.new("Frame")
-	pip.Name, pip.AnchorPoint, pip.Rotation, pip.Position, pip.Size, pip.BackgroundColor3, pip.BorderSizePixel, pip.Parent =
-		"RulePip",
-		Vector2.new(0.5, 0.5),
-		45,
-		UDim2.fromScale(0.5, 0.5),
-		UDim2.fromOffset(8, 8),
-		UITheme.DivineGold,
-		0,
-		rule
 	return lbl
 end
 

@@ -5,6 +5,7 @@ local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(R
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
+local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
 local GrimoireBodyView = {}
 
@@ -30,13 +31,13 @@ local function branchAccent(key: string): Color3
 	end
 	return UITheme.DivineGold
 end
-local function decorateTab(btn: TextButton, accent: Color3, isFirst: boolean): (Frame, TextLabel?)
+local function decorateTab(btn: TextButton, element: string, isFirst: boolean): (Frame, TextLabel?)
 	local cap = btn:FindFirstChild("Caption")
 	if cap and cap:IsA("TextLabel") then
-		cap.Position, cap.Size = UDim2.fromScale(0.24, 0.12), UDim2.fromScale(0.72, 0.76)
+		cap.Position, cap.Size = UDim2.fromScale(0.26, 0.12), UDim2.fromScale(0.70, 0.76)
 		cap.TextXAlignment = Enum.TextXAlignment.Left
 	end
-	MagitecKit.createCrestBadge(btn, accent, UDim2.fromScale(0.12, 0.5), 0.42)
+	MagitecKit.createAtlasBadge(btn, SpriteAtlasCatalog.emblem(element), UDim2.fromScale(0.13, 0.5), 0.48)
 	local indicator = Instance.new("Frame")
 	indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
 	indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
@@ -70,12 +71,11 @@ function GrimoireBodyView.buildSidebar(
 	local pad = Instance.new("UIPadding")
 	pad.PaddingRight, pad.Parent = UDim.new(0.02, 0), rail
 	for index, element in elements do
-		local palette = UITheme.getElementPalette(element)
 		local btn = makeTabButton(rail, index, element)
 		cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(btn, UITheme.SheenLight, function()
 			onPick(element)
 		end)
-		local bar, cap = decorateTab(btn, palette.Primary, index == 1)
+		local bar, cap = decorateTab(btn, element, index == 1)
 		tabBars[element] = bar
 		if cap then
 			tabCaptions[element] = cap
@@ -117,11 +117,11 @@ local function buildSpellKitRows(kitBox: Frame): ({ TextLabel }, { ImageLabel })
 		local yPos = 0.19 + (slot - 1) * 0.152
 		local icon = Instance.new("ImageLabel")
 		icon.Name, icon.BackgroundTransparency, icon.ScaleType = "SpellIcon" .. tostring(slot), 1, Enum.ScaleType.Fit
+		icon.ImageColor3 = UITheme.SheenLight
 		icon.Position, icon.Size, icon.Visible, icon.Parent =
-			UDim2.fromScale(0.04, yPos), UDim2.fromScale(0.10, 0.12), false, kitBox
-		MagitecKit.createCrestBadge(kitBox, UITheme.DivineGoldDark, UDim2.fromScale(0.08, yPos + 0.06), 0.065)
+			UDim2.fromScale(0.03, yPos - 0.005), UDim2.fromScale(0.11, 0.135), false, kitBox
 		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
-		row.Position, row.Size = UDim2.fromScale(0.15, yPos), UDim2.fromScale(0.81, 0.125)
+		row.Position, row.Size = UDim2.fromScale(0.16, yPos), UDim2.fromScale(0.80, 0.125)
 		kitRows[slot], kitIcons[slot] = row, icon
 	end
 	return kitRows, kitIcons
@@ -165,7 +165,7 @@ local function buildBranchCard(
 	card.Position, card.Size = UDim2.fromScale((index - 1) * 0.34, 0.10), UDim2.fromScale(0.32, 0.50)
 	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.SheenLight, 0, parent
 	ModalKit.styleSurface(card, accent)
-	MagitecKit.createCrestBadge(card, accent, UDim2.fromScale(0.5, 0.24), 0.34)
+	MagitecKit.createAtlasBadge(card, SpriteAtlasCatalog.branch(branch.Id), UDim2.fromScale(0.5, 0.24), 0.36)
 	local lbl = ModalKit.makeLabel(card, "BranchName", 11)
 	lbl.Position, lbl.Size = UDim2.fromScale(0.06, 0.44), UDim2.fromScale(0.88, 0.14)
 	lbl.FontFace, lbl.TextXAlignment, lbl.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, branch.Label

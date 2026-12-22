@@ -1,14 +1,11 @@
 --!strict
 -- Panel QA / Admin del Dueño (solo visible con atributo autoritativo MageiaIsAdmin; 100% MagitecKit).
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-
-local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
-local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local MagitecKit, ModalKit =
+	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local OwnerAdminRules = require(ReplicatedStorage.Shared.Logic.OwnerAdminRules)
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 
 local OwnerAdminModal = {}
 type ActionItem = { label: string, action: string, accent: Color3 }
@@ -16,7 +13,7 @@ type ActionItem = { label: string, action: string, accent: Color3 }
 local rootGui: CanvasGroup?, toggleButton: TextButton? = nil, nil
 local godCaption: TextLabel?, statusLabel: TextLabel? = nil, nil
 local cleanups: { () -> () }, connections: { RBXScriptConnection } = {}, {}
-local isMounted = false
+local isMounted, launcherVisible = false, false
 
 local function fireAdmin(action: string, arg: any?): ()
 	local folder = ReplicatedStorage:FindFirstChild("AdminRemotes")
@@ -87,9 +84,7 @@ local function addActionGrid(content: Frame, items: { ActionItem }, startY: numb
 		local btn = ModalKit.addButton(content, spec, cleanups)
 		if item.action == "ToggleGodMode" then
 			local cap = btn:FindFirstChild("Caption")
-			if cap and cap:IsA("TextLabel") then
-				foundGod = cap
-			end
+			foundGod = (cap and cap:IsA("TextLabel")) and cap or foundGod
 		end
 	end
 	return foundGod
@@ -101,7 +96,7 @@ local function buildToggleLauncher(screenGui: ScreenGui): ()
 	btn.AnchorPoint, btn.Position = Vector2.new(1, 1), UDim2.fromScale(0.988, 0.976)
 	btn.Size = UDim2.fromScale(0.084, 0.036)
 	btn.BackgroundColor3, btn.BorderSizePixel, btn.ZIndex = UITheme.SheenLight, 0, 20
-	btn.Parent = screenGui
+	btn.Visible, btn.Parent = launcherVisible, screenGui
 	ModalKit.constrain(btn, Vector2.new(96, 26), Vector2.new(124, 32))
 	MagitecKit.applyRunicPanel(btn, UITheme.RunicCrystal, UDim.new(0, 4), UITheme.BackgroundDeep)
 	local cap = ModalKit.makeLabel(btn, "Caption", 11)
@@ -136,7 +131,7 @@ end
 local function buildModalContents(screenGui: ScreenGui): ()
 	local bounds = { Vector2.new(600, 420), Vector2.new(780, 520) }
 	local root, content = ModalKit.createShell(screenGui, "OwnerAdminModal", UDim2.fromScale(0.56, 0.62), bounds)
-	root.ZIndex = 25
+	root.ZIndex = 26
 	MagitecKit.applyRuneHeader(content, "OWNER QA ADMIN · MAGEIA REALMS", UITheme.RunicCrystal, 0.115)
 	ModalKit.addButton(content, {
 		text = "CLOSE",
@@ -151,8 +146,8 @@ local function buildModalContents(screenGui: ScreenGui): ()
 	buildUtilitySections(content)
 	local status = ModalKit.makeLabel(content, "AdminStatus", 10)
 	status.Position, status.Size = UDim2.fromScale(0, 0.945), UDim2.fromScale(1, 0.045)
-	status.TextColor3, status.Text = UITheme.TextMuted, "Server-Authoritative Owner QA Ready (F8)"
-	statusLabel, rootGui = status, root
+	status.TextColor3, status.Text, statusLabel, rootGui =
+		UITheme.TextMuted, "Server-Authoritative Owner QA Ready (F8)", status, root
 end
 
 local function mountAuthorized(screenGui: ScreenGui): ()
@@ -176,6 +171,12 @@ local function mountAuthorized(screenGui: ScreenGui): ()
 	end)
 end
 
+function OwnerAdminModal.setLauncherVisible(visible: boolean): ()
+	launcherVisible = visible
+	if toggleButton then
+		toggleButton.Visible = visible
+	end
+end
 function OwnerAdminModal.setVisible(visible: boolean): ()
 	if rootGui then
 		rootGui.Visible = visible
@@ -214,7 +215,6 @@ function OwnerAdminModal.destroy(): ()
 	if rootGui and rootGui.Parent then
 		rootGui:Destroy()
 	end
-	toggleButton, rootGui, godCaption, statusLabel, isMounted = nil, nil, nil, nil, false
+	toggleButton, rootGui, godCaption, statusLabel, isMounted, launcherVisible = nil, nil, nil, nil, false, false
 end
-
 return table.freeze(OwnerAdminModal)

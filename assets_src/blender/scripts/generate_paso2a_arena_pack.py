@@ -313,62 +313,88 @@ def build_arena_pillar(mat, col):
 
 
 # ---------------------------------------------------------------------------
-# 2. Peripheral Magitec Stone Archway (span ~22 studs, height ~21 studs)
+# 2. Peripheral Magitec Stone Archway — Continuous Solid Vaulted Arch (0 gaps)
 # ---------------------------------------------------------------------------
 def build_arena_arch(mat, col):
     bm = bmesh.new()
     half_span = 9.5 * STUD
     for side in (-1, 1):
         sx = side * half_span
-        add_beveled_box(bm, 4.4 * STUD, 4.4 * STUD, 2.0 * STUD, (sx, 0, 1.0 * STUD), "deep_obsidian", bevel=0.04)
-        add_beveled_box(bm, 3.4 * STUD, 3.4 * STUD, 12.5 * STUD, (sx, 0, 8.25 * STUD), "obsidian_stone", bevel=0.04)
-        add_beveled_box(bm, 3.8 * STUD, 3.8 * STUD, 0.9 * STUD, (sx, 0, 14.8 * STUD), "celestial_gold", bevel=0.02)
-        # Inner rune strip
-        add_beveled_box(bm, 0.55 * STUD, 1.8 * STUD, 10.5 * STUD, (sx - side * 1.65 * STUD, 0, 8.4 * STUD), "rune_slate", bevel=0.015)
-    # Segmented vaulted arch span (7 angled stone voussoirs + gold keystone)
+        add_beveled_box(bm, 4.6 * STUD, 4.6 * STUD, 2.2 * STUD, (sx, 0, 1.1 * STUD), "deep_obsidian", bevel=0.04)
+        add_beveled_box(bm, 3.6 * STUD, 3.6 * STUD, 12.6 * STUD, (sx, 0, 8.3 * STUD), "obsidian_stone", bevel=0.04)
+        add_beveled_box(bm, 4.2 * STUD, 4.2 * STUD, 1.2 * STUD, (sx, 0, 14.8 * STUD), "celestial_gold", bevel=0.025)
+        add_beveled_box(bm, 0.55 * STUD, 1.9 * STUD, 10.6 * STUD, (sx - side * 1.7 * STUD, 0, 8.4 * STUD), "rune_slate", bevel=0.015)
+
+    # Continuous swept solid vaulted stone arch spanning from -half_span to +half_span
     arch_r = half_span
     arch_cz = 14.8 * STUD
-    segs = 7
+    arch_h = 6.6 * STUD
+    thick_rad = 1.65 * STUD
+    half_depth = 1.75 * STUD
+    segs = 14
+    sb = bmesh.new()
+    profile_rings = []
+    for i in range(segs + 1):
+        t = i / segs
+        ang = math.pi * (1.0 - t)
+        cx = math.cos(ang) * arch_r
+        cz = arch_cz + math.sin(ang) * arch_h
+        # Outward normal of ellipse
+        nx, nz = math.cos(ang) / max(arch_r, 1e-4), math.sin(ang) / max(arch_h, 1e-4)
+        nlen = math.hypot(nx, nz)
+        nx, nz = nx / nlen, nz / nlen
+        ring = [
+            sb.verts.new((cx - nx * thick_rad, -half_depth, cz - nz * thick_rad)),
+            sb.verts.new((cx + nx * thick_rad, -half_depth, cz + nz * thick_rad)),
+            sb.verts.new((cx + nx * thick_rad,  half_depth, cz + nz * thick_rad)),
+            sb.verts.new((cx - nx * thick_rad,  half_depth, cz - nz * thick_rad)),
+        ]
+        profile_rings.append(ring)
     for i in range(segs):
-        t = (i + 0.5) / segs
-        ang = math.pi * (1.0 - t)  # pi -> 0
-        ax = math.cos(ang) * arch_r
-        az = arch_cz + math.sin(ang) * (6.2 * STUD)
-        tangent = math.atan2(-math.cos(ang) * 6.2, math.sin(ang) * half_span)
-        is_key = (i == segs // 2)
-        tile = "celestial_gold" if is_key else "arcane_slate"
-        bw = (3.4 if is_key else 4.2) * STUD
-        bh = (3.0 if is_key else 2.2) * STUD
-        add_beveled_box(bm, bw, 3.2 * STUD, bh, (ax, 0, az), tile, rot=(0, tangent, 0), bevel=0.03)
-    # Crown crystal crest above keystone
-    add_cylinder_part(bm, 6, 1.1 * STUD, 0.02 * STUD, 3.2 * STUD, (0, 0, 23.4 * STUD), "runic_crystal")
-    add_ring_part(bm, 12, 2.0 * STUD, 1.65 * STUD, 0.35 * STUD, (0, 0, 22.0 * STUD), "celestial_gold", rot=(math.pi * 0.5, 0, 0))
+        r0, r1 = profile_rings[i], profile_rings[i + 1]
+        for k in range(4):
+            kn = (k + 1) % 4
+            sb.faces.new([r0[k], r0[kn], r1[kn], r1[k]])
+    sb.faces.new(list(reversed(profile_rings[0])))
+    sb.faces.new(profile_rings[-1])
+    merge_part_bm(bm, sb, "arcane_slate")
+
+    # Sculpted celestial gold keystone collar wrapping the crown + runic crystal spire
+    crown_z = arch_cz + arch_h
+    add_beveled_box(bm, 3.6 * STUD, 4.1 * STUD, 3.9 * STUD, (0, 0, crown_z + 0.2 * STUD), "celestial_gold", bevel=0.04)
+    add_cylinder_part(bm, 6, 1.1 * STUD, 0.02 * STUD, 3.2 * STUD, (0, 0, crown_z + 3.6 * STUD), "runic_crystal")
+    add_ring_part(bm, 12, 2.1 * STUD, 1.72 * STUD, 0.35 * STUD, (0, 0, crown_z + 2.3 * STUD), "celestial_gold", rot=(math.pi * 0.5, 0, 0))
     return finalize_object("arena_arch_gateway", bm, mat, col)
 
 
 # ---------------------------------------------------------------------------
-# 3. Central Sanctuary Altar / Engraved Concentric Floor Ring (low profile, walk-friendly)
+# 3. Central Sanctuary Altar — Non-Coplanar Stepped Rings (>= 0.14 studs sep, 0 Z-fighting)
 # ---------------------------------------------------------------------------
 def build_central_altar(mat, col):
     bm = bmesh.new()
-    # Wide flat outer stepped ring (flush ~0.45 studs so players glide effortlessly over it)
-    add_cylinder_part(bm, 24, 15.5 * STUD, 14.8 * STUD, 0.45 * STUD, (0, 0, 0.225 * STUD), "obsidian_stone")
-    add_ring_part(bm, 24, 14.6 * STUD, 13.8 * STUD, 0.16 * STUD, (0, 0, 0.48 * STUD), "celestial_gold")
-    add_cylinder_part(bm, 24, 11.2 * STUD, 10.8 * STUD, 0.30 * STUD, (0, 0, 0.52 * STUD), "arcane_slate")
-    add_ring_part(bm, 24, 10.6 * STUD, 9.8 * STUD, 0.14 * STUD, (0, 0, 0.68 * STUD), "runic_crystal")
-    add_ring_part(bm, 16, 6.2 * STUD, 5.5 * STUD, 0.12 * STUD, (0, 0, 0.69 * STUD), "celestial_gold")
-    # 8 radial gold inlay spokes linking outer and inner rings
+    # Strictly separated vertical layers (>= 0.14 studs) AND non-overlapping ring radii:
+    # Layer 1: Outer obsidian plinth (z: 0.00 -> 0.44)
+    add_cylinder_part(bm, 24, 15.6 * STUD, 15.0 * STUD, 0.44 * STUD, (0, 0, 0.22 * STUD), "obsidian_stone")
+    # Layer 2: Outer celestial gold trim ring (r: 13.6..14.8, z: 0.44 -> 0.60, top=0.60)
+    add_ring_part(bm, 24, 14.8 * STUD, 13.6 * STUD, 0.16 * STUD, (0, 0, 0.52 * STUD), "celestial_gold")
+    # Layer 3: Inner slate sanctuary platform (r: 0..11.2, z: 0.44 -> 0.76, top=0.76)
+    add_cylinder_part(bm, 24, 11.4 * STUD, 11.0 * STUD, 0.32 * STUD, (0, 0, 0.60 * STUD), "arcane_slate")
+    # Layer 4: Outer cyan runic ring sitting on slate edge (r: 9.7..10.7, z: 0.76 -> 0.92, top=0.92)
+    add_ring_part(bm, 24, 10.7 * STUD, 9.7 * STUD, 0.16 * STUD, (0, 0, 0.84 * STUD), "runic_crystal")
+    # Layer 5: Inner gold astrolabe ring separated radially (r: 5.5..6.3, z: 0.76 -> 0.92, top=0.92 — disjoint radii, zero overlap)
+    add_ring_part(bm, 20, 6.3 * STUD, 5.5 * STUD, 0.16 * STUD, (0, 0, 0.84 * STUD), "celestial_gold")
+    # 8 radial bronze inlay spokes strictly between inner slate (11.2) and outer gold ring (13.6) at top=0.58
     for k in range(8):
         ang = k * (math.pi / 4.0)
-        rx, ry = math.cos(ang) * 12.2 * STUD, math.sin(ang) * 12.2 * STUD
-        add_beveled_box(bm, 3.2 * STUD, 0.48 * STUD, 0.14 * STUD, (rx, ry, 0.50 * STUD), "antique_bronze", rot=(0, 0, ang), bevel=0.01)
+        rx, ry = math.cos(ang) * 12.4 * STUD, math.sin(ang) * 12.4 * STUD
+        add_beveled_box(bm, 2.2 * STUD, 0.50 * STUD, 0.14 * STUD, (rx, ry, 0.51 * STUD), "antique_bronze", rot=(0, 0, ang), bevel=0.01)
     # 4 low sculpted ornamental perimeter corner pylons outside inner battle circle
     for k in range(4):
         ang = k * (math.pi * 0.5) + math.pi * 0.25
-        px, py = math.cos(ang) * 14.6 * STUD, math.sin(ang) * 14.6 * STUD
+        px, py = math.cos(ang) * 14.5 * STUD, math.sin(ang) * 14.5 * STUD
         add_beveled_box(bm, 1.5 * STUD, 1.5 * STUD, 1.4 * STUD, (px, py, 0.7 * STUD), "deep_obsidian", rot=(0, 0, ang), bevel=0.03)
-        add_beveled_box(bm, 1.1 * STUD, 1.1 * STUD, 0.35 * STUD, (px, py, 1.55 * STUD), "celestial_gold", rot=(0, 0, ang), bevel=0.015)
-        add_cylinder_part(bm, 6, 0.38 * STUD, 0.02 * STUD, 1.0 * STUD, (px, py, 2.2 * STUD), "runic_crystal")
+        add_beveled_box(bm, 1.1 * STUD, 1.1 * STUD, 0.35 * STUD, (px, py, 1.58 * STUD), "celestial_gold", rot=(0, 0, ang), bevel=0.015)
+        add_cylinder_part(bm, 6, 0.38 * STUD, 0.02 * STUD, 1.0 * STUD, (px, py, 2.26 * STUD), "runic_crystal")
     return finalize_object("arena_central_altar", bm, mat, col)
 
 

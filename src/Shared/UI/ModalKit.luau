@@ -67,7 +67,7 @@ function ModalKit.attachBackdrop(screenGui: ScreenGui, listener: ((string?) -> (
 	clearBackdropConns()
 	local veil = Instance.new("TextButton")
 	veil.Name, veil.Text, veil.AutoButtonColor = "MageiaModalBackdrop", "", false
-	veil.Selectable, veil.Size, veil.ZIndex, veil.BorderSizePixel = false, UDim2.fromScale(1, 1), 9, 0
+	veil.Selectable, veil.Size, veil.ZIndex, veil.BorderSizePixel = false, UDim2.fromScale(1, 1), 22, 0
 	veil.BackgroundColor3, veil.BackgroundTransparency = UITheme.BackgroundDeep, 0.72
 	veil.Visible, veil.Parent = false, screenGui
 	backdropConnections[#backdropConnections + 1] = veil.Activated:Connect(ModalKit.closeAll)
@@ -100,7 +100,7 @@ function ModalKit.toggleModal(id: string): ()
 	updateBackdrop()
 	if sharedBackdrop and sharedBackdrop.Parent then
 		for _, child in sharedBackdrop.Parent:GetChildren() do
-			if child:IsA("CanvasGroup") and child.Visible and child.ZIndex >= 12 then
+			if child:IsA("CanvasGroup") and child.Visible and child.ZIndex >= 22 then
 				ModalKit.focusFirstButton(child)
 				break
 			end
@@ -196,8 +196,8 @@ function ModalKit.createShell(
 	bounds: { Vector2 }
 ): (CanvasGroup, Frame)
 	local root = Instance.new("CanvasGroup")
-	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 12
-	root.Position, root.Size = UDim2.fromScale(0.5, 0.455), size
+	root.Name, root.AnchorPoint, root.ZIndex = name, Vector2.new(0.5, 0.5), 24
+	root.Position, root.Size = UDim2.fromScale(0.5, 0.50), size
 	root.BackgroundTransparency, root.Visible, root.Parent = 1, false, screenGui
 	ModalKit.constrain(root, bounds[1], bounds[2])
 	makeBlocker(root, "ClickShield", 1, 1)

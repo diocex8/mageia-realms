@@ -1,34 +1,21 @@
 --!strict
 -- Barra contextual in-game Top-Left: SAFEZONE/IN COMBAT, botón MENU (bloqueado en combate) y QuestProg.
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
+local GuiService, Players = game:GetService("GuiService"), game:GetService("Players")
+local ReplicatedStorage, RunService = game:GetService("ReplicatedStorage"), game:GetService("RunService")
 
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-local UIAnimator = require(ReplicatedStorage.Shared.UIAnimator)
+local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local AudioController = require(script.Parent.Parent.AudioController)
-
 local ArenaContextBar = {}
-
 export type ContextCallbacks = {
 	OnReturnMenu: () -> (),
 	OnOpenQuests: () -> (),
 	OnCombatStateChanged: ((boolean) -> ())?,
 }
-
-local SPAWN_ORIGIN = Vector3.new(0, 1, 0)
-local SAFEZONE_RADIUS = 32.0
-local COMBAT_TIMEOUT = 5.0
-local POLL_INTERVAL = 0.25
-
+local SPAWN_ORIGIN, SAFEZONE_RADIUS, COMBAT_TIMEOUT, POLL_INTERVAL = Vector3.new(0, 1, 0), 32.0, 5.0, 0.25
 local rootFrame: Frame?, zoneBadge: TextLabel?, menuCaption: TextLabel? = nil, nil, nil
-local questProgLabel: TextLabel?, questBarFill: Frame? = nil, nil
-local lastCombatAt = -100
-local inCombatState = false
-local inSafeZoneState = true
-local pollAccum = 0
-local callbacksRef: ContextCallbacks? = nil
+local questProgLabel: TextLabel?, questBarFill: Frame?, callbacksRef: ContextCallbacks? = nil, nil, nil
+local lastCombatAt, inCombatState, inSafeZoneState, pollAccum = -100, false, true, 0
 local connections: { RBXScriptConnection }, buttonCleanups: { () -> () } = {}, {}
 
 local function computeDistanceToSpawn(): number
@@ -46,14 +33,11 @@ local function refreshZoneVisual(): ()
 	local safe = (not combat) and (computeDistanceToSpawn() <= SAFEZONE_RADIUS)
 	if zoneBadge then
 		if combat then
-			zoneBadge.Text = "IN COMBAT"
-			zoneBadge.TextColor3 = UITheme.HealthFill
+			zoneBadge.Text, zoneBadge.TextColor3 = "IN COMBAT", UITheme.HealthFill
 		elseif safe then
-			zoneBadge.Text = "SAFEZONE"
-			zoneBadge.TextColor3 = UITheme.RunicCrystal
+			zoneBadge.Text, zoneBadge.TextColor3 = "SAFEZONE", UITheme.RunicCrystal
 		else
-			zoneBadge.Text = "ARENA"
-			zoneBadge.TextColor3 = UITheme.DivineGold
+			zoneBadge.Text, zoneBadge.TextColor3 = "ARENA", UITheme.DivineGold
 		end
 	end
 	if combat ~= inCombatState then
@@ -89,9 +73,8 @@ local function onQuestSync(payload: any): ()
 	if typeof(payload) ~= "table" or not questProgLabel then
 		return
 	end
-	local daily = typeof(payload.Daily) == "table" and payload.Daily or {}
-	local casts = math.floor(daily.DailyCasts or 0)
-	local dmg = math.floor(daily.DailyDamage or 0)
+	local daily = (typeof(payload.Daily) == "table") and payload.Daily or {}
+	local casts, dmg = math.floor(daily.DailyCasts or 0), math.floor(daily.DailyDamage or 0)
 	questProgLabel.Text = string.format("QUESTS · %d/15 Casts · %d/500 Dmg", casts, dmg)
 	if questBarFill then
 		local ratio = math.clamp((math.min(casts / 15, 1) + math.min(dmg / 500, 1)) * 0.5, 0.04, 1)
@@ -123,9 +106,7 @@ local function buildTopRow(root: Frame): ()
 	}, buttonCleanups)
 	menuBtn.Name = "ReturnMenuButton"
 	local cap = menuBtn:FindFirstChild("Caption")
-	if cap and cap:IsA("TextLabel") then
-		menuCaption = cap
-	end
+	menuCaption = (cap and cap:IsA("TextLabel")) and cap or nil
 end
 
 local function buildQuestTracker(root: Frame): ()
@@ -167,6 +148,21 @@ function ArenaContextBar.setVisible(visible: boolean): ()
 	end
 end
 
+local function bindSafeTopPos(root: Frame, screenGui: ScreenGui): ()
+	local function update()
+		local topInset = GuiService:GetGuiInset()
+		local uiScale = screenGui:FindFirstChild("HudScale")
+		local s = (uiScale and uiScale:IsA("UIScale") and uiScale.Scale > 0.1) and uiScale.Scale or 1
+		root.Position = UDim2.new(0.008, 0, 0, math.ceil((topInset.Y + 6) / s))
+	end
+	update()
+	connections[#connections + 1] = GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(update)
+	local uiScale = screenGui:FindFirstChild("HudScale")
+	if uiScale and uiScale:IsA("UIScale") then
+		connections[#connections + 1] = uiScale:GetPropertyChangedSignal("Scale"):Connect(update)
+	end
+end
+
 function ArenaContextBar.mount(screenGui: ScreenGui, callbacks: ContextCallbacks): Frame
 	if rootFrame then
 		ArenaContextBar.destroy()
@@ -174,9 +170,9 @@ function ArenaContextBar.mount(screenGui: ScreenGui, callbacks: ContextCallbacks
 	callbacksRef = callbacks
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "ArenaContextBar", 1, 20
-	root.Position, root.Size = UDim2.fromScale(0.015, 0.15), UDim2.fromScale(0.24, 0.095)
-	root.Visible, root.Parent = false, screenGui
-	ModalKit.constrain(root, Vector2.new(272, 70), Vector2.new(360, 86))
+	root.Size, root.Visible, root.Parent = UDim2.fromScale(0.22, 0.082), false, screenGui
+	ModalKit.constrain(root, Vector2.new(256, 62), Vector2.new(336, 76))
+	bindSafeTopPos(root, screenGui)
 	buildTopRow(root)
 	buildQuestTracker(root)
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
@@ -213,5 +209,4 @@ function ArenaContextBar.destroy(): ()
 	end
 	rootFrame = nil
 end
-
 return table.freeze(ArenaContextBar)

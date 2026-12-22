@@ -1,8 +1,8 @@
 --!strict
 -- Entrada cliente (CAS High priority + Sink en Arena, Keybinds IAS, debounce 0.12s y predicción fluida).
 local ContextActionService = game:GetService("ContextActionService")
-local Players, RunService = game:GetService("Players"), game:GetService("RunService")
-local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
+local Players, RunService, ReplicatedStorage =
+	game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local UIFolder, Parent = script.Parent.UI, script.Parent
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
@@ -14,9 +14,8 @@ local CombatHudSync, VFXController = require(Parent.CombatHudSync), require(Pare
 local AudioController, MobilityController = require(Parent.AudioController), require(Parent.MobilityController)
 local CombatDepthController, AnimController =
 	require(Parent.CombatDepthController), require(Parent.CharacterAnimationController)
-local KeybindController = require(Parent.KeybindController)
+local KeybindController, MouseAimResolver = require(Parent.KeybindController), require(Parent.MouseAimResolver)
 local InputController = {}
-
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD = "MageiaManaStep", "MageiaArcaneGuard"
 local MANA_STEP_COOLDOWN, SLOT_DEBOUNCE = 2.0, 0.12
@@ -24,10 +23,8 @@ local HIGH_PRIORITY = Enum.ContextActionPriority.High.Value
 local hudHandle: any, castRemote: RemoteEvent? = nil, nil
 local connections: { RBXScriptConnection }, unsubKeys: (() -> ())? = {}, nil
 local cooldownEnds: { [string]: number }, statusExpiries: { [string]: number } = {}, {}
-local lastSlotAttempt: { [number]: number } = {}
-local currentMana, maxMana, manaRegenRate = 100, 100, 12
-local manaStepReadyAt, hudSyncAccum, castCounter = 0, 0, 0
-local wasAlive, initialized = true, false
+local lastSlotAttempt: { [number]: number }, currentMana, maxMana, manaRegenRate = {}, 100, 100, 12
+local manaStepReadyAt, hudSyncAccum, castCounter, wasAlive, initialized = 0, 0, 0, true, false
 
 local function isUiBlocking(): boolean
 	return ModalKit.isOpen() or LobbyMenuView.isOpen()
@@ -35,9 +32,8 @@ end
 local function getOriginAndAim(): (Vector3, Vector3)
 	local char = Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local look = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.LookVector
-	local aim = (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
-	return (root and root:IsA("BasePart")) and root.Position or Vector3.zero, CombatDepthController.getSoftLockAim(aim)
+	local orig = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
+	return orig, CombatDepthController.getSoftLockAim(MouseAimResolver.resolve(orig))
 end
 local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
 	castCounter += 1
@@ -56,21 +52,19 @@ local function isStunnedNow(): boolean
 		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
 end
 local function canCastSpell(spellId: string, manaCost: number, now: number): boolean
-	return CombatRules.canCast({
+	local ctx = {
 		mana = currentMana,
 		manaCost = manaCost,
 		now = now,
 		cooldownEnd = cooldownEnds[spellId] or 0,
 		isStunned = isStunnedNow(),
-	})
+	}
+	return CombatRules.canCast(ctx)
 end
 local function tryCastSlot(slotIndex: number): ()
 	local now = os.clock()
-	if
-		not CombatHudSync.isLocalAlive()
-		or isUiBlocking()
-		or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE
-	then
+	local blocked = not CombatHudSync.isLocalAlive() or isUiBlocking()
+	if blocked or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE then
 		return
 	end
 	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
@@ -85,6 +79,9 @@ local function tryCastSlot(slotIndex: number): ()
 	end
 	lastSlotAttempt[slotIndex] = now
 	local origin, aim = getOriginAndAim()
+	if def.Delivery ~= "Shield" and def.Delivery ~= "Dash" then
+		MouseAimResolver.faceDirection(aim)
+	end
 	AnimController.playSpell(spellId, function()
 		AudioController.playSpellPhase(def.Element, "Release", origin)
 	end)
@@ -169,9 +166,10 @@ local function bindKeyboardActions(): ()
 		end
 	end
 	bindPress(ACTION_MANA_STEP, tryManaStep, KeybindController.getKey("ManaStep"), Enum.KeyCode.ButtonL2)
-	bindPress(ACTION_GUARD, function()
+	local guardCb = function()
 		tryCastSlot(4)
-	end, KeybindController.getKey("Guard"), Enum.KeyCode.ButtonL1)
+	end
+	bindPress(ACTION_GUARD, guardCb, KeybindController.getKey("Guard"), Enum.KeyCode.ButtonL1)
 end
 local function bindSlotButtons(): ()
 	for index = 1, 5 do
@@ -189,9 +187,9 @@ function InputController.init(hudController: any): ()
 		return
 	end
 	initialized, hudHandle = true, hudController
-	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
-	local castObj = remotes and remotes:WaitForChild("CastSpellRequest", 8)
-	local syncObj = remotes and remotes:WaitForChild("CombatStateSync", 8)
+	local remotes, castObj, syncObj = ReplicatedStorage:WaitForChild("Remotes", 8), nil, nil
+	castObj, syncObj =
+		remotes and remotes:WaitForChild("CastSpellRequest", 8), remotes and remotes:WaitForChild("CombatStateSync", 8)
 	castRemote = (castObj and castObj:IsA("RemoteEvent")) and castObj or nil
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
@@ -206,11 +204,11 @@ function InputController.destroy(): ()
 		unsubKeys()
 		unsubKeys = nil
 	end
-	for _, actionName in { ACTION_MANA_STEP, ACTION_GUARD, table.unpack(ACTION_SPELLS) } do
-		ContextActionService:UnbindAction(actionName)
+	for _, name in { ACTION_MANA_STEP, ACTION_GUARD, table.unpack(ACTION_SPELLS) } do
+		ContextActionService:UnbindAction(name)
 	end
-	for _, connection in connections do
-		connection:Disconnect()
+	for _, conn in connections do
+		conn:Disconnect()
 	end
 	table.clear(connections)
 	initialized = false

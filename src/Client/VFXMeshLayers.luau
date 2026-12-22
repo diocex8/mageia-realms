@@ -18,7 +18,7 @@ local ELEMENT_FX: { [string]: { string } } = {
 	Storm = { "StormBoltTrident", "StormThunderRing", "StormCycloneFunnel", "LightningArc_4x4" },
 }
 local N, EXP_OUT = NumberSequenceKeypoint.new, Enum.EasingStyle.Exponential
-local SIZE_BURST = NumberSequence.new({ N(0, 0.25), N(0.14, 2.5), N(0.65, 1.8), N(1, 0) })
+local SIZE_BURST = NumberSequence.new({ N(0, 0.4), N(0.14, 3.8), N(0.65, 2.6), N(1, 0) })
 local ALPHA_FAST_IN = NumberSequence.new({ N(0, 0.85), N(0.08, 0), N(0.55, 0.28), N(1, 1) })
 local SQUASH_IMPACT = NumberSequence.new({ N(0, 0.85), N(0.22, -0.35), N(1, 0) })
 local SIZE_SPARKS = NumberSequence.new({ N(0, 0.45), N(0.15, 0.65), N(1, 0) })
@@ -76,7 +76,8 @@ local function emitBurstLayers(node: BasePart, ctx: LayerContext, count: number)
 		main:Emit(emitScaled(count))
 	end
 	if sparks and sparks:IsA("ParticleEmitter") then
-		sparks.Texture, sparks.Color, sparks.Size = AssetManifest.VFX.WindSlash_4x4, seq, SIZE_SPARKS
+		setFlipbook(sparks, AssetManifest.VFX.WindSlash_4x4)
+		sparks.Color, sparks.Size = seq, SIZE_SPARKS
 		sparks.Transparency, sparks.Squash = ALPHA_FAST_IN, SQUASH_SPARKS
 		sparks:Emit(emitScaled(math.max(6, math.floor(count * 0.65))))
 	end

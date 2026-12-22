@@ -1,20 +1,18 @@
 --!strict
 -- Renderizador VFX cliente de 4 fases (Windup/Release/Travel/Impact) con object pooling y recetas.
-local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("ReplicatedStorage")
-local TweenService, Workspace = game:GetService("TweenService"), game:GetService("Workspace")
+local ContentProvider, Players = game:GetService("ContentProvider"), game:GetService("Players")
+local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local ElementVFXProfile = require(ReplicatedStorage.Shared.ElementVFXProfile)
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
-local AudioController = require(script.Parent.AudioController)
-local VFXMeshLayers = require(script.Parent.VFXMeshLayers)
-local VFXRecipes = require(script.Parent.VFXRecipes)
-
-local VFXController = {}
+local AudioController, VFXMeshLayers = require(script.Parent.AudioController), require(script.Parent.VFXMeshLayers)
+local VFXRecipes, VFXController = require(script.Parent.VFXRecipes), {}
 local MAX_POOL_SIZE, HIGHLIGHT_DURATION = 24, 0.1
 local SHAKE_INFO = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local poolFolder: Folder? = nil
+local poolFolder: Folder?, poolCursor, initialized = nil, 0, false
 local partPool: { BasePart }, activeConnections: { RBXScriptConnection }, activeTweens: { Tween } = {}, {}, {}
-local poolCursor, initialized = 0, false
 
 local function ensurePoolFolder(): Folder
 	if poolFolder and poolFolder.Parent then
@@ -30,7 +28,6 @@ local function ensurePoolFolder(): Folder
 	poolFolder = folder
 	return folder
 end
-
 local function acquireEffectPart(): BasePart
 	if #partPool < MAX_POOL_SIZE then
 		local effectPart = Instance.new("Part")
@@ -44,7 +41,6 @@ local function acquireEffectPart(): BasePart
 	poolCursor = (poolCursor % MAX_POOL_SIZE) + 1
 	return partPool[poolCursor]
 end
-
 local function playTween(target: Instance, info: TweenInfo, goal: { [string]: any }): Tween
 	local tween = TweenService:Create(target, info, goal)
 	activeTweens[#activeTweens + 1] = tween
@@ -69,22 +65,21 @@ local function triggerCameraShake(baseShake: number, impactPos: Vector3): ()
 	if intensity <= 0.01 then
 		return
 	end
-	humanoid.CameraOffset = Vector3.new((math.random() - 0.5) * intensity, (math.random() - 0.5) * intensity, 0)
+	local dx, dy = (math.random() - 0.5) * intensity, (math.random() - 0.5) * intensity
+	humanoid.CameraOffset = Vector3.new(dx, dy, 0)
 	playTween(humanoid, SHAKE_INFO, { CameraOffset = Vector3.zero })
 end
-
 local function flashImpactHighlight(effectPart: BasePart, color: Color3): ()
 	local existing = effectPart:FindFirstChildOfClass("Highlight")
 	if existing then
 		existing:Destroy()
 	end
-	local highlight = Instance.new("Highlight")
-	highlight.Name, highlight.FillColor, highlight.OutlineColor = "ImpactFlash", color, color
-	highlight.FillTransparency, highlight.OutlineTransparency = 0.25, 0
-	highlight.Adornee, highlight.Parent = effectPart, effectPart
+	local hl = Instance.new("Highlight")
+	hl.Name, hl.FillColor, hl.OutlineColor = "ImpactFlash", color, color
+	hl.FillTransparency, hl.OutlineTransparency, hl.Adornee, hl.Parent = 0.25, 0, effectPart, effectPart
 	task.delay(HIGHLIGHT_DURATION, function()
-		if highlight.Parent then
-			highlight:Destroy()
+		if hl.Parent then
+			hl:Destroy()
 		end
 	end)
 end
@@ -104,32 +99,26 @@ local function resolveSpellMeta(spellId: string): (string, string, number)
 	return "Fire", "Projectile", 0
 end
 
-local function buildLayerContext(
-	payload: any,
-	element: string,
-	delivery: string,
-	damage: number
-): VFXMeshLayers.LayerContext
+local function buildLayerContext(p: any, element: string, delivery: string, damage: number): VFXMeshLayers.LayerContext
 	local profile = ElementVFXProfile.getProfile(element)
-	local aim = payload.aimDirection
-	local dir = (typeof(aim) == "Vector3" and aim.Magnitude > 1e-4) and aim.Unit or Vector3.new(0, 0, -1)
-	local rawDmg = payload.damage
-	local shown = (typeof(rawDmg) == "number" and rawDmg == rawDmg and rawDmg >= 0) and rawDmg or damage
+	local dir = (typeof(p.aimDirection) == "Vector3" and p.aimDirection.Magnitude > 1e-4) and p.aimDirection.Unit
+		or Vector3.new(0, 0, -1)
+	local shown = (typeof(p.damage) == "number" and p.damage == p.damage and p.damage >= 0) and p.damage or damage
 	return {
-		castId = payload.castId,
-		spellId = payload.spellId,
+		castId = p.castId,
+		spellId = p.spellId,
 		element = element,
 		delivery = delivery,
-		phase = payload.phase,
-		origin = payload.origin,
+		phase = p.phase,
+		origin = p.origin,
 		direction = dir,
-		speed = payload.speed,
-		maxRange = payload.maxRange,
-		primary = (payload.phase == "Windup" and profile.Windup[1]) or profile.Impact,
+		speed = p.speed,
+		maxRange = p.maxRange,
+		primary = (p.phase == "Windup" and profile.Windup[1]) or profile.Impact,
 		secondary = profile.Release,
 		damage = shown,
-		damageType = payload.damageType,
-		reaction = payload.reaction,
+		damageType = p.damageType,
+		reaction = p.reaction,
 		folder = ensurePoolFolder(),
 	}
 end
@@ -154,8 +143,7 @@ end
 function VFXController.playPhase(payload: any): ()
 	if typeof(payload) ~= "table" or typeof(payload.spellId) ~= "string" then
 		return
-	end
-	if typeof(payload.phase) ~= "string" or typeof(payload.origin) ~= "Vector3" then
+	elseif typeof(payload.phase) ~= "string" or typeof(payload.origin) ~= "Vector3" then
 		return
 	end
 	local element, delivery, damage = resolveSpellMeta(payload.spellId)
@@ -171,31 +159,48 @@ function VFXController.playPhase(payload: any): ()
 	AudioController.playSpellPhase(element, payload.phase, payload.origin)
 end
 
+local function preloadFlipbooks(): ()
+	local emitters: { Instance } = {}
+	for _, uri in AssetManifest.VFX do
+		if typeof(uri) == "string" and uri ~= "" and uri ~= "rbxassetid://0" then
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture, pe.FlipbookLayout = uri, Enum.ParticleFlipbookLayout.Grid4x4
+			pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+			emitters[#emitters + 1] = pe
+		end
+	end
+	if #emitters > 0 then
+		pcall(ContentProvider.PreloadAsync, ContentProvider, emitters)
+		for _, inst in emitters do
+			inst:Destroy()
+		end
+	end
+end
 function VFXController.init(): ()
 	if initialized then
 		return
 	end
 	initialized = true
 	ensurePoolFolder()
+	task.spawn(preloadFlipbooks)
 	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
 	local vfxChannel = remotes and remotes:WaitForChild("ReplicateSpellVFX", 8)
 	if vfxChannel and vfxChannel:IsA("UnreliableRemoteEvent") then
 		activeConnections[#activeConnections + 1] = vfxChannel.OnClientEvent:Connect(VFXController.playPhase)
 	end
 end
-
 function VFXController.destroy(): ()
 	for _, connection in activeConnections do
 		connection:Disconnect()
 	end
-	table.clear(activeConnections)
 	for _, tween in activeTweens do
 		tween:Cancel()
 	end
-	table.clear(activeTweens)
 	for _, effectPart in partPool do
 		effectPart:Destroy()
 	end
+	table.clear(activeConnections)
+	table.clear(activeTweens)
 	table.clear(partPool)
 	VFXMeshLayers.destroy()
 	if poolFolder then

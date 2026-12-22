@@ -9,6 +9,7 @@ local Workspace = game:GetService("Workspace")
 local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local CombatHudSync = require(script.Parent.CombatHudSync)
+local LobbyMenuView = require(script.Parent.UI.LobbyMenuView)
 
 local ArenaDropController = {}
 
@@ -23,7 +24,7 @@ local scanAccum, initialized = 0, false
 local function makeToastLabel(text: string, color: Color3, host: ScreenGui): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name, label.AnchorPoint = "CurrencyToast", Vector2.new(1, 0)
-	label.Position, label.Size = UDim2.fromScale(0.985, 0.185), UDim2.fromScale(0.18, 0.036)
+	label.Position, label.Size = UDim2.fromScale(0.985, 0.115), UDim2.fromScale(0.18, 0.036)
 	label.BackgroundColor3, label.BackgroundTransparency, label.BorderSizePixel = UITheme.BackgroundDeep, 0.25, 0
 	label.FontFace, label.TextScaled, label.TextColor3 = UITheme.FontDisplay, true, color
 	label.Text, label.ZIndex, label.Parent = text, 24, host
@@ -39,7 +40,7 @@ local function spawnToast(text: string, color: Color3): ()
 	end
 	local label = makeToastLabel(text, color, toastHost)
 	local info = TweenInfo.new(1.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	local goal = { Position = UDim2.fromScale(0.985, 0.14), TextTransparency = 1, BackgroundTransparency = 1 }
+	local goal = { Position = UDim2.fromScale(0.985, 0.08), TextTransparency = 1, BackgroundTransparency = 1 }
 	local tween = TweenService:Create(label, info, goal)
 	activeTweens[#activeTweens + 1] = tween
 	tween.Completed:Once(function()
@@ -75,12 +76,39 @@ local function onEconomySync(payload: any): ()
 	end
 end
 
+local function syncDropLabelsVisibility(): ()
+	local folder = Workspace:FindFirstChild("Drops")
+	if not folder then
+		return
+	end
+	local visible = not LobbyMenuView.isOpen()
+	for _, desc in folder:GetDescendants() do
+		if desc:IsA("BillboardGui") and desc.Enabled ~= visible then
+			desc.Enabled = visible
+		end
+	end
+end
+
+local function onWorkspaceDescendantAdded(desc: Instance): ()
+	if not desc:IsA("BillboardGui") then
+		return
+	end
+	local folder = Workspace:FindFirstChild("Drops")
+	if folder and desc:IsDescendantOf(folder) then
+		desc.Enabled = not LobbyMenuView.isOpen()
+	end
+end
+
 local function scanDrops(dt: number): ()
 	scanAccum += dt
-	if scanAccum < SCAN_INTERVAL or not pickupRemote or not CombatHudSync.isLocalAlive() then
+	if scanAccum < SCAN_INTERVAL then
 		return
 	end
 	scanAccum = 0
+	syncDropLabelsVisibility()
+	if not pickupRemote or not CombatHudSync.isLocalAlive() then
+		return
+	end
 	local player = Players.LocalPlayer
 	local root = player and player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 	local folder = Workspace:FindFirstChild("Drops")
@@ -132,7 +160,9 @@ function ArenaDropController.init(screenGui: ScreenGui): ()
 	if ecoObj and ecoObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = ecoObj.OnClientEvent:Connect(onEconomySync)
 	end
+	connections[#connections + 1] = Workspace.DescendantAdded:Connect(onWorkspaceDescendantAdded)
 	connections[#connections + 1] = RunService.Heartbeat:Connect(scanDrops)
+	syncDropLabelsVisibility()
 	screenGui.Destroying:Once(ArenaDropController.destroy)
 	script.Destroying:Once(ArenaDropController.destroy)
 end

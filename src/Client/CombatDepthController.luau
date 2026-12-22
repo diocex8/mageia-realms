@@ -10,7 +10,8 @@ local ArenaContextBar = require(UIFolder.ArenaContextBar)
 local CombatHudSync, VFXController = require(ClientFolder.CombatHudSync), require(ClientFolder.VFXController)
 local AudioController, AnimController =
 	require(ClientFolder.AudioController), require(ClientFolder.CharacterAnimationController)
-local KeybindController = require(ClientFolder.KeybindController)
+local KeybindController, MouseAimResolver =
+	require(ClientFolder.KeybindController), require(ClientFolder.MouseAimResolver)
 local CombatDepthController = {}
 local M1_DEBOUNCE, EVASIVE_COOLDOWN, SOFT_LOCK_RANGE, SOFT_LOCK_MAX_DEG = 0.28, 12.0, 70.0, 28.0
 local attackRemote: RemoteEvent?, evasiveRemote: RemoteEvent? = nil, nil
@@ -108,8 +109,9 @@ function CombatDepthController.triggerBasicAttack(): boolean
 	end
 	comboStep = CombatBalanceMath.computeM1Step(comboStep, now, lastM1At)
 	lastM1At = now
-	local origin, defaultAim = getOriginAndAim()
-	local aim = CombatDepthController.getSoftLockAim(defaultAim)
+	local origin, _ = getOriginAndAim()
+	local aim = CombatDepthController.getSoftLockAim(MouseAimResolver.resolve(origin))
+	MouseAimResolver.faceDirection(aim)
 	AnimController.play("M1_" .. tostring(comboStep), 0.24)
 	VFXController.playPhase({ spellId = "M1_Hit", phase = "Release", origin = origin + aim * 2.4, aimDirection = aim })
 	AudioController.playUiSfx("Hit" .. tostring(comboStep))
@@ -145,9 +147,9 @@ local function onStateSync(snap: any): ()
 	if typeof(snap.statuses) == "table" then
 		statusExpiries = CombatHudSync.resolveStatusExpiries(snap.statuses)
 	end
+	local baseNow = (typeof(snap.serverNow) == "number") and snap.serverNow or os.clock()
 	if typeof(snap.evasiveReadyAt) == "number" and snap.evasiveReadyAt == snap.evasiveReadyAt then
-		evasiveReadyAt = os.clock()
-			+ math.max(0, snap.evasiveReadyAt - (typeof(snap.serverNow) == "number" and snap.serverNow or os.clock()))
+		evasiveReadyAt = os.clock() + math.max(0, snap.evasiveReadyAt - baseNow)
 	end
 	if snap.resetCooldowns == true then
 		evasiveReadyAt, comboStep = 0, 0
@@ -174,10 +176,8 @@ local function onInputBegan(input: InputObject, processed: boolean): ()
 end
 local function onHeartbeat(): ()
 	local root = lockedModel and lockedModel.Parent and getAliveRoot(lockedModel)
-	local ok = root
-		and CombatHudSync.isLocalAlive()
-		and (root.Position - getOriginAndAim()).Magnitude <= SOFT_LOCK_RANGE
-	if lockedModel and not ok then
+	local distOk = root and (root.Position - getOriginAndAim()).Magnitude <= SOFT_LOCK_RANGE
+	if lockedModel and (not CombatHudSync.isLocalAlive() or not distOk) then
 		clearSoftLock()
 	end
 end

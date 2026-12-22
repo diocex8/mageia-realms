@@ -124,6 +124,12 @@ validado: 2026-12-06
 43. **Poses procedurales de 3 juntas en Luau (`AnimationPoseCurves`) no reemplazan animaciones R15 keyframeadas (video del Dueño tras `045`, 2026-12-21):**
     - **Qué pasó:** Aunque `CharacterAnimationController` cumple `ARCH-05` (`PreSimulation .Transform`, `DistinctFrames = 7/7`), rotar solo `Waist`/`Shoulders` con 3 curvas matemáticas deja al avatar caminando con la animación default de Roblox y moviendo los brazos de forma robótica sin peso en cadera, flexión de rodillas, codos ni follow-through.
     - **Regla anti-repetición:** Dejar de expandir curvas Euler en Luau como sustituto de animación. Los clips de combate y locomoción (`CombatIdle`, `CombatRun`, `M1_1..3`, `Cast_Light`, `Cast_Heavy`, `Dash`, `Guard`, `Ultimate`) deben crearse como **`KeyframeSequence` / `.fbx` R15 reales en Blender o Roblox Animation Editor / Moon Animator 2** aplicando los 4 principios (Anticipación → Overshoot → Hold `0.1 s` → Recuperación), y Luau debe limitarse a orquestación (`Animator:LoadAnimation`), blending, Hitstop (`Track:AdjustSpeed(0)` `0.05 s`), FOV kick (`70→78→70`) y camera shake amortiguado.
+44. **Nombres reales de enums de Flipbook en Roblox Studio: `Enum.ParticleFlipbookLayout` y `Enum.ParticleFlipbookMode` (hallazgo Play Solo `046`, 2026-12-21):**
+    - **Qué pasó:** Asignar `Enum.FlipbookLayout` o `Enum.FlipbookMode` en `ParticleEmitter` falla en runtime y en `selene` porque el prefijo oficial en la API de Roblox es `ParticleFlipbook*`.
+    - **Regla anti-repetición:** Usar siempre `Enum.ParticleFlipbookLayout.Grid4x4` (o `Grid8x8`) y `Enum.ParticleFlipbookMode.OneShot` (o `Loop`) sobre `ParticleEmitter.FlipbookLayout` y `ParticleEmitter.FlipbookMode`.
+45. **Autocancelación de `Windup` en Ultimates al compartir `clearPlayer` con el anclaje de movimiento (hallazgo Play Solo `046`, 2026-12-21):**
+    - **Qué pasó:** `applyUltimateAnchor` liberaba el `WalkSpeed` a los `0.45 s` llamando a `SpellDeliveryService.clearPlayer(player)`, que también invalidaba `windupTokens[userId]` antes de que se cumpliera el `Windup` de `0.65 s`, abortando silenciosamente el impacto del Ultimate.
+    - **Regla anti-repetición:** Mantener `clearAnchor(userId)` estrictamente desacoplado de `clearPlayer(player)`; solo desconexión (`PlayerRemoving`), muerte o `Stun` sobre hechizos `Interruptible` pueden invalidar `windupTokens`.
 
 ## Relacionadas
 - [[wiki/INDEX]]

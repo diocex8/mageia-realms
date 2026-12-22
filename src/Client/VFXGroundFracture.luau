@@ -40,9 +40,13 @@ local function animateSlab(floorPart: BasePart, hitPos: Vector3, radius: number,
 	local angle = (idx / 8) * math.pi * 2 + (idx % 2) * 0.18
 	local radial = Vector3.new(math.cos(angle), 0, math.sin(angle))
 	local basePos = hitPos + radial * math.clamp(radius * 0.55, 2.2, 6.5)
-	local slab = VFXPool.acquireGroundSlab()
+	local slab = VFXPool.acquireGroundSlab(idx)
 	slab.Color, slab.Material, slab.MaterialVariant = floorPart.Color, floorPart.Material, floorPart.MaterialVariant
-	slab.Size = Vector3.new(1.5 + (idx % 3) * 0.4, 0.55 + (idx % 2) * 0.25, 1.3)
+	if slab:IsA("MeshPart") then
+		slab.TextureID = ""
+	end
+	local mult = 0.85 + (idx % 3) * 0.25
+	slab.Size = Vector3.new(2.2 * mult, 0.72 * mult, 1.95 * mult)
 	slab.Transparency = 0
 	local startCf = CFrame.lookAt(basePos - Vector3.new(0, 1.1, 0), basePos + radial)
 	local tilt = math.rad(15 + (idx * 7) % 21)

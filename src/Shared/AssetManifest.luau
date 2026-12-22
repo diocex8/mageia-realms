@@ -117,10 +117,22 @@ local Assets = {
 		Arcane = "rbxassetid://0",
 	},
 	Wordmarks = {
-		Title = "rbxassetid://0",
+		Title = "rbxassetid://100214286295745",
 		Grimoire = "rbxassetid://0",
 		FusionAltar = "rbxassetid://0",
 		RuneForge = "rbxassetid://0",
+	},
+	ArenaProps = {
+		TrimSheet = "rbxassetid://81901513064728",
+		PillarRunic = "rbxassetid://92837758419368",
+		ArchGateway = "rbxassetid://115364395899965",
+		CentralAltar = "rbxassetid://75834131283022",
+		PlatformRim = "rbxassetid://91712102043264",
+		ArcaneGolemBody = "rbxassetid://118033166406867",
+		ManaCrystalFaceted = "rbxassetid://124488959624571",
+		GroundSlab_A = "rbxassetid://123501591530826",
+		GroundSlab_B = "rbxassetid://120638688685339",
+		GroundSlab_C = "rbxassetid://100671916884987",
 	},
 	Animations = {
 		M1_1 = "rbxassetid://0",
@@ -150,5 +162,6 @@ table.freeze(Assets.Audio)
 table.freeze(Assets.SpellPhases)
 table.freeze(Assets.EconomyIcons)
 table.freeze(Assets.Wordmarks)
+table.freeze(Assets.ArenaProps)
 table.freeze(Assets.Animations)
 return table.freeze(Assets)

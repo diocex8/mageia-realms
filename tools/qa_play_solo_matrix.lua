@@ -128,21 +128,26 @@ if hudGui then
 		"Mana=" .. tostring(mpVal and mpVal.Text)
 	)
 
-	-- 4. Regresión Error #37: en Arena (incl. tras pulsar F / combate), 5/5 botones del Dock y 5/5 slots visibles
+	-- 4. Regresión Error #37: en Arena (incl. tras pulsar F / combate), 4/4 Dock Top-Right + Quests Top-Left y 5/5 slots visibles
 	local hudRoot = hudGui:FindFirstChild("HudRoot", true)
 	local dockView = hudGui:FindFirstChild("EconomyDockView", true)
+	local contextBar = hudGui:FindFirstChild("ArenaContextBar", true)
 	if hudRoot and hudRoot:IsA("GuiObject") and hudRoot.Visible and dockView and dockView:IsA("GuiObject") then
 		local missingBtns = {}
-		for _, btnName in { "GRIMOIREButton", "ALTARButton", "SHOPButton", "QUESTSButton", "KEYSButton" } do
+		for _, btnName in { "GRIMOIREButton", "ALTARButton", "SHOPButton", "KEYSButton" } do
 			local btn = dockView:FindFirstChild(btnName, true)
 			if not (btn and btn:IsA("GuiObject") and btn.Visible) then
 				table.insert(missingBtns, btnName)
 			end
 		end
+		local questsCard = contextBar and contextBar:FindFirstChild("QuestProg", true)
+		if not (questsCard and questsCard:IsA("GuiObject") and questsCard.Visible) then
+			table.insert(missingBtns, "TopLeft_QuestProg")
+		end
 		assertCheck(
 			"Error37_AllDockButtonsVisible",
 			#missingBtns == 0,
-			#missingBtns == 0 and "5/5 rail buttons Visible=true" or ("Hidden: " .. table.concat(missingBtns, ", "))
+			#missingBtns == 0 and "4/4 Dock + TopLeft Quests Visible=true" or ("Hidden: " .. table.concat(missingBtns, ", "))
 		)
 
 		local visibleSlots = 0

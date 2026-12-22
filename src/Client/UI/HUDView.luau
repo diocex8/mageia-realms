@@ -184,6 +184,16 @@ function HUDView.updateMana(view: HUDViewHandle, ratio: number, maxAmount: numbe
 	ResourceBar.update(view.Mana, ratio, UITheme.ManaFill, maxAmount)
 end
 
+function HUDView.updateManaAffordability(view: HUDViewHandle, currentMana: number): ()
+	for index = 1, 5 do
+		local slot, spellId = view.Slots[index], view.SlotSpells[index]
+		local def = spellId and SpellDefinitions[spellId]
+		if slot and def then
+			HotbarSlot.setAffordable(slot, currentMana >= def.ManaCost)
+		end
+	end
+end
+
 function HUDView.triggerCooldown(view: HUDViewHandle, slotIndex: number, remaining: number, totalDuration: number?): ()
 	local slot = view.Slots[slotIndex]
 	if slot then

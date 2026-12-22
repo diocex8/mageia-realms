@@ -1,0 +1,95 @@
+{
+  "total_tris": 4804,
+  "assets": {
+    "arena_pillar_runic": {
+      "tris": 744,
+      "budget": 2800,
+      "fbx_bytes": 38892,
+      "size_studs": [
+        6.65,
+        6.65,
+        26.4
+      ]
+    },
+    "arena_arch_gateway": {
+      "tris": 776,
+      "budget": 3500,
+      "fbx_bytes": 38508,
+      "size_studs": [
+        23.4,
+        4.4,
+        25.0
+      ]
+    },
+    "arena_central_altar": {
+      "tris": 1480,
+      "budget": 3200,
+      "fbx_bytes": 57676,
+      "size_studs": [
+        31.0,
+        31.0,
+        2.7
+      ]
+    },
+    "arena_platform_rim": {
+      "tris": 308,
+      "budget": 2400,
+      "fbx_bytes": 25260,
+      "size_studs": [
+        27.0,
+        4.72,
+        4.6
+      ]
+    },
+    "arcane_golem_body": {
+      "tris": 1036,
+      "budget": 3500,
+      "fbx_bytes": 49180,
+      "size_studs": [
+        5.9,
+        5.17,
+        7.97
+      ]
+    },
+    "mana_crystal_faceted": {
+      "tris": 220,
+      "budget": 1000,
+      "fbx_bytes": 26076,
+      "size_studs": [
+        2.36,
+        2.23,
+        2.75
+      ]
+    },
+    "ground_slab_a": {
+      "tris": 92,
+      "budget": 400,
+      "fbx_bytes": 19276,
+      "size_studs": [
+        2.49,
+        2.19,
+        0.69
+      ]
+    },
+    "ground_slab_b": {
+      "tris": 80,
+      "budget": 400,
+      "fbx_bytes": 18732,
+      "size_studs": [
+        1.99,
+        1.7,
+        0.61
+      ]
+    },
+    "ground_slab_c": {
+      "tris": 68,
+      "budget": 400,
+      "fbx_bytes": 18172,
+      "size_studs": [
+        1.99,
+        1.79,
+        0.61
+      ]
+    }
+  }
+}

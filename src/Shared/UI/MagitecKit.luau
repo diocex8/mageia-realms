@@ -1,9 +1,8 @@
 --!strict
 -- Design System declarativo Magitec (ARCH-02): primitivas, medallón sin doble engranaje, atlas y crestas.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
-local UITheme = require(ReplicatedStorage.Shared.UITheme)
-
+local AssetManifest, UITheme =
+	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.UITheme)
 local MagitecKit = {}
 export type SpriteAtlasSpec = { uri: string, rectOffset: Vector2?, rectSize: Vector2? }
 
@@ -68,6 +67,13 @@ function MagitecKit.applyGlossyFill(target: GuiObject, topC: Color3, midC: Color
 	grad.Parent = target
 	return grad
 end
+local function addFitSprite(parent: GuiObject, name: string, uri: string, size: UDim2): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name, img.BackgroundTransparency, img.ScaleType = name, 1, Enum.ScaleType.Fit
+	img.AnchorPoint, img.Position, img.Size, img.Parent = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), size, parent
+	MagitecKit.applySpriteAtlas(img, uri)
+	return img
+end
 local function makePip(parent: GuiObject, name: string, rect: { number }, color: Color3): Frame
 	local pip = Instance.new("Frame")
 	pip.Name, pip.AnchorPoint = name, Vector2.new(0.5, 0.5)
@@ -86,17 +92,12 @@ function MagitecKit.createCrestBadge(parent: GuiObject, accent: Color3, pos: UDi
 	MagitecKit.applyBevelStroke(root, UITheme.DivineGold, 1.4, UITheme.DivineGoldDark)
 	local spriteUri = AssetManifest.UI.ArcaneCrestEmblem
 	if hasAsset(spriteUri) then
-		local img = Instance.new("ImageLabel")
-		img.Name, img.BackgroundTransparency, img.ScaleType = "CrestSprite", 1, Enum.ScaleType.Fit
-		img.Size, img.ImageColor3, img.Parent = UDim2.fromScale(1.12, 1.12), accent, root
-		img.AnchorPoint, img.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
-		MagitecKit.applySpriteAtlas(img, spriteUri)
+		addFitSprite(root, "CrestSprite", spriteUri, UDim2.fromScale(1.12, 1.12)).ImageColor3 = accent
 	else
 		local ring = makePip(root, "OuterStar", { 0.5, 0.5, 0.72, 45 }, accent)
 		ring.BackgroundTransparency = 0.25
 		MagitecKit.applyCorner(ring, UDim.new(0.18, 0))
-		local core = makePip(root, "InnerJewel", { 0.5, 0.5, 0.42, 0 }, UITheme.SheenLight)
-		MagitecKit.applyCorner(core, UDim.new(1, 0))
+		MagitecKit.applyCorner(makePip(root, "InnerJewel", { 0.5, 0.5, 0.42, 0 }, UITheme.SheenLight), UDim.new(1, 0))
 	end
 	return root
 end
@@ -137,14 +138,6 @@ local function buildMedallionFallback(med: Frame): ()
 	MagitecKit.applyCorner(oct, UDim.new(0.24, 0))
 	MagitecKit.applyBevelStroke(oct, UITheme.DivineGold, 2.2, UITheme.DivineGoldDark)
 	buildMedallionWell(oct, 0.80)
-end
-local function addFitSprite(parent: GuiObject, name: string, uri: string, size: UDim2): ImageLabel
-	local img = Instance.new("ImageLabel")
-	img.Name, img.BackgroundTransparency, img.ScaleType = name, 1, Enum.ScaleType.Fit
-	img.AnchorPoint, img.Position, img.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), size
-	img.Parent = parent
-	MagitecKit.applySpriteAtlas(img, uri)
-	return img
 end
 function MagitecKit.createMedallionFrame(parent: GuiObject, elementId: string): Frame
 	local med = Instance.new("Frame")
@@ -199,14 +192,27 @@ function MagitecKit.applyRuneHeader(parent: GuiObject, titleText: string, accent
 	local cap = Instance.new("UITextSizeConstraint")
 	cap.MaxTextSize, cap.MinTextSize, cap.Parent = 22, 5, lbl
 	local rule = Instance.new("Frame")
-	rule.Name, rule.BorderSizePixel = "RuneRule", 0
-	rule.Position, rule.Size = UDim2.fromScale(0, yRule), UDim2.fromScale(1, 0.004)
-	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, parent
+	rule.Name, rule.BorderSizePixel, rule.Position, rule.Size, rule.BackgroundColor3, rule.Parent =
+		"RuneRule", 0, UDim2.fromScale(0, yRule), UDim2.fromScale(1, 0.004), UITheme.DivineGoldDark, parent
 	local pip = Instance.new("Frame")
-	pip.Name, pip.AnchorPoint, pip.Rotation = "RulePip", Vector2.new(0.5, 0.5), 45
-	pip.Position, pip.Size = UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(8, 8)
-	pip.BackgroundColor3, pip.BorderSizePixel, pip.Parent = UITheme.DivineGold, 0, rule
+	pip.Name, pip.AnchorPoint, pip.Rotation, pip.Position, pip.Size, pip.BackgroundColor3, pip.BorderSizePixel, pip.Parent =
+		"RulePip",
+		Vector2.new(0.5, 0.5),
+		45,
+		UDim2.fromScale(0.5, 0.5),
+		UDim2.fromOffset(8, 8),
+		UITheme.DivineGold,
+		0,
+		rule
 	return lbl
 end
 
+function MagitecKit.applyHorizontalScrim(parent: GuiObject): UIGradient
+	local grad = Instance.new("UIGradient")
+	grad.Name, grad.Rotation, grad.Parent = "HorizontalScrim", 0, parent
+	local k0, k1, k2 =
+		NumberSequenceKeypoint.new(0, 0.18), NumberSequenceKeypoint.new(0.6, 0.55), NumberSequenceKeypoint.new(1, 1)
+	grad.Transparency = NumberSequence.new({ k0, k1, k2 })
+	return grad
+end
 return table.freeze(MagitecKit)

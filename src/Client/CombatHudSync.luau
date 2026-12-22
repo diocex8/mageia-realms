@@ -79,6 +79,8 @@ end
 function CombatHudSync.updateMana(hudHandle: any, ratio: number, maxMana: number?): ()
 	if hudHandle then
 		HUDView.updateMana(hudHandle, ratio, maxMana)
+		local pool = (typeof(maxMana) == "number" and maxMana > 0) and maxMana or 100
+		HUDView.updateManaAffordability(hudHandle, math.clamp(ratio, 0, 1) * pool)
 	end
 end
 

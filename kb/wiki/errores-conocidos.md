@@ -130,6 +130,15 @@ validado: 2026-12-06
 45. **Autocancelación de `Windup` en Ultimates al compartir `clearPlayer` con el anclaje de movimiento (hallazgo Play Solo `046`, 2026-12-21):**
     - **Qué pasó:** `applyUltimateAnchor` liberaba el `WalkSpeed` a los `0.45 s` llamando a `SpellDeliveryService.clearPlayer(player)`, que también invalidaba `windupTokens[userId]` antes de que se cumpliera el `Windup` de `0.65 s`, abortando silenciosamente el impacto del Ultimate.
     - **Regla anti-repetición:** Mantener `clearAnchor(userId)` estrictamente desacoplado de `clearPlayer(player)`; solo desconexión (`PlayerRemoving`), muerte o `Stun` sobre hechizos `Interruptible` pueden invalidar `windupTokens`.
+46. **Ventana de Roblox Studio minimizada pausa el swapchain 3D en `screen_capture` (hallazgo Play Solo `047`, 2026-12-22):**
+    - **Qué pasó:** Cuando la ventana de Roblox Studio está minimizada en Windows (`(-32000, -32000)`), `screen_capture` captura solo el overlay UI sobre fondo blanco vacío sin renderizar el viewport 3D.
+    - **Regla anti-repetición:** Antes de ejecutar cualquier captura QA vía Studio MCP, restaurar la ventana de Roblox Studio (`SW_SHOWNOACTIVATE`) y verificar visualmente que la escena 3D (Arena, cielo, avatar) aparezca en el archivo exportado.
+47. **Importador FBX de Roblox Open Cloud mapea `1 m = 1 stud` (hallazgo Blender `047`, 2026-12-22):**
+    - **Qué pasó:** Los modelos exportados desde Blender usando escala métrica `0.28 m = 1 stud` se importaron `3.57×` más pequeños al subirse vía Open Cloud Assets API.
+    - **Regla anti-repetición:** Al exportar `.fbx` para Open Cloud, o bien modelar a `1.0 unit = 1 stud` o aplicar consistentemente el factor `1 / 0.28` en el pipeline de importación (`VFXPrefabLoader` / ensamblaje Studio) verificando el `Size` final en studs.
+48. **Z-Fighting por superficies coplanares (`Baseplate` vs `ArenaGeometry` vs anillos del altar) y solape `ZIndex` Lobby vs Modales (hallazgo visual del Dueño tras `047`, 2026-12-22):**
+    - **Qué pasó:** Dejar el `Baseplate` original a la misma altura `Y` que la plataforma circular de la Arena y apilar anillos de `arena_central_altar` a cotas idénticas (`top = 0.75`) produce parpadeo/superposición (*Z-fighting*) al mover la cámara. Además, `LobbyMenuView` (`ZIndex 8–10`) quedaba encima del backdrop de `ModalKit` (`ZIndex 9`), solapando botones del Lobby con modales abiertos y dejando visible `ADMIN [F8]` en el menú principal.
+    - **Regla anti-repetición:** (1) Retirar o bajar el `Baseplate` (`Y = -10`, `Transparency = 1`, `CanCollide = false`) y mantener `>= 0.14 studs` de separación vertical entre planos horizontales de un mismo mesh; (2) Escalonar estrictamente capas UI (`LobbyMenuView <= 5`, `HUD = 6–8`, `ModalKit Backdrop = 15`, `Modales = 20`) ocultando `LeftRail` y `ADMIN [F8]` cuando corresponde.
 
 ## Relacionadas
 - [[wiki/INDEX]]

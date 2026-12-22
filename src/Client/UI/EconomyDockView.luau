@@ -93,7 +93,7 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 		isAccent and UITheme.RunicCrystal or UITheme.DivineGold
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = labelText .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.204, 0), UDim2.fromScale(0.192, 1)
+	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.254, 0), UDim2.fromScale(0.238, 1)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.Parent =
 		UITheme.SheenLight, 0.04, 0, rail
 	ModalKit.styleSurface(btn, border)
@@ -101,7 +101,7 @@ local function makeRailButton(rail: Frame, labelText: string, index: number, onC
 	if stroke then
 		tabStrokes[labelText] = stroke
 	end
-	local caption = ModalKit.makeLabel(btn, "Label", 10)
+	local caption = ModalKit.makeLabel(btn, "Label", 11)
 	caption.Position, caption.Size = UDim2.fromScale(0.06, 0.14), UDim2.fromScale(0.88, 0.72)
 	caption.FontFace, caption.TextXAlignment, caption.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, labelText
 	caption.TextColor3 = isAccent and UITheme.DivineGold or UITheme.TextPrimary
@@ -169,8 +169,7 @@ local function buildActionRail(root: Frame, actions: DockActions?): ()
 	makeRailButton(rail, "GRIMOIRE", 1, actions and actions.OnGrimoire)
 	makeRailButton(rail, "ALTAR", 2, actions and actions.OnAltar)
 	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
-	makeRailButton(rail, "QUESTS", 4, actions and actions.OnQuests)
-	makeRailButton(rail, "KEYS", 5, actions and actions.OnKeys)
+	makeRailButton(rail, "KEYS", 4, actions and actions.OnKeys)
 	local tip = ModalKit.makeLabel(root, "CurrencyTooltip", 11)
 	tip.Position, tip.Size = UDim2.fromScale(0, -0.26), UDim2.fromScale(1, 0.24)
 	tip.FontFace, tip.TextColor3, tip.TextXAlignment, tip.Visible =

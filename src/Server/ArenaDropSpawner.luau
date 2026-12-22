@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local ArenaDropService = require(script.Parent.ArenaDropService)
 
@@ -50,6 +51,23 @@ local function attachDropLabel(part: BasePart, text: string, color: Color3): ()
 	label.Parent = board
 end
 
+local function attachCrystalVisual(part: BasePart, tint: Color3): ()
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local vfx = assets and assets:FindFirstChild("VFX")
+	local prefab = vfx and vfx:FindFirstChild("ManaCrystalFaceted")
+	if not (prefab and prefab:IsA("MeshPart")) then
+		return
+	end
+	part.Transparency = 1
+	local crystal = prefab:Clone()
+	crystal.Name, crystal.Anchored = "CrystalMesh", true
+	crystal.CanCollide, crystal.CanTouch, crystal.CanQuery, crystal.CastShadow = false, false, false, false
+	crystal.Material, crystal.TextureID = Enum.Material.SmoothPlastic, AssetManifest.ArenaProps.TrimSheet
+	crystal.CFrame, crystal.Parent = part.CFrame, part
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Brightness, glow.Range, glow.Parent = tint, 2.0, 12, crystal
+end
+
 local function styleDropPart(dropId: string, spec: DropSpec): ()
 	local folder = Workspace:FindFirstChild("Drops")
 	if not folder then
@@ -61,6 +79,9 @@ local function styleDropPart(dropId: string, spec: DropSpec): ()
 			child.Shape, child.Size, child.Color = Enum.PartType.Ball, Vector3.new(1.5, 1.5, 1.5), tint
 			child:SetAttribute("MageiaDropId", dropId)
 			child:SetAttribute("MageiaDropType", spec.dropType)
+			if spec.dropType == "ManaCrystal" then
+				attachCrystalVisual(child, tint)
+			end
 			attachDropLabel(child, spec.label, tint)
 			break
 		end

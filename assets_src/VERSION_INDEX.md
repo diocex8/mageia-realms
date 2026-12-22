@@ -9,14 +9,17 @@
 | Subcarpeta / Archivo | Estado | Uso en el juego |
 |---|---|---|
 | `branding/game_icon_mageia_realms_512.png` | ✅ Activo | Icono oficial `512×512` de la experiencia en Roblox Creator Hub (Obsidiana + Oro Celestial + Cristal Rúnico `#7EE8FA`). |
-| `branding/wordmark_mageia_realms_transparent.png` | ✅ Activo | Logo transparente (`1024×880`) para `AssetManifest.Wordmarks.Title` en `LobbyMenuView.luau` y `LoadingScreen.luau`. |
+| `branding/wordmark_mageia_realms_transparent.png` | ✅ Activo (`rbxassetid://100214286295745`) | Logo transparente (`1024×880`) subido a Open Cloud y cableado en `AssetManifest.Wordmarks.Title` (`LobbyMenuView` + `LoadingScreen`). |
 | `branding/wordmark_mageia_realms_banner.png` | ✅ Activo | Versión panorámica `16:9` original del Dueño para Thumbnail / portada. |
 | `branding/game_icon_mageia_realms_source.jpg` | ✅ Fuente | Master `1024×1024` retocado del icono oficial. |
 | `hud_endcap_left.png` / `hud_endcap_right.png` | ✅ Activo | End-Caps Compuesto 3 Partes (`ScaleType.Fit`) de las barras Health y Mana. |
 | `hud_octagon_medallion.png` | ✅ Activo | Marco octogonal del medallón elemental (en 3C ocultar `buildMedallionCore` detrás para evitar doble figura). |
 | `arcane_loading_ring_outer.png` / `inner.png` | ✅ Activo | Anillos giratorios del `LoadingScreen` (*Astrolabe Awakening*). |
 | `hud_arcane_crest_emblem.png` / `hud_element_core_sigil.png` | 🟡 Transicional | Sprites geométricos temporales — **reemplazar en Bloque 3C** por los 7 blasones elementales reales de ForgeGUI (Style Lock). |
-| `vfx/*.fbx` (`18` mallas) | ✅ Activo | Prefabs 3D Blender insertados en `Mageia Realms Dev v7` (`ReplicatedStorage/Assets/VFX`). |
+| `vfx/*.fbx` (`18` mallas) | ✅ Activo | Prefabs 3D Blender insertados en `Mageia Realms Dev` (`ReplicatedStorage/Assets/VFX`). |
+| `arena/*.fbx` (`9` mallas) + `arena/arena_trim_sheet_1024.png` | ✅ Activo (`rbxassetid://81901513064728`) | Paquete 3D Paso 2A (`ArenaPillarRunic`, `ArenaArchGateway`, `ArenaCentralAltar`, `ArenaPlatformRim`, `ArcaneGolemBody`, `ManaCrystalFaceted`, `GroundSlab_A/B/C`) integrado en `Mageia Realms Dev v17` (`Workspace/ArenaGeometry` + `ReplicatedStorage/Assets/VFX`). |
+| `style_lock_v3/{Fire_1,Element_Fire,Currency_Essences}.png` | 🟡 En revisión Dueño | 3 piezas maestras Style Lock (`512×512` RGBA transparente, estilo *Hades* × *Genshin*) esperando OK del Dueño para Paso 2B. |
+| `qa_bloque3c_p2a/p2a_*.jpg` (`3` capturas `1280×720`) | ✅ Evidencia QA | Capturas reales con mundo 3D visible de Paso 2A (`main_menu_inworld`, `arena_golem_crystal`, `combat_fracture_slabs`). |
 
 ---
 

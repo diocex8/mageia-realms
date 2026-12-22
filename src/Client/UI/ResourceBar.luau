@@ -23,9 +23,9 @@ local function createExternalHeader(group: GuiObject, labelText: string, isHealt
 	header.Position, header.Size = UDim2.fromScale(0.068, 0), UDim2.fromScale(0.45, 0.34)
 	header.Text, header.FontFace = string.upper(labelText), UITheme.FontLabel
 	header.TextColor3 = isHealth and UITheme.DivineGold or UITheme.RunicCrystal
-	header.TextStrokeColor3, header.TextStrokeTransparency = UITheme.ShadowTint, 0.78
+	header.TextStrokeColor3, header.TextStrokeTransparency = UITheme.BackgroundDeep, 0.25
 	header.TextXAlignment, header.TextScaled, header.ZIndex, header.Parent = Enum.TextXAlignment.Left, true, 5, group
-	addTextCap(header, 11)
+	addTextCap(header, 12)
 	local padding = Instance.new("UIPadding")
 	padding.PaddingLeft, padding.Parent = UDim.new(0.01, 0), header
 end

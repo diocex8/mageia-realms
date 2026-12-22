@@ -1,6 +1,7 @@
 --!strict
--- Constructor estilizado del Gólem Arcano de entrenamiento (100% tokens UITheme, cero Color3/Tween en servidor).
+-- Constructor del Gólem Arcano 3D (MeshPart Blender con Trim Sheet + fallback estilizado en tokens UITheme).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 
 local DummyRigBuilder = {}
@@ -10,8 +11,7 @@ local function makePart(name: string, size: Vector3, color: Color3, parent: Inst
 	part.Name, part.Size, part.Color = name, size, color
 	part.Anchored, part.CanCollide = true, true
 	part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	part.Material = Enum.Material.SmoothPlastic
-	part.Parent = parent
+	part.Material, part.Parent = Enum.Material.SmoothPlastic, parent
 	return part
 end
 
@@ -21,59 +21,50 @@ local function makeDecor(name: string, size: Vector3, color: Color3, parent: Ins
 	return part
 end
 
-local function buildPedestal(model: Model, center: Vector3): ()
+local function buildFallbackVisuals(model: Model, center: Vector3): ()
 	local base = makePart("PedestalBase", Vector3.new(5.4, 0.65, 5.4), UITheme.BackgroundDeep, model)
 	base.Material, base.CFrame = Enum.Material.Slate, CFrame.new(center + Vector3.new(0, -3.55, 0))
-	local step = makePart("PedestalStep", Vector3.new(4.1, 0.55, 4.1), UITheme.SurfacePanel, model)
-	step.Material, step.CFrame = Enum.Material.Slate, CFrame.new(center + Vector3.new(0, -2.95, 0))
-	local ring = makeDecor("RunicRing", Vector3.new(0.18, 4.5, 4.5), UITheme.RunicCrystal, model)
-	ring.Shape, ring.Material = Enum.PartType.Cylinder, Enum.Material.Neon
-	ring.CFrame = CFrame.new(center + Vector3.new(0, -2.62, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	local pillar = makePart("SupportColumn", Vector3.new(1.3, 1.5, 1.1), UITheme.BackgroundDeep, model)
-	pillar.CFrame = CFrame.new(center + Vector3.new(0, -2.05, 0))
-end
-
-local function buildArmorAndArms(model: Model, center: Vector3): ()
-	local belt = makeDecor("WaistTrim", Vector3.new(2.5, 0.32, 1.65), UITheme.DivineGold, model)
-	belt.CFrame = CFrame.new(center + Vector3.new(0, -1.15, 0))
-	local trim = makeDecor("ChestTrim", Vector3.new(2.65, 0.36, 1.7), UITheme.DivineGold, model)
-	trim.CFrame = CFrame.new(center + Vector3.new(0, 1.35, 0))
 	local core = makeDecor("ChestCore", Vector3.new(1.05, 1.05, 0.45), UITheme.RunicCrystal, model)
 	core.Material, core.CFrame =
 		Enum.Material.Neon, CFrame.new(center + Vector3.new(0, 0.35, 0.82)) * CFrame.Angles(0, 0, math.rad(45))
-	local leftPauldron = makeDecor("LeftPauldron", Vector3.new(1.15, 1.05, 1.55), UITheme.DivineGoldDark, model)
-	leftPauldron.CFrame = CFrame.new(center + Vector3.new(-1.8, 1.25, 0)) * CFrame.Angles(0, 0, math.rad(16))
-	local rightPauldron = makeDecor("RightPauldron", Vector3.new(1.35, 1.2, 1.65), UITheme.DivineGold, model)
-	rightPauldron.CFrame = CFrame.new(center + Vector3.new(1.85, 1.35, 0)) * CFrame.Angles(0, 0, math.rad(-14))
-	local leftArm = makePart("LeftArm", Vector3.new(0.85, 2.3, 0.95), UITheme.SurfaceElevated, model)
-	leftArm.CFrame = CFrame.new(center + Vector3.new(-1.95, 0.0, 0.35)) * CFrame.Angles(math.rad(-22), 0, math.rad(12))
-	local rightArm = makePart("RightArm", Vector3.new(0.95, 2.4, 1.0), UITheme.SurfaceElevated, model)
-	rightArm.CFrame = CFrame.new(center + Vector3.new(2.0, -0.05, 0.55))
-		* CFrame.Angles(math.rad(-38), 0, math.rad(-10))
-end
-
-local function buildHeadAndCrown(model: Model, center: Vector3): Part
-	local head = makePart("Head", Vector3.new(1.7, 1.75, 1.65), UITheme.SurfacePanel, model)
-	head.CFrame = CFrame.new(center + Vector3.new(0, 2.65, 0))
-	local visor = makeDecor("Visor", Vector3.new(1.35, 0.28, 0.25), UITheme.RunicCrystal, model)
-	visor.Material, visor.CFrame = Enum.Material.Neon, CFrame.new(center + Vector3.new(0, 2.75, 0.78))
+	local leftP = makeDecor("LeftPauldron", Vector3.new(1.15, 1.05, 1.55), UITheme.DivineGoldDark, model)
+	leftP.CFrame = CFrame.new(center + Vector3.new(-1.8, 1.25, 0)) * CFrame.Angles(0, 0, math.rad(16))
+	local rightP = makeDecor("RightPauldron", Vector3.new(1.35, 1.2, 1.65), UITheme.DivineGold, model)
+	rightP.CFrame = CFrame.new(center + Vector3.new(1.85, 1.35, 0)) * CFrame.Angles(0, 0, math.rad(-14))
 	local crown = makeDecor("RunicCrown", Vector3.new(0.16, 2.35, 2.35), UITheme.DivineGold, model)
 	crown.Shape, crown.Material = Enum.PartType.Cylinder, Enum.Material.Neon
 	crown.CFrame = CFrame.new(center + Vector3.new(0, 3.95, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	return head
+end
+
+local function attachBlenderGolem(model: Model, center: Vector3): boolean
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local vfx = assets and assets:FindFirstChild("VFX")
+	local prefab = vfx and vfx:FindFirstChild("ArcaneGolemBody")
+	if not (prefab and prefab:IsA("MeshPart")) then
+		return false
+	end
+	local mesh = prefab:Clone()
+	mesh.Name, mesh.Anchored = "GolemSculptMesh", true
+	mesh.CanCollide, mesh.CanTouch, mesh.CanQuery, mesh.CastShadow = false, false, false, true
+	mesh.Material, mesh.TextureID = Enum.Material.SmoothPlastic, AssetManifest.ArenaProps.TrimSheet
+	mesh.CFrame = CFrame.new(center + Vector3.new(0, 0.15, 0))
+	mesh.Parent = model
+	local aura = Instance.new("PointLight")
+	aura.Color, aura.Brightness, aura.Range, aura.Parent = UITheme.RunicCrystal, 1.8, 14, mesh
+	return true
 end
 
 local function buildBillboard(adornee: Part, maxHealth: number): ()
 	local board = Instance.new("BillboardGui")
 	board.Name, board.Size = "GolemStatusBillboard", UDim2.fromScale(7.0, 1.6)
-	board.StudsOffset, board.AlwaysOnTop, board.MaxDistance = Vector3.new(0, 2.8, 0), true, 100
+	board.StudsOffset, board.AlwaysOnTop, board.MaxDistance = Vector3.new(0, 2.4, 0), false, 90
 	board.Adornee, board.Parent = adornee, adornee
 	local title = Instance.new("TextLabel")
 	title.Name, title.BackgroundTransparency = "HpLabel", 1
 	title.Size, title.Position = UDim2.fromScale(1, 0.52), UDim2.fromScale(0, 0)
 	title.FontFace, title.TextScaled = UITheme.FontDisplay, true
 	title.TextColor3, title.TextStrokeColor3 = UITheme.DivineGold, UITheme.BackgroundDeep
-	title.TextStrokeTransparency = 0.35
+	title.TextStrokeTransparency = 0.25
 	title.Text = string.format("ARCANE GOLEM · %d / %d", maxHealth, maxHealth)
 	title.Parent = board
 	local track = Instance.new("Frame")
@@ -111,11 +102,15 @@ function DummyRigBuilder.build(center: Vector3, name: string, dummyId: string, m
 	local model = Instance.new("Model")
 	model.Name = name
 	model:SetAttribute("MageiaDummyId", dummyId)
-	local root = makePart("HumanoidRootPart", Vector3.new(2.4, 3.0, 1.55), UITheme.SurfacePanel, model)
-	root.CFrame = CFrame.new(center)
-	buildPedestal(model, center)
-	buildArmorAndArms(model, center)
-	local head = buildHeadAndCrown(model, center)
+	local hasMesh = attachBlenderGolem(model, center)
+	local root = makePart("HumanoidRootPart", Vector3.new(3.0, 6.2, 2.4), UITheme.SurfacePanel, model)
+	root.CFrame, root.Transparency = CFrame.new(center), hasMesh and 1 or 0
+	local head = makePart("Head", Vector3.new(1.7, 1.75, 1.65), UITheme.SurfacePanel, model)
+	head.CFrame, head.Transparency, head.CanCollide =
+		CFrame.new(center + Vector3.new(0, 2.8, 0)), hasMesh and 1 or 0, false
+	if not hasMesh then
+		buildFallbackVisuals(model, center)
+	end
 	buildBillboard(head, maxHealth)
 	local humanoid = Instance.new("Humanoid")
 	humanoid.DisplayName, humanoid.DisplayDistanceType = "Arcane Golem", Enum.HumanoidDisplayDistanceType.None

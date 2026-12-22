@@ -45,7 +45,13 @@
         "$properties": {
           "CelestialBodiesShown": true,
           "MoonAngularSize": 14,
-          "StarCount": 3000
+          "StarCount": 3000,
+          "SkyboxBk": "rbxassetid://600830446",
+          "SkyboxDn": "rbxassetid://600831635",
+          "SkyboxFt": "rbxassetid://600832720",
+          "SkyboxLf": "rbxassetid://600886090",
+          "SkyboxRt": "rbxassetid://600833862",
+          "SkyboxUp": "rbxassetid://600835177"
         }
       },
       "Atmosphere": {

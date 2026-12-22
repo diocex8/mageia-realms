@@ -1,19 +1,18 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-21 · **Fase Activa:** 🟡 **`M6.5` — `044`+`045` APROBADOS EN INGENIERÍA/GATES (`4/4 CHECK`, `5/5 ARCH`, `93/93 TEST`, `8/8 LUNE`) PERO RECHAZADOS PARA CIERRE VISUAL TRAS VIDEO REAL DEL DUEÑO · Abierto Bloque 3C (Pivot Arte Real + Fixes `#38/#39/#41/#42/#43`).**
+> **Última actualización:** 2026-12-21 · **Fase Activa:** 🟢 **`M6.5` — Bloque 3C Paso 1 (`046`) COMPLETADO (`--check-rules 21/23 PASS`, `4/4 CHECK`, `5/5 ARCH`, `99/99 TEST`, `8/8 LUNE`, Play Solo `0` errores) · Batuta devuelta al Arquitecto para auditar `046` y lanzar Paso 2 (Assets Reales).**
 
 | Campo | Valor Actual |
 |---|---|
-| **Último push / pull** | **Pull/Auditoría:** Arquitecto (2026-12-21 sobre `044`–`045` + video real `00:00–00:15` + 4 capturas) · **Batuta:** **Antigravity** (ejecutar **Bloque 3C** según `prompts/2026-12-21-m65-bloque3c-pivot-arte-real-vfx-cohesion.md`) |
-| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` activas en `tickets/hacer/`. Suite actual: **`93/93` Python OK** (`0` cambios en `tests/*.py`), **`8/8` Lune PASS**. Nuevo comando **`python main.py --check-assets`** para medir cobertura real de `AssetManifest.luau`. |
-| **Diagnóstico Video + Assets (`#41`–`#43`)** | Ingeniería/Seguridad: **sólida**. Problema raíz: `AssetManifest.luau` sigue en **`0/35` iconos, `0/11` animaciones R15, `0/2` flipbooks VFX, `0/38` sonidos y `0/9` economy/wordmarks** (`29/124` = `23.4%`, solo `11/11` UI + `18/18` VFXMeshes). Además en video real se detectaron: `MANA ORB` rojo + `BillboardGui` gigante (`#41`), Top-Left pisado por menú Roblox + Top-Right con clipping + medallón doble-engranaje + rombo repetido 16 veces (`#42`), poses procedurales rígidas (`#43`), y Arena/Dummies de primitivas sin Flipbooks ni `Windup` servidor (`#38/#39`). |
-| **Bloque 3C (Activo)** | **Pista 1 (Código/Cohesión/Game Feel):** Fixes `#41`, `#38` (proyectil sincronizado `castId` + Flipbooks `4×4` + pool), `#39` (`Windup` servidor + `Interruptible`), cohesión visual HUD (obsidiana+oro, Top-Left/Top-Right sin solapes a `1280×720`, sin doble medallón ni texto borroso), y Game Feel (`FOV kick 70→78→70`, resorte de cámara, Hitstop `0.05 s` + `Highlight` blanco). **Pista 2 (Assets Reales):** Arena 3D + Gólem 3D + Cristal de Maná en Blender 3.6 LTS, 8 Flipbooks `4×4` reales, iconos silueta únicos por elemento/hechizo y clips R15 reales (Blender/Animation Editor). |
-| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#43`** (`#38/#39/#41/#42/#43` abiertos para Bloque 3C). |
-| **Gate actual en disco** | `python main.py --check` **`4/4 [PASS]`** · `python main.py --check-arch` **`5/5 [PASS]`** · `python main.py --test` **`93/93 OK`** · `python main.py --check-assets` **`29/124` (`23.4%` — deuda activa de assets reales)**. |
+| **Último push / pull** | **Push:** Antigravity (`046`, merge `--no-ff` de `feat/m65-bloque3c-paso1-codigo-vfx` en `origin/main`) · **Batuta:** **Arquitecto** (auditar `046` + capturas `assets_src/exports/qa_bloque3c/` y abrir **Bloque 3C Paso 2**) |
+| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` activas en `tickets/hacer/`. Suite actual: **`99/99` Python OK** (`0` cambios en `tests/*.py`), **`8/8` Lune PASS**, **`python main.py --check-rules` = `21/23 PASS (91.3%)`** (`INICIO 7/7`, `MEDIO 8/10`, `FINAL 6/6`). |
+| **Bloque 3C — Paso 1 (`046`)** | ✅ **Cerrado en código y Play Solo:** Fix `#41` (`ManaCrystal` azul `ManaGlow` + `BillboardGui` `112×24` Offset), Fix `#42` (medallón sin doble engranaje, etiquetas limpias, Top-Left `screenY=69px` con barra `QUESTS`, Top-Right sin clipping, `ADMIN [F8]` Bottom-Right, `GuiService.SelectedObject` Gamepad, `MagitecKit.applySpriteAtlas`), Fix `#39` (`Windup` servidor + `Interruptible`), Fix `#38` (`VFXPool` `140L`, `VFXGroundFracture` heredando `Slate` del `Baseplate` con `peakSlabs=8 → 0/8`, Flipbook `Grid4x4`/`OneShot` + `SmokeEmitter`, `0` Neon plano, proyectil sincronizado/cancelado por `castId`), Juice (`FOV 70→78→70`, Hitstop `0.05s` + `Highlight` blanco) y `Lighting.Sky` `6/6` caras. |
+| **Bloque 3C — Paso 2 (Pendiente)** | Cerrar `R-MED-03` (`AssetManifest.Icons` 35/35) y `R-MED-04` (`AssetManifest.EconomyIcons` 5/5) para **`23/23 PASS`** + Arena 3D + Gólem 3D + Cristal de Maná en Blender 3.6 LTS + 8 Flipbooks `4×4` reales + clips R15. |
+| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#43`** (`#38/#39/#41/#42` cerrados en `046`; `#43` clips R15 reales abierto para Paso 2). |
+| **Gate actual en disco** | `stylua --check` `0` · `selene src/` `0/0/0` · Lune `8/8` (`100%`) · `--check` **`4/4 [PASS]`** · `--check-arch` **`5/5 [PASS]`** · `--check-rules` **`21/23 PASS`** · `--test` **`99/99 OK`** · `rojo build` `EXIT 0` · Play Solo **`0` errores**. |
 
 ## Pendientes del Dueño
-1. Decidir si para **Pista 2** (Iconos de los 7 elementos/hechizos y Clips R15 clave) prefiere: (a) que Antigravity genere/exporte el primer set vía Blender/SVG limpio para iterar rápido, o (b) co-producir los clips R15 principales en **Roblox Animation Editor / Moon Animator 2** (toma ~15 min y eleva la calidad 10× frente a poses generadas por script).
+1. Decidir para **Paso 2** si co-producimos los clips R15 clave en **Roblox Animation Editor / Moon Animator 2** o si arrancamos primero con el paquete 3D (Arena + Gólem + Cristal) + iconos/atlas en ForgeGUI/Blender.
 
 ## Dudas abiertas
-- Ver contrato `prompts/2026-12-21-m65-bloque3c-pivot-arte-real-vfx-cohesion.md`.
-
+- Ninguna bloqueante; listo para auditoría `046` del Arquitecto y lanzamiento de Paso 2.

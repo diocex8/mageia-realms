@@ -98,10 +98,11 @@ end
 local function buildToggleLauncher(screenGui: ScreenGui): ()
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = "OwnerAdminToggle", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0.015, 0.245), UDim2.fromScale(0.095, 0.040)
+	btn.AnchorPoint, btn.Position = Vector2.new(1, 1), UDim2.fromScale(0.988, 0.976)
+	btn.Size = UDim2.fromScale(0.084, 0.036)
 	btn.BackgroundColor3, btn.BorderSizePixel, btn.ZIndex = UITheme.SheenLight, 0, 20
 	btn.Parent = screenGui
-	ModalKit.constrain(btn, Vector2.new(108, 30), Vector2.new(142, 36))
+	ModalKit.constrain(btn, Vector2.new(96, 26), Vector2.new(124, 32))
 	MagitecKit.applyRunicPanel(btn, UITheme.RunicCrystal, UDim.new(0, 4), UITheme.BackgroundDeep)
 	local cap = ModalKit.makeLabel(btn, "Caption", 11)
 	cap.Position, cap.Size = UDim2.fromScale(0.06, 0.12), UDim2.fromScale(0.88, 0.76)

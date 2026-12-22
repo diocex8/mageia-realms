@@ -85,6 +85,7 @@ local function replicatePhase(exec: CastExecution, phase: string, origin: Vector
 		{ castId = exec.CastId, spellId = exec.Def.Id, phase = phase, origin = origin, aimDirection = exec.Aim }
 	if typeof(meta) == "table" then
 		data.damage, data.damageType, data.reaction = meta.damage, meta.damageType, meta.reaction
+		data.speed, data.maxRange, data.windup = meta.speed, meta.maxRange, meta.windup
 	end
 	vfxChannel:FireAllClients(data)
 end

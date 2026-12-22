@@ -26,16 +26,16 @@ local function getDropTint(dropType: string): Color3
 	elseif dropType == "BasicRune" then
 		return UITheme.RunicCrystal
 	end
-	return UITheme.HealthFill
+	return UITheme.ManaGlow
 end
 
 local function attachDropLabel(part: BasePart, text: string, color: Color3): ()
 	local board = Instance.new("BillboardGui")
 	board.Name = "DropLabel"
 	board.AlwaysOnTop = false
-	board.MaxDistance = 45
-	board.StudsOffset = Vector3.new(0, 1.9, 0)
-	board.Size = UDim2.fromScale(4.6, 1.0)
+	board.MaxDistance = 28
+	board.StudsOffset = Vector3.new(0, 2.2, 0)
+	board.Size = UDim2.fromOffset(112, 24)
 	board.Adornee = part
 	board.Parent = part
 	local label = Instance.new("TextLabel")

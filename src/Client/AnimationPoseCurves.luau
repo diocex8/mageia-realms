@@ -19,6 +19,10 @@ AnimationPoseCurves.JOINT_ALIAS = table.freeze({
 
 AnimationPoseCurves.TRAIL_ACTIONS = table.freeze({
 	Dash = true,
+	Dash_Left = true,
+	Dash_Right = true,
+	Dash_Back = true,
+	DashAttack = true,
 	AirStep = true,
 	Slide = true,
 	Evasive = true,
@@ -37,6 +41,10 @@ AnimationPoseCurves.PRIORITY_MAP = table.freeze({
 	Cast_Light = Enum.AnimationPriority.Action3,
 	Cast_Heavy = Enum.AnimationPriority.Action3,
 	Dash = Enum.AnimationPriority.Action3,
+	Dash_Left = Enum.AnimationPriority.Action3,
+	Dash_Right = Enum.AnimationPriority.Action3,
+	Dash_Back = Enum.AnimationPriority.Action3,
+	DashAttack = Enum.AnimationPriority.Action2,
 	AirStep = Enum.AnimationPriority.Action3,
 	Slide = Enum.AnimationPriority.Action3,
 	Guard = Enum.AnimationPriority.Action3,
@@ -119,6 +127,8 @@ local CURVES: { [string]: ActionCurve } = {
 	},
 }
 CURVES.BlockHold, CURVES.ParryDeflect, CURVES.GuardBreakStun = CURVES.Guard, CURVES.Evasive, CURVES.Evasive
+CURVES.Dash_Left, CURVES.Dash_Right, CURVES.Dash_Back, CURVES.DashAttack =
+	CURVES.Dash, CURVES.Dash, CURVES.Dash, CURVES.M1_4
 
 local IDENTITY = CFrame.new()
 

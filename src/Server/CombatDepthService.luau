@@ -55,7 +55,8 @@ local function isValidAttackPayload(payload: any): boolean
 		return false
 	end
 	local stamp = payload.clientTimestamp
-	return typeof(stamp) == "number" and stamp == stamp and math.abs(stamp) < 1e9
+	local dashFlagOk = payload.isDashAttack == nil or typeof(payload.isDashAttack) == "boolean"
+	return dashFlagOk and typeof(stamp) == "number" and stamp == stamp and math.abs(stamp) < 1e9
 end
 
 local function isAlive(player: Player): boolean
@@ -91,9 +92,11 @@ local function handleBasicAttack(player: Player, payload: any): ()
 		stepDef.windup + 0.08,
 		{ endlag = stepDef.isFinisher and 0.16 or 0.06, tag = element }
 	)
+	local isDashAtk = payload.isDashAttack == true
 	CombatDepthResolver.resolveM1(player, payload.aimDirection, {
 		element = element,
 		stepDef = stepDef,
+		isDashAttack = isDashAtk,
 	}, isInvulnerable)
 end
 

@@ -10,6 +10,7 @@ export type BufferHandlers = {
 	onM1: (() -> ())?,
 	onSpell: ((slotIndex: number) -> ())?,
 	onBlock: (() -> ())?,
+	onDash: (() -> ())?,
 }
 
 local machine = CombatStateMachine.new()
@@ -93,6 +94,11 @@ function ClientCombatState.stepAndConsume(handlers: BufferHandlers): ()
 		InputBuffer.consume(buffer, now)
 		if handlers.onBlock then
 			handlers.onBlock()
+		end
+	elseif pending.action == "Dash" and CombatStateMachine.canAct(machine, "Dash", now) then
+		InputBuffer.consume(buffer, now)
+		if handlers.onDash then
+			handlers.onDash()
 		end
 	end
 end

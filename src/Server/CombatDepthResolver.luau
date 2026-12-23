@@ -13,6 +13,7 @@ local CombatDepthResolver = {}
 export type M1HitData = {
 	element: string,
 	stepDef: ElementRegistry.M1StepDef,
+	isDashAttack: boolean?,
 }
 
 type VfxEvent = { spellId: string, phase: string, origin: Vector3, aim: Vector3, meta: any? }
@@ -58,7 +59,7 @@ end
 local function computeM1Defense(target: Player, aim: Vector3, hitData: M1HitData): CombatRules.DefenseResult
 	local snap = CombatStateService.getDefenseSnapshot(target)
 	return CombatRules.resolveDefense({
-		damage = hitData.stepDef.damage,
+		damage = hitData.stepDef.damage + (hitData.isDashAttack and 2 or 0),
 		isBlocking = snap.isBlocking,
 		blockElapsed = snap.blockElapsed,
 		isFrontal = snap.lookVector:Dot(-aim) >= CombatRules.FRONTAL_BLOCK_DOT,
@@ -85,7 +86,7 @@ end
 
 local function applyDummyM1(dummy: Model, dummyId: string, aim: Vector3, hitData: M1HitData): ()
 	local stepDef = hitData.stepDef
-	local damage = stepDef.damage
+	local damage = stepDef.damage + (hitData.isDashAttack and 2 or 0)
 	local stun = (stepDef.statusKind == "Stun" or stepDef.statusKind == "Freeze") and (stepDef.statusDuration or 0) or 0
 	local dmgType = stepDef.isFinisher and "Crit" or "Normal"
 	local reaction: string? = nil
@@ -117,9 +118,10 @@ function CombatDepthResolver.resolveM1(
 	local unitAim, stepDef = aimDirection.Unit, hitData.stepDef
 	local spellKey = string.format("M1_%s_%d", hitData.element, stepDef.step)
 	emitVfx({ spellId = spellKey, phase = "Release", origin = root.Position + unitAim * 2.4, aim = unitAim })
-	local boxCenter = root.Position + unitAim * (stepDef.range * 0.5)
+	local range = stepDef.range + (hitData.isDashAttack and 2.5 or 0)
+	local boxCenter = root.Position + unitAim * (range * 0.5)
 	local boxCf = CFrame.lookAt(boxCenter, boxCenter + unitAim)
-	local targets = HitboxService.queryBox(caster, boxCf, Vector3.new(stepDef.width, 6, stepDef.range))
+	local targets = HitboxService.queryBox(caster, boxCf, Vector3.new(stepDef.width, 6, range))
 	for _, target in targets do
 		if target.player and not isInvulnerable(target.player) then
 			applyPlayerM1(caster, target.player, unitAim, hitData)

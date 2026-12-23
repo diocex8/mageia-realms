@@ -146,7 +146,9 @@ function CombatStateMachine.canAct(machine: Machine, actionKind: string, now: nu
 		return false
 	end
 	if actionKind == "M1" then
-		return current == "Idle" or current == "Dashing"
+		return current == "Idle"
+			or current == "Dashing"
+			or (current == "M1ing" and machine.endsAt > 0 and (machine.endsAt - now) <= 0.08)
 	elseif actionKind == "Spell" then
 		return current == "Idle" or current == "M1ing"
 	elseif actionKind == "Dash" then

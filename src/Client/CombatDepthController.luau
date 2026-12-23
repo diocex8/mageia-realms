@@ -15,7 +15,8 @@ local KeybindController, MouseAimResolver =
 	require(ClientFolder.KeybindController), require(ClientFolder.MouseAimResolver)
 local ClientCombatState, CombatCameraController =
 	require(ClientFolder.ClientCombatState), require(ClientFolder.CombatCameraController)
-local SoftLockHelper = require(ClientFolder.SoftLockHelper)
+local MobilityController, SoftLockHelper =
+	require(ClientFolder.MobilityController), require(ClientFolder.SoftLockHelper)
 local CombatDepthController = {}
 local EVASIVE_COOLDOWN = 12.0
 local attackRemote: RemoteEvent?, evasiveRemote: RemoteEvent? = nil, nil
@@ -47,26 +48,29 @@ function CombatDepthController.getSoftLockAim(defaultAim: Vector3): Vector3
 	local origin, _ = getOriginAndAim()
 	return SoftLockHelper.getAim(origin, defaultAim)
 end
-local function dispatchM1(element: string, stepDef: ElementRegistry.M1StepDef, now: number): ()
+local function dispatchM1(element: string, stepDef: ElementRegistry.M1StepDef, now: number, isDashAtk: boolean): ()
 	local origin, _ = getOriginAndAim()
 	local aim = CombatDepthController.getSoftLockAim(MouseAimResolver.resolve(origin))
 	local tempo = ElementRegistry.getTempo(element)
 	MouseAimResolver.faceDirection(aim)
 	ClientCombatState.enterAction("M1ing", stepDef.windup + 0.10, {
 		endlag = stepDef.isFinisher and 0.18 or 0.06,
-		tag = stepDef.name,
+		tag = isDashAtk and "DashAttack" or stepDef.name,
 	})
-	AnimController.play(stepDef.animKey, stepDef.cooldown, { speed = tempo.animSpeed, fade = tempo.blendFade })
+	AnimController.play(isDashAtk and "DashAttack" or stepDef.animKey, stepDef.cooldown, {
+		speed = tempo.animSpeed,
+		fade = tempo.blendFade,
+	})
 	local spellKey = string.format("M1_%s_%d", element, stepDef.step)
 	VFXController.playPhase({ spellId = spellKey, phase = "Release", origin = origin + aim * 2.4, aimDirection = aim })
 	AudioController.playUiSfx("Hit" .. tostring(math.min(3, stepDef.step)))
-	if stepDef.isFinisher then
-		CombatCameraController.addTrauma(0.32, origin)
-		CombatCameraController.kickFov(3.5)
+	if stepDef.isFinisher or isDashAtk then
+		CombatCameraController.addTrauma(isDashAtk and 0.22 or 0.32, origin)
+		CombatCameraController.kickFov(isDashAtk and 2.5 or 3.5)
 	end
 	ArenaContextBar.notifyCombatActivity()
 	if attackRemote then
-		attackRemote:FireServer({ aimDirection = aim, clientTimestamp = now })
+		attackRemote:FireServer({ aimDirection = aim, clientTimestamp = now, isDashAttack = isDashAtk })
 	end
 end
 function CombatDepthController.triggerBasicAttack(): boolean
@@ -78,14 +82,15 @@ function CombatDepthController.triggerBasicAttack(): boolean
 		ClientCombatState.bufferAction("M1", nil)
 		return false
 	end
+	local isDashAtk = MobilityController.consumeDashAttackWindow()
 	local element = ClientCombatState.getElement()
 	local nextStep, stepDef = ElementRegistry.resolveM1Step(element, comboStep, now, lastM1At)
-	if lastM1At > 0 and (now - lastM1At) < stepDef.cooldown * 0.85 then
+	if not isDashAtk and lastM1At > 0 and (now - lastM1At) < stepDef.cooldown * 0.85 then
 		ClientCombatState.bufferAction("M1", nil)
 		return false
 	end
 	comboStep, lastM1At = nextStep, now
-	dispatchM1(element, stepDef, now)
+	dispatchM1(element, stepDef, now, isDashAtk)
 	return true
 end
 function CombatDepthController.triggerEvasive(): boolean

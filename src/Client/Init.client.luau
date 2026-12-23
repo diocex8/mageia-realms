@@ -138,7 +138,7 @@ LoadingScreen.setProgress(loadingHandle, 0.55)
 safeInit("CharacterAnimationController", CharacterAnimationController.init)
 safeInit("CombatCameraController", CombatCameraController.init)
 safeInit("MobilityController", function()
-	MobilityController.init(CombatDepthController.isStunned)
+	MobilityController.init(CombatDepthController.isStunned, CombatDepthController.triggerEvasive)
 end)
 
 task.spawn(function()

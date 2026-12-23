@@ -133,6 +133,7 @@ local function onHeartbeat(dt: number): ()
 		onBlock = function()
 			DefenseCtrl.setBlocking(true, isUiBlocking() or isStunnedNow())
 		end,
+		onDash = tryManaStep,
 	})
 	stepManaRegen(dt)
 end

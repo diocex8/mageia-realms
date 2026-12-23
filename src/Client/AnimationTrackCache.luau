@@ -15,6 +15,10 @@ AnimationTrackCache.LOOP_WHITELIST = table.freeze({
 
 local FALLBACK_ACTION: { [string]: string } = {
 	M1_4 = "Cast_Heavy",
+	Dash_Left = "Dash",
+	Dash_Right = "Dash",
+	Dash_Back = "Dash",
+	DashAttack = "M1_1",
 	GuardBreak = "Cast_Heavy",
 	BlockHold = "Guard",
 	ParryDeflect = "Evasive",

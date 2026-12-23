@@ -3,6 +3,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local MovesetConfig = require(ReplicatedStorage.Shared.MovesetConfig)
 local StatusEffectService = require(script.Parent.StatusEffectService)
+local ServerDashPhysics = require(script.Parent.ServerDashPhysics)
 
 local SpellPatternExecutor = {}
 
@@ -113,8 +114,8 @@ local function runDashPattern(req: any, hitbox: any): ()
 	if MovesetConfig.get(req.def.Id).Pattern == "CloneDash" then
 		req.emitVfx("Windup", root.Position, { windup = 0.25 })
 	end
-	local dashSpeed = math.clamp(distance / 0.22, 48, 128)
-	root.AssemblyLinearVelocity = Vector3.new(dir.X * dashSpeed, root.AssemblyLinearVelocity.Y, dir.Z * dashSpeed)
+	local dashSpeed = math.clamp(distance / 0.24, 48, 115)
+	ServerDashPhysics.apply(root, dir, distance, 0.24)
 	req.emitVfx("Travel", root.Position, { speed = dashSpeed, maxRange = distance })
 	spawnDashHitTicks(req, hitbox, root, dir)
 end

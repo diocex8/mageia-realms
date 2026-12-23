@@ -1,159 +1,154 @@
 --!strict
--- Movilidad Arcane Flow cliente: Air Mana-Step (1 carga aérea + recarga en suelo) y Slide cancelable.
+-- Movilidad PvP 8-dir cliente: LinearVelocity Exponential/Out, Stamina 0..100, Endlag, Slide-Jump y Dash-Attack.
 local ContextActionService = game:GetService("ContextActionService")
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage, UserInputService = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
-local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
-local CombatBalanceMath = require(ReplicatedStorage.Shared.Logic.CombatBalanceMath)
+local MobilityRules = require(ReplicatedStorage.Shared.Logic.MobilityRules)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
 local LobbyMenuView = require(script.Parent.UI.LobbyMenuView)
 local CombatHudSync, VFXController = require(script.Parent.CombatHudSync), require(script.Parent.VFXController)
 local AudioController, AnimController =
 	require(script.Parent.AudioController), require(script.Parent.CharacterAnimationController)
+local ClientCombatState, CombatCameraController =
+	require(script.Parent.ClientCombatState), require(script.Parent.CombatCameraController)
 local KeybindController = require(script.Parent.KeybindController)
+local MobilityInputHelper, MobilityPhysics =
+	require(script.Parent.MobilityInputHelper), require(script.Parent.MobilityPhysics)
+
 local MobilityController = {}
-local ACTION_SLIDE, GROUND_STEP_CD, AIR_STEP_CD, SLIDE_CD = "MageiaSlide", 2.0, 0.45, 1.2
-local STEP_DURATION, SLIDE_DURATION, STEP_SPEED, AIR_LIFT, SLIDE_SPEED, SLOPE_BOOST = 0.16, 0.50, 68, 18, 42, 14
-local SLIDE_CAM_OFFSET = Vector3.new(0, -1.6, 0)
-local airCharges, groundReadyAt, airReadyAt, slideReadyAt, sliding, forceToken, initialized =
-	1, 0, 0, 0, false, 0, false
-local activeForce: LinearVelocity?, activeAttachment: Attachment? = nil, nil
+local ACTION_SLIDE = "MageiaSlide"
+local airCharges, stamina, lastSpendAt, initialized = 1, MobilityRules.MAX_STAMINA, 0, false
+local cooldowns: { [string]: number } = { Front = 0, Side = 0, Back = 0, Air = 0, Slide = 0 }
 local stunGetter: () -> boolean = function()
 	return false
 end
+local evasiveHandler: (() -> boolean)? = nil
 local connections: { RBXScriptConnection }, unsubKeys: (() -> ())? = {}, nil
 
 local function getCharacterParts(): (Model?, Humanoid?, BasePart?)
-	local character, humanoid = Players.LocalPlayer and Players.LocalPlayer.Character, nil
-	if not character then
-		return nil, nil, nil
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	local root = char and char:FindFirstChild("HumanoidRootPart")
+	if not char or not hum or not root or not root:IsA("BasePart") then
+		return char, hum, nil
 	end
-	humanoid = character:FindFirstChildOfClass("Humanoid")
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if not humanoid or not root or not root:IsA("BasePart") then
-		return character, humanoid, nil
-	end
-	return character, humanoid, root
+	return char, hum, root
 end
-local function clearForces(): ()
-	forceToken += 1
-	sliding = false
-	if activeForce then
-		activeForce:Destroy()
-		activeForce = nil
-	end
-	if activeAttachment then
-		activeAttachment:Destroy()
-		activeAttachment = nil
-	end
-	local _, humanoid = getCharacterParts()
-	if humanoid and humanoid.Parent then
-		humanoid.CameraOffset = Vector3.zero
-	end
+local function stopMotion(): ()
+	local _, hum = getCharacterParts()
+	MobilityPhysics.stop(hum)
 	AnimController.stopAction()
 end
-local function getMoveDirection(humanoid: Humanoid): Vector3
-	local move = humanoid.MoveDirection
-	if move.Magnitude > 0.1 then
-		return Vector3.new(move.X, 0, move.Z).Unit
-	end
-	local cam = Workspace.CurrentCamera
-	local look = cam and cam.CFrame.LookVector or Vector3.new(0, 0, -1)
-	local flat = Vector3.new(look.X, 0, look.Z)
-	return (flat.Magnitude > 1e-3) and flat.Unit or Vector3.new(0, 0, -1)
+local function canExecuteDash(kind: string, now: number, airborne: boolean): boolean
+	return MobilityRules.canTriggerDash({
+		kind = kind,
+		now = now,
+		cooldownEnd = cooldowns[kind] or 0,
+		stamina = stamina,
+		airCharges = airCharges,
+		isStunned = false,
+		isAirborne = airborne,
+	})
 end
-local function applyVelocity(root: BasePart, velocity: Vector3, duration: number): ()
-	clearForces()
-	local token, attachment, mover = forceToken, Instance.new("Attachment"), Instance.new("LinearVelocity")
-	attachment.Name, attachment.Parent = "MageiaMobilityAttachment", root
-	mover.Name, mover.Attachment0, mover.MaxForce = "MageiaMobilityVelocity", attachment, 1e5
-	mover.VectorVelocity, mover.RelativeTo, mover.Parent = velocity, Enum.ActuatorRelativeTo.World, root
-	activeAttachment, activeForce = attachment, mover
-	task.delay(duration, function()
-		if forceToken == token then
-			clearForces()
-		end
-	end)
+function MobilityController.consumeDashAttackWindow(): boolean
+	return MobilityPhysics.consumeDashAttackWindow(os.clock())
 end
-
-local function isDownhill(character: Model, root: BasePart, dir: Vector3): boolean
-	local params = RaycastParams.new()
-	params.FilterType, params.FilterDescendantsInstances = Enum.RaycastFilterType.Exclude, { character }
-	local here = workspace:Raycast(root.Position, Vector3.new(0, -6, 0), params)
-	local ahead = workspace:Raycast(root.Position + dir * 4, Vector3.new(0, -8, 0), params)
-	return (here ~= nil and ahead ~= nil) and (here.Position.Y - ahead.Position.Y) > 0.35
+function MobilityController.getStamina(): number
+	return stamina
 end
-
-function MobilityController.triggerManaStep(now: number, isStunned: boolean): boolean
-	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or LobbyMenuView.isOpen() or isStunned then
+function MobilityController.spendStamina(amount: number): boolean
+	if typeof(amount) ~= "number" or amount ~= amount or amount <= 0 or stamina < amount then
 		return false
 	end
-	local _, humanoid, root = getCharacterParts()
-	if not humanoid or not root then
+	stamina, lastSpendAt = math.max(0, stamina - amount), os.clock()
+	return true
+end
+local function launchDash(hum: Humanoid, root: BasePart, now: number): boolean
+	local look, right, moveVec = MobilityInputHelper.readMoveInput(hum)
+	local dir, rawKind, animKey = MobilityRules.resolve8Dir(look, right, moveVec)
+	local airborne = hum.FloorMaterial == Enum.Material.Air
+	local kind = airborne and "Air" or rawKind
+	if not canExecuteDash(kind, now, airborne) then
 		return false
 	end
-	local airborne = humanoid.FloorMaterial == Enum.Material.Air
+	local profile = MobilityRules.getProfile(kind)
+	cooldowns[kind], stamina, lastSpendAt = now + profile.cooldown, math.max(0, stamina - profile.staminaCost), now
 	if airborne then
-		if not CombatBalanceMath.canTriggerAirManaStep(airCharges, now, airReadyAt, isStunned) then
-			return false
-		end
-		airCharges, airReadyAt = 0, now + AIR_STEP_CD
-	else
-		if not ArcaneFlowMath.canTriggerManaStep(now, groundReadyAt, isStunned) then
-			return false
-		end
-		groundReadyAt = now + GROUND_STEP_CD
+		airCharges = 0
 	end
-	local lift = airborne and AIR_LIFT or 2
-	applyVelocity(root, getMoveDirection(humanoid) * STEP_SPEED + Vector3.new(0, lift, 0), STEP_DURATION)
-	AnimController.play(airborne and "AirStep" or "Dash", STEP_DURATION)
+	ClientCombatState.enterAction("Dashing", profile.duration, { endlag = profile.endlag, tag = kind })
+	MobilityPhysics.startDash(root, hum, dir, kind)
+	AnimController.play(airborne and "AirStep" or animKey, profile.duration)
+	CombatCameraController.kickFov(kind == "Front" and 5.0 or 3.0)
 	VFXController.playPhase({ spellId = "ManaStep", phase = "Release", origin = root.Position - Vector3.new(0, 2.5, 0) })
 	AudioController.playUiSfx("Click")
 	return true
 end
-
+function MobilityController.triggerManaStep(now: number, isStunned: boolean): boolean
+	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or LobbyMenuView.isOpen() then
+		return false
+	end
+	if isStunned then
+		return evasiveHandler ~= nil and evasiveHandler() or false
+	end
+	if not ClientCombatState.canAct("Dash") then
+		ClientCombatState.bufferAction("Dash", nil)
+		return false
+	end
+	local _, hum, root = getCharacterParts()
+	return (hum and root) and launchDash(hum, root, now) or false
+end
 function MobilityController.triggerSlide(): boolean
 	local now = os.clock()
-	local blocked = not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or LobbyMenuView.isOpen()
-	if blocked or stunGetter() or now < slideReadyAt then
+	if not CombatHudSync.isLocalAlive() or ModalKit.isOpen() or LobbyMenuView.isOpen() or stunGetter() then
 		return false
 	end
-	local character, humanoid, root = getCharacterParts()
-	if not character or not humanoid or not root or humanoid.FloorMaterial == Enum.Material.Air then
+	local char, hum, root = getCharacterParts()
+	if not char or not hum or not root or hum.FloorMaterial == Enum.Material.Air then
 		return false
 	end
-	slideReadyAt = now + SLIDE_CD
-	local dir = getMoveDirection(humanoid)
-	local speed = isDownhill(character, root, dir) and (SLIDE_SPEED + SLOPE_BOOST) or SLIDE_SPEED
-	applyVelocity(root, dir * speed, SLIDE_DURATION)
-	sliding, humanoid.CameraOffset = true, SLIDE_CAM_OFFSET
-	AnimController.play("Slide", SLIDE_DURATION)
+	if not canExecuteDash("Slide", now, false) then
+		return false
+	end
+	local profile = MobilityRules.getProfile("Slide")
+	local look, right, moveVec = MobilityInputHelper.readMoveInput(hum)
+	local dir = MobilityRules.resolve8Dir(look, right, moveVec)
+	cooldowns.Slide, stamina, lastSpendAt = now + profile.cooldown, math.max(0, stamina - profile.staminaCost), now
+	local bonus = MobilityInputHelper.isDownhill(char, root, dir) and MobilityRules.SLIDE_DOWNHILL_BONUS or 0
+	ClientCombatState.enterAction("Dashing", profile.duration, { endlag = profile.endlag, tag = "Slide" })
+	MobilityPhysics.startSlide(root, hum, dir, bonus)
+	AnimController.play("Slide", profile.duration)
 	VFXController.playPhase({ spellId = "ManaStep", phase = "Release", origin = root.Position - Vector3.new(0, 2.5, 0) })
 	AudioController.playUiSfx("Click")
 	return true
 end
-
-function MobilityController.getState(): { airCharges: number, sliding: boolean, groundReadyAt: number }
-	return { airCharges = airCharges, sliding = sliding, groundReadyAt = groundReadyAt }
+function MobilityController.getState(): { airCharges: number, sliding: boolean, groundReadyAt: number, stamina: number }
+	return {
+		airCharges = airCharges,
+		sliding = MobilityPhysics.isSliding(),
+		groundReadyAt = cooldowns.Front,
+		stamina = stamina,
+	}
 end
-
-local function onHeartbeat(): ()
+local function onHeartbeat(dt: number): ()
+	if dt <= 0 or dt ~= dt then
+		return
+	end
+	stamina = MobilityRules.computeStaminaRegen(stamina, os.clock(), lastSpendAt, dt)
 	if not CombatHudSync.isLocalAlive() then
-		if activeForce or sliding then
-			clearForces()
+		if MobilityPhysics.isActive() then
+			stopMotion()
 		end
 		return
 	end
-	local _, humanoid = getCharacterParts()
-	if humanoid and humanoid.FloorMaterial ~= Enum.Material.Air then
+	local _, hum = getCharacterParts()
+	if hum and hum.FloorMaterial ~= Enum.Material.Air then
 		airCharges = 1
 	end
-	if (activeForce or sliding) and (ModalKit.isOpen() or stunGetter()) then
-		clearForces()
+	if MobilityPhysics.isActive() and (ModalKit.isOpen() or stunGetter()) then
+		stopMotion()
 	end
 end
-
 local function onSlideAction(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 	if ModalKit.isOpen() or LobbyMenuView.isOpen() then
 		return Enum.ContextActionResult.Pass
@@ -163,24 +158,24 @@ local function onSlideAction(_: string, state: Enum.UserInputState): Enum.Contex
 	end
 	return Enum.ContextActionResult.Sink
 end
-
 local function bindSlideKey(): ()
 	ContextActionService:UnbindAction(ACTION_SLIDE)
 	local p = Enum.ContextActionPriority.High.Value
-	ContextActionService:BindActionAtPriority(
-		ACTION_SLIDE,
-		onSlideAction,
-		true,
-		p,
-		Enum.KeyCode.LeftControl,
-		KeybindController.getKey("Slide")
-	)
+	local key = KeybindController.getKey("Slide")
+	ContextActionService:BindActionAtPriority(ACTION_SLIDE, onSlideAction, true, p, Enum.KeyCode.LeftControl, key)
 end
-function MobilityController.init(getStunnedFn: (() -> boolean)?): ()
+local function resetAll(): ()
+	stopMotion()
+	airCharges, stamina, lastSpendAt = 1, MobilityRules.MAX_STAMINA, 0
+	for k in cooldowns do
+		cooldowns[k] = 0
+	end
+end
+function MobilityController.init(getStunnedFn: (() -> boolean)?, onEvasiveFn: (() -> boolean)?): ()
 	if initialized then
 		return
 	end
-	initialized = true
+	initialized, evasiveHandler = true, onEvasiveFn
 	if getStunnedFn then
 		stunGetter = getStunnedFn
 	end
@@ -188,15 +183,14 @@ function MobilityController.init(getStunnedFn: (() -> boolean)?): ()
 	unsubKeys = KeybindController.onChanged(bindSlideKey)
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
 	connections[#connections + 1] = UserInputService.JumpRequest:Connect(function()
-		if sliding then
-			clearForces()
+		local _, hum, root = getCharacterParts()
+		if hum and root and MobilityPhysics.isSliding() then
+			MobilityPhysics.triggerSlideJump(root, hum)
+			AnimController.stopAction()
 		end
 	end)
 	if Players.LocalPlayer then
-		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(function()
-			clearForces()
-			airCharges, groundReadyAt, airReadyAt, slideReadyAt = 1, 0, 0, 0
-		end)
+		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(resetAll)
 	end
 	script.Destroying:Once(MobilityController.destroy)
 end
@@ -210,7 +204,8 @@ function MobilityController.destroy(): ()
 		conn:Disconnect()
 	end
 	table.clear(connections)
-	clearForces()
+	resetAll()
+	MobilityPhysics.destroy()
 	initialized = false
 end
 return table.freeze(MobilityController)

@@ -1,16 +1,16 @@
 # 📡 Estado de Sincronización Inter-Agentes (`Mageia Realms`)
 
-> **Última actualización:** 2026-12-22 · **Fase Activa:** 🟡 **`M6.5` — Bloque 3E (`050`) COMPLETADO por Antigravity (`148/148` assets reales, `Mageia Realms Dev v27`) · Batuta al Arquitecto para auditoría `050` y cierre `M6.5 → M7A`.**
+> **Última actualización:** 2026-12-22 · **Fase Activa:** 🟢 **`M7 Fase 1` (`051`) COMPLETADA y mergeada en `origin/main` (`Mageia Realms Dev v33`) · En espera de luz verde del Dueño para iniciar `M7 Fase 2`.**
 
 | Campo | Valor Actual |
 |---|---|
-| **Último push / pull** | **Push Antigravity (`050`):** Bloque 3E completado y mergeado en `origin/main` (HUD esquinado con `GuiService:GetGuiInset() / HudScale.Scale`, drops ocultos en Lobby, `MouseAimResolver` `52.3°` off-center, preload Flipbooks `4×4` + v2, `3/3` Wordmarks ForgeGUI `1024×256`, `38/38` SFX `44.1 kHz` WAV Open Cloud, hook `--from-forgegui`, `Mageia Realms Dev v27`) · **Batuta:** **Arquitecto (Auditoría `050`)** |
-| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`..`M6` + `M6.5` en `tickets/hacer/` (listos para cierre en bloque tras auditoría `050`). Suite: **`99/99` Python OK** (`0` cambios en `tests/`), **`8/8` Lune PASS (`84/84`)**, **`--check` `4/4 PASS`**, **`--check-arch` `5/5 PASS`**, **`--check-rules` `23/23 PASS (100.0%)`**, **`--check-assets` `148/148 (100.0%)`**. |
-| **Bloque 3C + 3D + 3E (`046`–`050`)** | ✅ **En `origin/main` (`Mageia Realms Dev v27`):** 16 animaciones `MageiaR15_v3_*`, 38 SFX `44.1 kHz` WAV reales, 4 Wordmarks (`Title` + `Grimoire`/`FusionAltar`/`RuneForge`), 8 Flipbooks `4×4` (`Image/Approved/Active`), `MouseAimResolver`, HUD esquinado exacto, hook `assets_src/forgegui_icons/`. |
-| **Siguiente Roadmap tras auditoría `050`** | Cerrar `M1..M6.5` → `tickets/done/` → arrancar **`M7A`** (Locomoción & Game Feel: Sprint, Air Sprint, Air Step, Slide-Jump) → **`M7B`** (Rediseño de Moveset habilidad por habilidad) → re-empaquetado opcional de iconos reales de **ForgeGUI** vía `--from-forgegui`. |
-| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#51`** (ampliado con hallazgo Play Solo `DeviceSafeInsets` vs `GuiService:GetGuiInset() / HudScale.Scale` y naturaleza CDN transitoria de `do_not_fallback_to_baseline` en Flipbooks recién subidos). |
-| **Gate actual en disco** | `--check` **`4/4 [PASS]`** · `--check-arch` **`5/5 [PASS]`** · `--check-rules` **`23/23 PASS (100.0%)`** · `--check-assets` **`148/148 (100.0%)`** · `--test` **`99/99 OK`** · `lune` **`8/8 (84/84)`** · `selene=0` · `stylua=0` · `rojo=0`. |
+| **Último push / pull** | **Push Antigravity (`051`):** M7 Fase 1 completada y mergeada en `origin/main` (`37` módulos Luau `--!strict`: `ElementRegistry` + `MovesetConfig` 7 movesets únicos, `CombatStateMachine` 8 estados + `InputBuffer 0.15s`, `F` exclusivo Block/Parry/Guard-Break, `Looped=false` + `Impact` marker, Trauma Shake rotacional, `SpatialQuery` `0 .Touched`, 4 bugs Play Solo corregidos incl. sync de contenedores Rojo `Server`/`Client`, `Mageia Realms Dev v33`) · **Batuta:** **Dueño / Arquitecto (luz verde `M7 Fase 2`)** |
+| **Fases base (`src/` + tests)** | `F0` cerrada en `tickets/done/`; `M1`–`M6.5` cerradas (`v27`); **`M7 Fase 1` ✅ (`v33`)**. Suite: **`99/99` Python OK** (`0` cambios en `tests/`), **`10/10` Lune PASS**, **`--check` `4/4 PASS`**, **`--check-arch` `5/5 PASS`**, **`--check-rules` `23/23 PASS (100.0%)`**. |
+| **M7 Fase 1 (`051`)** | ✅ **En `origin/main` (`Mageia Realms Dev v33`):** Tests A–D Play Solo verificados vía Remotes reales (`Fire/Wind/Water/Ice` 4-hit M1, `Looped=false` Slot 4 `Action4`, Block `F` + `BLOCKED 2.4` + `GUARD BREAK! 21.042`, `Ice_1`/`Wind_1`/`Water_3` patrones únicos, `0` errores Lua) + 4 capturas `1280×720` en `assets_src/exports/qa_m7_f1/`. |
+| **Siguiente Roadmap tras `051`** | **`M7 Fase 2`** (Movilidad PvP 8-Dir `LinearVelocity`, Stamina, Side/Back/Front-Dash, Dash-Attack, Evasive y encadenado rápido M1) → **`M7 Fase 3`** (VFX 3 Fases + Blender `<3k tris` + Layered SFX `<7 kHz` + fix 2 Flipbooks CDN) → **`M7 Fase 4`** (Loading rúnica + 54 iconos ForgeGUI + HUD simétrico + margen `ARCANE SURGE`) → **`M7 Fase 5`** (`ARCH-06..08` + Multi-Client QA). |
+| **Errores Conocidos** | `kb/wiki/errores-conocidos.md` actualizado hasta **`#56`** (contenedores Rojo `Server`/`Client` sombreando `Init`, `require()` aislado en `execute_luau`, y `stopAction`/`stopLoop` ausentes tras refactor). |
+| **Gate actual en disco** | `--check` **`4/4 [PASS]`** · `--check-arch` **`5/5 [PASS]`** · `--check-rules` **`23/23 PASS (100.0%)`** · `--test` **`99/99 OK`** · `lune` **`10/10 PASS`** · `selene=0` · `stylua=0` · `rojo=0`. |
 
-## Dudas Pendientes (`050`)
-1. Aprobar Bloque 3E (`050`) y mover `M1..M6.5` → `tickets/done/` para iniciar `M7A`.
-2. Confirmar calendario para depositar los 54 iconos finales en `assets_src/forgegui_icons/` (`--from-forgegui`).
+## Dudas Pendientes (`051`)
+1. Confirmar luz verde para iniciar **`M7 Fase 2`** (Movilidad PvP 8-Dir `LinearVelocity`).
+2. Confirmar ajuste de margen superior en banner `ARCANE SURGE` para **`M7 Fase 4`**.

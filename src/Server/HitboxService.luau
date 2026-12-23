@@ -1,23 +1,13 @@
 --!strict
--- Resolución espacial autoritativa para jugadores y Dummies/NPCs (sin confiar en posición cliente).
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+-- Resolución espacial autoritativa (GetPartBoundsInBox / InRadius / Spherecast / Raycast, 0 .Touched).
+local Players, ReplicatedStorage, Workspace =
+	game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 
 local HitboxService = {}
 
-export type HitContext = {
-	origin: Vector3,
-	aimDirection: Vector3,
-	range: number,
-}
-
-export type HitTarget = {
-	player: Player?,
-	model: Model,
-	dummyId: string?,
-	position: Vector3,
-}
+export type HitContext = { origin: Vector3, aimDirection: Vector3, range: number }
+export type HitTarget = { player: Player?, model: Model, dummyId: string?, position: Vector3 }
 
 type ModelQueryState = {
 	caster: Player,
@@ -35,21 +25,35 @@ local function isValidPoint(point: Vector3): boolean
 end
 
 local function isValidContext(context: HitContext): boolean
-	if not isValidPoint(context.origin) then
-		return false
-	end
-	if not isFinite(context.range) or context.range <= 0 or context.range >= 1e6 then
+	if
+		not isValidPoint(context.origin)
+		or not isFinite(context.range)
+		or context.range <= 0
+		or context.range >= 1e6
+	then
 		return false
 	end
 	return isFinite(context.aimDirection.Magnitude) and context.aimDirection.Magnitude >= 1e-4
 end
 
+local function buildFilterList(character: Model?): { Instance }
+	local list: { Instance } = {}
+	if character then
+		list[#list + 1] = character
+	end
+	for _, folderName in { "MageiaVFXPool", "MageiaCraterPool", "ArenaDrops", "Drops" } do
+		local found = Workspace:FindFirstChild(folderName)
+		if found then
+			list[#list + 1] = found
+		end
+	end
+	return list
+end
+
 local function makeOverlapParams(character: Model?): OverlapParams
 	local params = OverlapParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	if character then
-		params.FilterDescendantsInstances = { character }
-	end
+	params.FilterDescendantsInstances = buildFilterList(character)
 	params.MaxParts = 64
 	return params
 end
@@ -57,9 +61,7 @@ end
 local function makeRaycastParams(character: Model?): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
-	if character then
-		params.FilterDescendantsInstances = { character }
-	end
+	params.FilterDescendantsInstances = buildFilterList(character)
 	return params
 end
 
@@ -68,10 +70,7 @@ local function getTargetPosition(model: Model, fallback: Instance): Vector3
 	if root and root:IsA("BasePart") then
 		return root.Position
 	end
-	if fallback:IsA("BasePart") then
-		return fallback.Position
-	end
-	return Vector3.zero
+	return fallback:IsA("BasePart") and fallback.Position or Vector3.zero
 end
 
 local function pushTarget(query: ModelQueryState, model: Model, part: Instance, player: Player?): ()
@@ -121,9 +120,44 @@ local function queryRayModels(query: ModelQueryState, origin: Vector3, direction
 	end
 end
 
+function HitboxService.queryBox(caster: Player, boxCFrame: CFrame, boxSize: Vector3): { HitTarget }
+	local out: { HitTarget } = {}
+	if not caster or not isValidPoint(boxCFrame.Position) or not isValidPoint(boxSize) then
+		return out
+	end
+	local query: ModelQueryState = { caster = caster, character = caster.Character, foundModels = {}, out = out }
+	local parts = workspace:GetPartBoundsInBox(boxCFrame, boxSize, makeOverlapParams(query.character))
+	for _, part in parts do
+		tryCollectModel(part, query)
+	end
+	return out
+end
+
+function HitboxService.querySpherecast(
+	caster: Player,
+	origin: Vector3,
+	direction: Vector3,
+	radius: number
+): { HitTarget }
+	local out: { HitTarget } = {}
+	if not caster or not isValidPoint(origin) or not isValidPoint(direction) or direction.Magnitude <= 1e-4 then
+		return out
+	end
+	local safeRadius = math.clamp(isFinite(radius) and radius or 1.4, 0.4, 12)
+	local query: ModelQueryState = { caster = caster, character = caster.Character, foundModels = {}, out = out }
+	local result = workspace:Spherecast(origin, safeRadius, direction, makeRaycastParams(query.character))
+	if result and result.Instance then
+		tryCollectModel(result.Instance, query)
+	end
+	return out
+end
+
 local function computeAreaCenter(delivery: string, context: HitContext): Vector3
 	if delivery == "Shield" then
 		return context.origin
+	elseif delivery == "GuardBreak" then
+		local dist = math.min(context.range * 0.45, 10)
+		return context.origin + context.aimDirection.Unit * dist
 	end
 	local castDistance = math.min(context.range * 0.5, 24)
 	return context.origin + context.aimDirection.Unit * castDistance

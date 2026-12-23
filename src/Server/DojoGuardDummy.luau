@@ -1,9 +1,7 @@
 --!strict
--- Segundo Gólem del Dojo (DojoDummy_Guard): emite Stun telegrafiado cada 6s para entrenar R/F (IDEA-138).
-local Players = game:GetService("Players")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local Workspace = game:GetService("Workspace")
-
+-- Gólem del Dojo (DojoDummy_Guard): alterna Guardia (3s) y pulso Stun telegrafiado cada 6s (prueba Block/Parry/Break).
+local Players, ReplicatedStorage, Workspace =
+	game:GetService("Players"), game:GetService("ReplicatedStorage"), game:GetService("Workspace")
 local CombatDepthService = require(script.Parent.CombatDepthService)
 local CombatService = require(script.Parent.CombatService)
 local DummyRigBuilder = require(script.Parent.DummyRigBuilder)
@@ -11,20 +9,12 @@ local StatusEffectService = require(script.Parent.StatusEffectService)
 
 local DojoGuardDummy = {}
 
-local FOLDER_NAME = "DojoDummies"
-local DUMMY_NAME = "ArcaneGuardDummy_2"
-local DUMMY_ID = "DojoDummy_Guard"
-local SPAWN_POS = Vector3.new(16, 4, -24)
-local MAX_HEALTH = 10000
-local PULSE_INTERVAL = 6.0
-local TELEGRAPH_SECONDS = 0.8
-local PULSE_RADIUS = 14.0
-local STUN_DURATION = 1.5
+local FOLDER_NAME, DUMMY_NAME, DUMMY_ID = "DojoDummies", "ArcaneGuardDummy_2", "DojoDummy_Guard"
+local SPAWN_POS, MAX_HEALTH = Vector3.new(16, 4, -24), 10000
+local PULSE_INTERVAL, GUARD_WINDOW, TELEGRAPH_SECONDS, PULSE_RADIUS, STUN_DURATION = 6.0, 3.0, 0.8, 14.0, 1.5
 
-local guardModel: Model? = nil
-local vfxChannel: UnreliableRemoteEvent? = nil
-local active = false
-local initialized = false
+local guardModel: Model?, vfxChannel: UnreliableRemoteEvent? = nil, nil
+local active, initialized = false, false
 
 local function ensureFolder(): Folder
 	local existing = Workspace:FindFirstChild(FOLDER_NAME)
@@ -32,9 +22,16 @@ local function ensureFolder(): Folder
 		return existing
 	end
 	local folder = Instance.new("Folder")
-	folder.Name = FOLDER_NAME
-	folder.Parent = Workspace
+	folder.Name, folder.Parent = FOLDER_NAME, Workspace
 	return folder
+end
+
+local function setDummyLabel(text: string): ()
+	local head = guardModel and guardModel:FindFirstChild("Head")
+	local label = head and head:FindFirstChild("HpLabel", true)
+	if label and label:IsA("TextLabel") then
+		label.Text = text
+	end
 end
 
 local function spawnGuard(): ()
@@ -43,30 +40,26 @@ local function spawnGuard(): ()
 	if existing and existing:IsA("Model") then
 		existing:SetAttribute("MageiaDummyId", DUMMY_ID)
 		guardModel = existing
+		setDummyLabel("GUARD GOLEM · 6s")
 		return
 	end
 	local model = DummyRigBuilder.build(SPAWN_POS, DUMMY_NAME, DUMMY_ID, MAX_HEALTH)
 	model:SetAttribute("GolemTitle", "GUARD GOLEM · 6s")
-	local head = model:FindFirstChild("Head")
-	local label = head and head:FindFirstChild("HpLabel", true)
-	if label and label:IsA("TextLabel") then
-		label.Text = "GUARD GOLEM · 6s"
-	end
-	model.Parent = folder
-	guardModel = model
+	model:SetAttribute("MageiaGuardActive", false)
+	model.Parent, guardModel = folder, model
+	setDummyLabel("GUARD GOLEM · 6s")
 end
 
 local function emitVfx(spellId: string, phase: string, origin: Vector3): ()
-	if not vfxChannel then
-		return
+	if vfxChannel then
+		vfxChannel:FireAllClients({
+			castId = "guard_pulse",
+			spellId = spellId,
+			phase = phase,
+			origin = origin,
+			aimDirection = Vector3.new(0, 0, 1),
+		})
 	end
-	vfxChannel:FireAllClients({
-		castId = "guard_pulse",
-		spellId = spellId,
-		phase = phase,
-		origin = origin,
-		aimDirection = Vector3.new(0, 0, 1),
-	})
 end
 
 local function isAlive(player: Player): boolean
@@ -84,7 +77,7 @@ local function applyPulseToPlayers(): ()
 			continue
 		end
 		if CombatDepthService.isInvulnerable(player) or CombatService.isGuarding(player) then
-			emitVfx("Evasive_Break", "Release", root.Position)
+			emitVfx("Parry_Success", "Impact", root.Position)
 			continue
 		end
 		StatusEffectService.applyStatus(player, "Stun", STUN_DURATION)
@@ -92,9 +85,23 @@ local function applyPulseToPlayers(): ()
 	end
 end
 
+local function runGuardCycle(): ()
+	if guardModel then
+		guardModel:SetAttribute("MageiaGuardActive", true)
+		setDummyLabel("GUARD GOLEM · BLOCKING")
+		emitVfx("Block_Lightning", "Release", SPAWN_POS)
+	end
+	task.wait(GUARD_WINDOW)
+	if guardModel and guardModel:GetAttribute("MageiaGuardActive") == true then
+		guardModel:SetAttribute("MageiaGuardActive", false)
+	end
+	setDummyLabel("GUARD GOLEM · 6s")
+end
+
 local function pulseLoop(): ()
 	while active do
-		task.wait(PULSE_INTERVAL)
+		runGuardCycle()
+		task.wait(math.max(0.5, PULSE_INTERVAL - GUARD_WINDOW))
 		if not active then
 			break
 		end
@@ -109,26 +116,21 @@ local function pulseLoop(): ()
 end
 
 local function cleanup(): ()
-	active = false
-	initialized = false
+	active, initialized = false, false
 	if guardModel and guardModel.Parent then
 		guardModel:Destroy()
 	end
-	guardModel = nil
-	vfxChannel = nil
+	guardModel, vfxChannel = nil, nil
 end
 
 function DojoGuardDummy.init(): ()
 	if initialized then
 		return
 	end
-	initialized = true
-	active = true
+	initialized, active = true, true
 	local remotes = ReplicatedStorage:WaitForChild("Remotes")
 	local vfxObj = remotes:WaitForChild("ReplicateSpellVFX")
-	if vfxObj:IsA("UnreliableRemoteEvent") then
-		vfxChannel = vfxObj
-	end
+	vfxChannel = vfxObj:IsA("UnreliableRemoteEvent") and vfxObj or nil
 	spawnGuard()
 	task.spawn(pulseLoop)
 	script.Destroying:Once(cleanup)

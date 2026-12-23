@@ -1,12 +1,13 @@
 --!strict
--- Combate autoritativo: valida intención, resuelve impactos, recarga maná (5 Hz) y resetea estado en respawn.
-local Players, RunService = game:GetService("Players"), game:GetService("RunService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
-local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
+-- Combate autoritativo: FSM, validación, impactos, recarga maná (5 Hz) y reset en respawn.
+local Players, RunService, RS =
+	game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
+local SpellDefinitions = require(RS.Shared.SpellDefinitions)
+local MovesetConfig, CombatRules = require(RS.Shared.MovesetConfig), require(RS.Shared.Logic.CombatRules)
 local CombatProgressionBridge = require(script.Parent.CombatProgressionBridge)
-local HitboxService = require(script.Parent.HitboxService)
-local StatusEffectService = require(script.Parent.StatusEffectService)
+local CombatStateService = require(script.Parent.CombatStateService)
+local HitboxService, StatusEffectService =
+	require(script.Parent.HitboxService), require(script.Parent.StatusEffectService)
 local SpellDeliveryService = require(script.Parent.SpellDeliveryService)
 local CombatService = {}
 
@@ -25,11 +26,9 @@ local stateSync: RemoteEvent?, vfxChannel: UnreliableRemoteEvent? = nil, nil
 local states: { [number]: PlayerState }, respawnConns: { [number]: RBXScriptConnection } = {}, {}
 local lastRejectSync: { [number]: number }, connections: { RBXScriptConnection } = {}, {}
 local initialized, regenSyncAccum = false, 0
-
 local function getState(player: Player): PlayerState
 	local state = states[player.UserId]
-	if not state then
-		state = {
+		or {
 			Mana = MAX_MANA,
 			SyncedMana = MAX_MANA,
 			HadStatuses = false,
@@ -37,8 +36,7 @@ local function getState(player: Player): PlayerState
 			GuardStart = 0,
 			GuardUntil = 0,
 		}
-		states[player.UserId] = state
-	end
+	states[player.UserId] = state
 	return state
 end
 local function isAlive(player: Player): boolean
@@ -51,7 +49,7 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 	end
 	local statuses = StatusEffectService.getActiveStatuses(player)
 	state.SyncedMana, state.HadStatuses = state.Mana, next(statuses) ~= nil
-	local data = {
+	stateSync:FireClient(player, {
 		mana = state.Mana,
 		maxMana = MAX_MANA,
 		manaRegen = MANA_REGEN,
@@ -59,8 +57,7 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		cooldownEnds = state.Cooldowns,
 		resetCooldowns = resetCooldowns == true,
 		statuses = statuses,
-	}
-	stateSync:FireClient(player, data)
+	})
 end
 local function resetPlayerState(player: Player): ()
 	local state = getState(player)
@@ -68,10 +65,11 @@ local function resetPlayerState(player: Player): ()
 	table.clear(state.Cooldowns)
 	StatusEffectService.clearPlayer(player)
 	SpellDeliveryService.clearPlayer(player)
+	CombatStateService.clearPlayer(player)
 	syncState(player, state, true)
 end
 function CombatService.isGuarding(player: Player): boolean
-	return os.clock() <= getState(player).GuardUntil
+	return CombatStateService.isBlocking(player) or os.clock() <= getState(player).GuardUntil
 end
 function CombatService.syncPlayerState(player: Player): ()
 	syncState(player, getState(player), false)
@@ -128,16 +126,17 @@ local function onPlayerRemoving(player: Player): ()
 	states[player.UserId], lastRejectSync[player.UserId] = nil, nil
 	StatusEffectService.clearPlayer(player)
 	SpellDeliveryService.clearPlayer(player)
+	CombatStateService.clearPlayer(player)
+end
+local function disconnectAll(list: { [any]: RBXScriptConnection }): ()
+	for _, conn in list do
+		conn:Disconnect()
+	end
+	table.clear(list)
 end
 local function cleanupConnections(): ()
-	for _, conn in connections do
-		conn:Disconnect()
-	end
-	for _, conn in respawnConns do
-		conn:Disconnect()
-	end
-	table.clear(connections)
-	table.clear(respawnConns)
+	disconnectAll(connections)
+	disconnectAll(respawnConns)
 	table.clear(states)
 	table.clear(lastRejectSync)
 	initialized, regenSyncAccum = false, 0
@@ -147,7 +146,7 @@ function CombatService.init(): ()
 		return
 	end
 	initialized = true
-	local remotes = ReplicatedStorage:WaitForChild("Remotes")
+	local remotes = RS:WaitForChild("Remotes")
 	local syncObj, vfxObj = remotes:WaitForChild("CombatStateSync"), remotes:WaitForChild("ReplicateSpellVFX")
 	stateSync = syncObj:IsA("RemoteEvent") and syncObj or nil
 	vfxChannel = vfxObj:IsA("UnreliableRemoteEvent") and vfxObj or nil
@@ -175,35 +174,36 @@ local function validateRequest(player: Player, payload: any): any?
 end
 
 local function commitCast(exec: CastExecution): ()
-	local state, def = getState(exec.Player), exec.Def
+	local state, def, meta = getState(exec.Player), exec.Def, MovesetConfig.get(exec.Def.Id)
 	local mults = CombatProgressionBridge.computeCombatMultipliers(exec.Player, def.Element)
 	state.Mana -= def.ManaCost
 	state.Cooldowns[def.Id] = exec.Now + (def.Cooldown * mults.cooldownScale)
 	if def.Delivery == "Shield" then
 		state.GuardStart, state.GuardUntil = exec.Now, exec.Now + GUARD_DURATION
 	end
+	local actState: any = def.Delivery == "Dash" and "Dashing" or "Casting"
+	CombatStateService.enterAction(exec.Player, actState, def.Windup or 0.14, { endlag = meta.Endlag, tag = def.Id })
 	local root = exec.Player.Character and exec.Player.Character:FindFirstChild("HumanoidRootPart")
 	local origin = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
 	replicatePhase(exec, "Release", origin, nil)
 	CombatProgressionBridge.onSpellCast(exec.Player, def.Element)
-	local deliveryReq: SpellDeliveryService.DeliveryRequest = {
+	SpellDeliveryService.execute({
 		player = exec.Player,
 		def = def,
 		origin = origin,
 		aim = exec.Aim,
 		castId = exec.CastId,
 		getGuard = getState,
-		emitVfx = function(phase: string, pos: Vector3, meta: any?)
-			replicatePhase(exec, phase, pos, meta)
+		emitVfx = function(phase: string, pos: Vector3, vfxMeta: any?)
+			replicatePhase(exec, phase, pos, vfxMeta)
 		end,
-	}
-	SpellDeliveryService.execute(deliveryReq, HitboxService)
+	}, HitboxService)
 	syncState(exec.Player, state, false)
 end
 
 function CombatService.handleCastRequest(player: Player, payload: any): ()
 	local def = validateRequest(player, payload)
-	if not def then
+	if not def or not CombatStateService.canAct(player, "Spell") then
 		return
 	end
 	local state, now = getState(player), os.clock()

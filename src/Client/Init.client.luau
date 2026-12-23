@@ -41,6 +41,8 @@ local VFXController, ImpactJuiceController =
 local StatusVisualController, ArenaDropController =
 	require(ClientFolder.StatusVisualController), require(ClientFolder.ArenaDropController)
 local CharacterAnimationController = require(ClientFolder.CharacterAnimationController)
+local CombatCameraController, ClientCombatState =
+	require(ClientFolder.CombatCameraController), require(ClientFolder.ClientCombatState)
 local CombatDepthController, MobilityController =
 	require(ClientFolder.CombatDepthController), require(ClientFolder.MobilityController)
 local InputController = require(ClientFolder.InputController)
@@ -83,6 +85,7 @@ end
 RuneForgeModal.mount(screenGui)
 GrimoireModal.mount(screenGui, function(elementId: string)
 	HUDView.setElement(hud, elementId)
+	ClientCombatState.setElement(elementId)
 end, function(spells: { string })
 	HUDView.setLoadout(hud, spells)
 end)
@@ -133,6 +136,7 @@ returnToLobby()
 LoadingScreen.setProgress(loadingHandle, 0.55)
 
 safeInit("CharacterAnimationController", CharacterAnimationController.init)
+safeInit("CombatCameraController", CombatCameraController.init)
 safeInit("MobilityController", function()
 	MobilityController.init(CombatDepthController.isStunned)
 end)
@@ -159,62 +163,7 @@ task.spawn(function()
 	LoadingScreen.dismiss(loadingHandle)
 end)
 
-local healthConns: { RBXScriptConnection } = {}
-local function clearHealthConns(): ()
-	for _, conn in healthConns do
-		conn:Disconnect()
-	end
-	table.clear(healthConns)
-end
-
-local function attachHumanoidHealth(character: Model, humanoid: Humanoid): ()
-	local isDead = false
-	local function markDead()
-		if not isDead then
-			isDead = true
-			HUDView.updateHealth(hud, 0, math.max(1, humanoid.MaxHealth))
-		end
-	end
-	local function syncHealth()
-		if isDead then
-			return
-		end
-		local maxHp = math.max(1, humanoid.MaxHealth)
-		if humanoid.Health <= 0 or humanoid:GetState() == Enum.HumanoidStateType.Dead then
-			markDead()
-			return
-		end
-		HUDView.updateHealth(hud, humanoid.Health / maxHp, maxHp)
-	end
-	syncHealth()
-	healthConns[#healthConns + 1] = humanoid.HealthChanged:Connect(syncHealth)
-	healthConns[#healthConns + 1] = humanoid.Died:Connect(markDead)
-	healthConns[#healthConns + 1] = character.Destroying:Connect(markDead)
-	healthConns[#healthConns + 1] = humanoid.StateChanged:Connect(function(_, state)
-		if state == Enum.HumanoidStateType.Dead then
-			markDead()
-		end
-	end)
-end
-
-local function bindCharacterHealth(character: Model): ()
-	clearHealthConns()
-	local humanoid = character:WaitForChild("Humanoid", 5)
-	if humanoid and humanoid:IsA("Humanoid") then
-		attachHumanoidHealth(character, humanoid)
-	end
-end
-
-if player.Character then
-	task.spawn(bindCharacterHealth, player.Character)
-end
-local respawnConn = player.CharacterAdded:Connect(bindCharacterHealth)
-local removeConn = player.CharacterRemoving:Connect(function()
-	clearHealthConns()
-	HUDView.updateHealth(hud, 0)
-end)
-screenGui.Destroying:Once(function()
-	respawnConn:Disconnect()
-	removeConn:Disconnect()
-	clearHealthConns()
+local ClientHealthBinder = require(ClientFolder.ClientHealthBinder)
+ClientHealthBinder.bind(player, screenGui, function(ratio: number, maxHp: number?)
+	HUDView.updateHealth(hud, ratio, maxHp)
 end)

@@ -1,5 +1,5 @@
 --!strict
--- Punto de entrada del servidor: inicializa remotos, combate, Dojo, VFX prefabs y progresión M5/M6.
+-- Punto de entrada del servidor: inicializa remotos, combate, Dojo, VFX prefabs y progresión M5/M7.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -10,6 +10,7 @@ end
 ServerScriptService:SetAttribute("MageiaServerReady", true)
 
 local SpellRequestService = require(ServerScriptService.Server.SpellRequestService)
+local CombatStateService = require(ServerScriptService.Server.CombatStateService)
 local CombatService = require(ServerScriptService.Server.CombatService)
 local CombatDepthService = require(ServerScriptService.Server.CombatDepthService)
 local TrainingDummyService = require(ServerScriptService.Server.TrainingDummyService)
@@ -40,6 +41,7 @@ local function initializeRemotes(): ()
 		"CastSpellRequest",
 		"SelectElementRequest",
 		"CombatStateSync",
+		"BlockStateRequest",
 		"SurgeBoonOffer",
 		"SurgeBoonSelect",
 		"BasicAttackRequest",
@@ -65,6 +67,7 @@ end
 initializeRemotes()
 VFXPrefabLoader.init()
 PlayerDataService.init()
+CombatStateService.init()
 CombatService.init()
 CombatDepthService.init()
 TrainingDummyService.init()

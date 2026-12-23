@@ -167,14 +167,14 @@ local function renderTravel(ctx: LayerContext, k: string): ()
 end
 local function renderImpact(ctx: LayerContext, keys: { string }): ()
 	VFXMeshLayers.cancelProjectile(ctx.castId)
-	local heavy = ctx.delivery == "AoE" or ctx.delivery == "Ultimate"
+	local heavy = ctx.delivery == "AoE" or ctx.delivery == "Ultimate" or ctx.delivery == "GuardBreak"
 	local k = heavy and keys[3] or keys[2]
 	local ring = VFXPool.acquireMesh(k)
 	ring.Material, ring.Color, ring.Transparency = Enum.Material.ForceField, ctx.primary, 0.1
 	ring.Size = isRing(k) and Vector3.new(0.45, 3.2, 3.2) or Vector3.new(2.6, 2.0, 2.6)
 	orientPart(ring, k, ctx.origin, ctx.direction)
 	emitBurst(ctx, heavy and 28 or 20, heavy and 2.8 or 2.2)
-	if heavy or ctx.damage >= 25 then
+	if heavy or ctx.damage >= 18 then
 		VFXGroundFracture.spawn(ctx.origin, heavy and 10 or 6)
 	end
 	local s = isRing(k) and (heavy and Vector3.new(0.35, 13, 13) or Vector3.new(0.28, 8.5, 8.5))

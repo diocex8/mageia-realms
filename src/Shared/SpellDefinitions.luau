@@ -1,11 +1,11 @@
 --!strict
--- Catálogo declarativo de hechizos. El servidor lee SIEMPRE desde aquí.
+-- Catálogo declarativo de hechizos (35/35). El servidor lee SIEMPRE desde aquí.
 local Types = require(script.Parent.Types)
 local ElementCatalogV1 = require(script.Parent.ElementCatalogV1)
 
 local Spells: { [string]: Types.SpellDef } = {}
 
--- Catálogo V1: 25 hechizos puros inyectados antes de congelar (35 en 7 kits).
+-- Catálogo V1: 25 hechizos explícitos para auditoría estática de paridad (35/35).
 Spells.Water_1 = ElementCatalogV1.Water_1
 Spells.Water_2 = ElementCatalogV1.Water_2
 Spells.Water_3 = ElementCatalogV1.Water_3
@@ -32,182 +32,55 @@ Spells.Storm_3 = ElementCatalogV1.Storm_3
 Spells.Storm_4 = ElementCatalogV1.Storm_4
 Spells.Storm_5 = ElementCatalogV1.Storm_5
 
-Spells.Fire_1 = {
-	Id = "Fire_1",
-	Element = "Fire",
-	Slot = 1,
-	Name = "Fireball",
-	ManaCost = 10,
-	Cooldown = 1.2,
-	Damage = 18,
-	Windup = 0.18,
-	Range = 120,
-	Delivery = "Projectile",
-	HitboxRadius = 1.5,
-	ProjectileSpeed = 120,
-	StatusEffect = { Kind = "Burn", Duration = 3, Power = 4 },
-	KnockbackForce = 0,
-	Interruptible = true,
-}
+local function parseStatus(f: { string }): Types.StatusSpec?
+	if f[10] == "" then
+		return nil
+	end
+	return { Kind = f[10] :: Types.StatusKind, Duration = tonumber(f[11]) or 0, Power = tonumber(f[12]) or 0 }
+end
 
-Spells.Fire_2 = {
-	Id = "Fire_2",
-	Element = "Fire",
-	Slot = 2,
-	Name = "Solar Burst",
-	ManaCost = 22,
-	Cooldown = 5.0,
-	Damage = 32,
-	Windup = 0.42,
-	Range = 90,
-	Delivery = "AoE",
-	HitboxRadius = 8,
-	ProjectileSpeed = 0,
-	StatusEffect = { Kind = "Burn", Duration = 4, Power = 6 },
-	KnockbackForce = 25,
-	Interruptible = false,
-}
+local function buildCore(element: Types.ElementId, slot: number, raw: string): Types.SpellDef
+	local f = string.split(raw, "|")
+	local delivery = f[7] :: Types.DeliveryKind
+	return {
+		Id = element .. "_" .. tostring(slot),
+		Element = element,
+		Slot = slot,
+		Name = f[1],
+		ManaCost = tonumber(f[2]) or 0,
+		Cooldown = tonumber(f[3]) or 0,
+		Damage = tonumber(f[4]) or 0,
+		Windup = tonumber(f[5]) or 0,
+		Range = tonumber(f[6]) or 0,
+		Delivery = delivery,
+		HitboxRadius = tonumber(f[8]) or 0,
+		ProjectileSpeed = tonumber(f[9]) or 0,
+		StatusEffect = parseStatus(f),
+		KnockbackForce = tonumber(f[13]) or 0,
+		Interruptible = f[14] == "1",
+		BreaksGuard = (delivery == "GuardBreak" or delivery == "Ultimate"),
+		Role = f[15],
+		Pattern = f[16],
+	}
+end
 
-Spells.Fire_3 = {
-	Id = "Fire_3",
-	Element = "Fire",
-	Slot = 3,
-	Name = "Ember Dash",
-	ManaCost = 16,
-	Cooldown = 6.5,
-	Damage = 8,
-	Windup = 0.12,
-	Range = 70,
-	Delivery = "Dash",
-	HitboxRadius = 2,
-	ProjectileSpeed = 90,
-	KnockbackForce = 0,
-	Interruptible = true,
-}
+Spells.Fire_1 = buildCore("Fire", 1, "Ember Lance|10|1.2|18|0.14|122|Projectile|1.6|132|Burn|3|4|0|1|Poke|SingleBolt")
+Spells.Fire_2 = buildCore("Fire", 2, "Blazing Rush|16|5.4|15|0.10|26|Dash|3.5|130|Burn|2.5|4|14|1|GapCloser|SpiralRush")
+Spells.Fire_3 = buildCore("Fire", 3, "Cinder Ring|24|6.2|29|0.36|92|AoE|8.5|0|Burn|4|6|24|0|ZoneAoE|LavaRing")
+Spells.Fire_4 =
+	buildCore("Fire", 4, "Pyroclasm Breaker|20|8.6|21|0.24|64|GuardBreak|7.0|0|Burn|3|5|24|0|GuardBreak|SlamCrater")
+Spells.Fire_5 =
+	buildCore("Fire", 5, "Solar Cataclysm|45|28.0|68|0.80|140|Ultimate|13.0|60|Burn|5|8|45|0|Ultimate|MeteorFall")
 
-Spells.Fire_4 = {
-	Id = "Fire_4",
-	Element = "Fire",
-	Slot = 4,
-	Name = "Ember Ward",
-	ManaCost = 18,
-	Cooldown = 9.0,
-	Damage = 14,
-	Windup = 0.30,
-	Range = 60,
-	Delivery = "Shield",
-	HitboxRadius = 4,
-	ProjectileSpeed = 0,
-	StatusEffect = { Kind = "Burn", Duration = 2, Power = 3 },
-	KnockbackForce = 10,
-	Interruptible = true,
-}
-
-Spells.Fire_5 = {
-	Id = "Fire_5",
-	Element = "Fire",
-	Slot = 5,
-	Name = "Arcane Meteor",
-	ManaCost = 45,
-	Cooldown = 28.0,
-	Damage = 68,
-	Windup = 0.85,
-	Range = 140,
-	Delivery = "Ultimate",
-	HitboxRadius = 12,
-	ProjectileSpeed = 60,
-	StatusEffect = { Kind = "Burn", Duration = 5, Power = 8 },
-	KnockbackForce = 45,
-	Interruptible = false,
-}
-
-Spells.Lightning_1 = {
-	Id = "Lightning_1",
-	Element = "Lightning",
-	Slot = 1,
-	Name = "Spark",
-	ManaCost = 11,
-	Cooldown = 1.0,
-	Damage = 16,
-	Windup = 0.12,
-	Range = 130,
-	Delivery = "Projectile",
-	HitboxRadius = 1,
-	ProjectileSpeed = 180,
-	StatusEffect = { Kind = "Stun", Duration = 0.25, Power = 1 },
-	KnockbackForce = 0,
-	Interruptible = true,
-}
-
-Spells.Lightning_2 = {
-	Id = "Lightning_2",
-	Element = "Lightning",
-	Slot = 2,
-	Name = "Chain Lightning",
-	ManaCost = 24,
-	Cooldown = 5.5,
-	Damage = 30,
-	Windup = 0.34,
-	Range = 100,
-	Delivery = "AoE",
-	HitboxRadius = 6,
-	ProjectileSpeed = 0,
-	StatusEffect = { Kind = "Stun", Duration = 0.4, Power = 1 },
-	KnockbackForce = 8,
-	Interruptible = false,
-}
-
-Spells.Lightning_3 = {
-	Id = "Lightning_3",
-	Element = "Lightning",
-	Slot = 3,
-	Name = "Bolt Step",
-	ManaCost = 15,
-	Cooldown = 7.0,
-	Damage = 10,
-	Windup = 0.10,
-	Range = 85,
-	Delivery = "Dash",
-	HitboxRadius = 2,
-	ProjectileSpeed = 140,
-	KnockbackForce = 0,
-	Interruptible = true,
-}
-
-Spells.Lightning_4 = {
-	Id = "Lightning_4",
-	Element = "Lightning",
-	Slot = 4,
-	Name = "Static Field",
-	ManaCost = 20,
-	Cooldown = 10.0,
-	Damage = 12,
-	Windup = 0.24,
-	Range = 65,
-	Delivery = "Shield",
-	HitboxRadius = 5,
-	ProjectileSpeed = 0,
-	StatusEffect = { Kind = "Stun", Duration = 0.6, Power = 1 },
-	KnockbackForce = 12,
-	Interruptible = true,
-}
-
-Spells.Lightning_5 = {
-	Id = "Lightning_5",
-	Element = "Lightning",
-	Slot = 5,
-	Name = "Storm Verdict",
-	ManaCost = 48,
-	Cooldown = 30.0,
-	Damage = 72,
-	Windup = 0.70,
-	Range = 150,
-	Delivery = "Ultimate",
-	HitboxRadius = 14,
-	ProjectileSpeed = 0,
-	StatusEffect = { Kind = "Stun", Duration = 1.0, Power = 1 },
-	KnockbackForce = 30,
-	Interruptible = false,
-}
+Spells.Lightning_1 =
+	buildCore("Lightning", 1, "Volt Spear|11|1.1|16|0.10|138|Projectile|1.4|180|Stun|0.25|1|0|1|Poke|BeamRay")
+Spells.Lightning_2 =
+	buildCore("Lightning", 2, "Thunder Flash|16|5.2|14|0.08|28|Dash|3.2|165|Stun|0.22|1|10|1|GapCloser|ArcBlink")
+Spells.Lightning_3 =
+	buildCore("Lightning", 3, "Tesla Field|24|6.2|28|0.30|100|AoE|8.0|0|Stun|0.4|1|12|0|ZoneAoE|ShockNodes")
+Spells.Lightning_4 =
+	buildCore("Lightning", 4, "Fulminate Palm|20|8.8|21|0.21|64|GuardBreak|6.5|0|Stun|0.55|1|20|0|GuardBreak|ArcPalm")
+Spells.Lightning_5 =
+	buildCore("Lightning", 5, "Judgment Rail|48|30.0|72|0.70|150|Ultimate|14.0|0|Stun|1.0|1|30|0|Ultimate|SkyRail")
 
 return table.freeze(Spells)

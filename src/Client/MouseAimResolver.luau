@@ -1,5 +1,5 @@
 --!strict
--- Apuntado real con cursor del mouse (ViewportPointToRay + Raycast) con fallback camara en Touch/Gamepad.
+-- Apuntado real con cursor del mouse (ViewportPointToRay + Raycast) con soporte Shift-Lock sin jitter.
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local UserInputService, Workspace = game:GetService("UserInputService"), game:GetService("Workspace")
 local MouseAimResolver = {}
@@ -16,10 +16,7 @@ local function isMouseMode(): boolean
 		return false
 	end
 	local last = UserInputService:GetLastInputType()
-	if last == Enum.UserInputType.Touch or isGamepadType(last) then
-		return false
-	end
-	return true
+	return last ~= Enum.UserInputType.Touch and not isGamepadType(last)
 end
 
 local function buildExcludeList(): { Instance }
@@ -28,7 +25,7 @@ local function buildExcludeList(): { Instance }
 	if character then
 		excluded[#excluded + 1] = character
 	end
-	for _, name in { "MageiaVFXPool", "Drops", "ArenaDrops" } do
+	for _, name in { "MageiaVFXPool", "MageiaCraterPool", "Drops", "ArenaDrops" } do
 		local found = Workspace:FindFirstChild(name)
 		if found then
 			excluded[#excluded + 1] = found
@@ -43,7 +40,7 @@ function MouseAimResolver.resolve(origin: Vector3): Vector3
 	if camera and camera.CFrame.LookVector.Magnitude > 1e-4 then
 		look = camera.CFrame.LookVector.Unit
 	end
-	if not camera or not isMouseMode() then
+	if not camera or not isMouseMode() or UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
 		return look
 	end
 	local mousePos = UserInputService:GetMouseLocation()
@@ -54,8 +51,7 @@ function MouseAimResolver.resolve(origin: Vector3): Vector3
 	local hit = Workspace:Raycast(ray.Origin, ray.Direction * RAY_LENGTH, params)
 	local targetPoint = hit and hit.Position or (ray.Origin + ray.Direction * FALLBACK_DIST)
 	local offset = targetPoint - origin
-	local invalid = offset.Magnitude <= 1e-4 or offset.X ~= offset.X
-	if invalid or offset.Unit:Dot(ray.Direction.Unit) < 0.15 then
+	if offset.Magnitude <= 1e-4 or offset.X ~= offset.X or offset.Unit:Dot(ray.Direction.Unit) < 0.15 then
 		offset = (ray.Origin + ray.Direction * FALLBACK_DIST) - origin
 	end
 	if offset.Magnitude <= 1e-4 or offset.X ~= offset.X then
@@ -71,7 +67,33 @@ local function stopTurn(): ()
 	end
 end
 
+local function startSmoothTurn(root: BasePart, hum: Humanoid, unitFlat: Vector3): ()
+	stopTurn()
+	local elapsed = 0
+	turnConn = RunService.Heartbeat:Connect(function(dt: number)
+		if not root.Parent or hum.Health <= 0 or root.Anchored then
+			stopTurn()
+			return
+		end
+		if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+			stopTurn()
+			return
+		end
+		elapsed += math.max(0, dt)
+		local alpha = math.clamp(elapsed / TURN_DURATION, 0, 1)
+		local eased = 1 - (1 - alpha) * (1 - alpha)
+		root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + unitFlat), eased)
+		if alpha >= 1 then
+			stopTurn()
+		end
+	end)
+end
+
 function MouseAimResolver.faceDirection(aimDir: Vector3): ()
+	-- En Shift-Lock el motor ya orienta el avatar sin jitter.
+	if UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter then
+		return
+	end
 	local flat = Vector3.new(aimDir.X, 0, aimDir.Z)
 	if flat.Magnitude <= 1e-4 or flat.X ~= flat.X then
 		return
@@ -85,20 +107,7 @@ function MouseAimResolver.faceDirection(aimDir: Vector3): ()
 	if not root or not root:IsA("BasePart") or root.Anchored then
 		return
 	end
-	stopTurn()
-	local elapsed, unitFlat = 0, flat.Unit
-	turnConn = RunService.Heartbeat:Connect(function(dt: number)
-		if not root.Parent or hum.Health <= 0 or root.Anchored then
-			stopTurn()
-			return
-		end
-		elapsed += math.max(0, dt)
-		local alpha = math.clamp(elapsed / TURN_DURATION, 0, 1)
-		root.CFrame = root.CFrame:Lerp(CFrame.lookAt(root.Position, root.Position + unitFlat), alpha)
-		if alpha >= 1 then
-			stopTurn()
-		end
-	end)
+	startSmoothTurn(root, hum, flat.Unit)
 end
 
 function MouseAimResolver.destroy(): ()

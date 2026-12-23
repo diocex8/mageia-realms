@@ -1,5 +1,5 @@
 --!strict
--- Juice de impacto cliente: FOV Exponential (70->78->70), shake amortiguado, Hitstop 0.05-0.07s y residuos rúnicos.
+-- Juice de impacto cliente: FOV kick, Trauma Shake rotacional, Hitstop 0.05-0.07s, Flash Ultimate y cráteres.
 local Lighting, Players = game:GetService("Lighting"), game:GetService("Players")
 local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
@@ -7,17 +7,16 @@ local AssetManifest, ElementVFXProfile =
 	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.ElementVFXProfile)
 local SpellDefinitions, UITheme =
 	require(ReplicatedStorage.Shared.SpellDefinitions), require(ReplicatedStorage.Shared.UITheme)
+local MovesetConfig = require(ReplicatedStorage.Shared.MovesetConfig)
 local AnimController, VFXPool = require(script.Parent.CharacterAnimationController), require(script.Parent.VFXPool)
+local CombatCameraController = require(script.Parent.CombatCameraController)
 local ImpactJuiceController = {}
-local IMPACT_FRAME_SECONDS, HITSTOP_SECONDS, BASE_FOV, KICK_FOV, MAX_CRATER_POOL = 0.05, 0.05, 70, 78, 12
+local IMPACT_FRAME_SECONDS, HITSTOP_SECONDS, MAX_CRATER_POOL = 0.05, 0.05, 12
 local EXP_STYLE = Enum.EasingStyle.Exponential
-local CRATER_FADE_INFO, FOV_IN_INFO =
-	TweenInfo.new(1.3, EXP_STYLE, Enum.EasingDirection.In), TweenInfo.new(0.055, EXP_STYLE, Enum.EasingDirection.Out)
-local FOV_OUT_INFO, SHAKE_OUT_INFO =
-	TweenInfo.new(0.24, EXP_STYLE, Enum.EasingDirection.Out), TweenInfo.new(0.16, EXP_STYLE, Enum.EasingDirection.Out)
+local CRATER_FADE_INFO = TweenInfo.new(1.3, EXP_STYLE, Enum.EasingDirection.In)
 local craterFolder: Folder?, flashEffect: ColorCorrectionEffect? = nil, nil
 local craterPool: { BasePart }, activeConnections: { RBXScriptConnection }, activeTweens: { Tween } = {}, {}, {}
-local poolCursor, flashToken, fovToken, initialized = 0, 0, 0, false
+local poolCursor, flashToken, initialized = 0, 0, false
 
 local function trackTween(target: Instance, info: TweenInfo, goal: { [string]: any }): Tween
 	local tween = TweenService:Create(target, info, goal)
@@ -59,33 +58,6 @@ local function acquireCrater(): BasePart
 	end
 	poolCursor = (poolCursor % MAX_CRATER_POOL) + 1
 	return craterPool[poolCursor]
-end
-local function triggerFovKick(peakFov: number): ()
-	local cam = Workspace.CurrentCamera
-	if not cam then
-		return
-	end
-	fovToken += 1
-	local token = fovToken
-	trackTween(cam, FOV_IN_INFO, { FieldOfView = peakFov }).Completed:Once(function()
-		if fovToken == token and cam.Parent then
-			trackTween(cam, FOV_OUT_INFO, { FieldOfView = BASE_FOV })
-		end
-	end)
-end
-local function triggerDampedShake(origin: Vector3, strength: number): ()
-	local char = Players.LocalPlayer and Players.LocalPlayer.Character
-	local hum = char and char:FindFirstChildOfClass("Humanoid")
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not hum or not root or not root:IsA("BasePart") then
-		return
-	end
-	local scale = strength / math.max(1, (root.Position - origin).Magnitude / 22)
-	if scale < 0.05 then
-		return
-	end
-	hum.CameraOffset = Vector3.new((math.random() - 0.5) * scale, -scale * 0.65, 0)
-	trackTween(hum, SHAKE_OUT_INFO, { CameraOffset = Vector3.zero })
 end
 local function findNearbyDummy(origin: Vector3): Model?
 	local folder = Workspace:FindFirstChild("DojoDummies")
@@ -154,23 +126,37 @@ local function spawnCrater(origin: Vector3, color: Color3, radius: number): ()
 		trackTween(mark, CRATER_FADE_INFO, { ImageTransparency = 1 })
 	end
 end
+local function handleGuardBreakJuice(origin: Vector3): ()
+	CombatCameraController.addTrauma(0.75, origin)
+	CombatCameraController.kickFov(6)
+	triggerLocalHitstop(origin, 0.065)
+	triggerUltimateFlash(UITheme.SheenLight)
+end
 local function onSpellVFX(payload: any): ()
 	if typeof(payload) ~= "table" or payload.phase ~= "Impact" or typeof(payload.spellId) ~= "string" then
 		return
 	end
-	local def = typeof(payload.origin) == "Vector3" and SpellDefinitions[payload.spellId] or nil
+	if typeof(payload.origin) ~= "Vector3" then
+		return
+	end
+	if string.sub(payload.spellId, 1, 11) == "GuardBreak_" then
+		handleGuardBreakJuice(payload.origin)
+		return
+	end
+	local def = SpellDefinitions[payload.spellId]
 	if not def then
 		return
 	end
-	local profile, isUlt = ElementVFXProfile.getProfile(def.Element), def.Delivery == "Ultimate"
-	local isHeavy = isUlt or def.Delivery == "AoE"
+	local profile, meta = ElementVFXProfile.getProfile(def.Element), MovesetConfig.get(def.Id)
+	local isUlt = def.Delivery == "Ultimate"
+	local isHeavy = isUlt or def.Delivery == "AoE" or def.Delivery == "GuardBreak"
 	spawnCrater(payload.origin, profile.Impact, def.HitboxRadius or 3)
-	triggerDampedShake(payload.origin, isHeavy and 1.15 or 0.55)
+	CombatCameraController.addTrauma(meta.CameraTrauma, payload.origin)
 	if isHeavy then
-		triggerFovKick(isUlt and KICK_FOV or 75)
-		triggerLocalHitstop(payload.origin, isUlt and 0.07 or HITSTOP_SECONDS)
+		CombatCameraController.kickFov(isUlt and 8 or 5)
+		triggerLocalHitstop(payload.origin, meta.Hitstop > 0 and meta.Hitstop or HITSTOP_SECONDS)
 	elseif def.Damage >= 18 then
-		triggerFovKick(72.5)
+		CombatCameraController.kickFov(2.5)
 	end
 	if isUlt then
 		triggerUltimateFlash(profile.Release)
@@ -190,7 +176,7 @@ function ImpactJuiceController.init(): ()
 	script.Destroying:Once(ImpactJuiceController.destroy)
 end
 function ImpactJuiceController.destroy(): ()
-	flashToken, fovToken = flashToken + 1, fovToken + 1
+	flashToken += 1
 	VFXPool.setActiveTimeScale(1)
 	for _, conn in activeConnections do
 		conn:Disconnect()

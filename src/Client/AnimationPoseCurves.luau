@@ -1,5 +1,5 @@
 --!strict
--- Librería de curvas procedurales 3 fases (Anticipation -> Strike -> Recovery) y prioridades R15 (ARCH-05).
+-- Curvas procedurales fallback 3 fases y prioridades estrictas R15 (Action2 M1 / Action3 Skills / Action4 Finisher).
 
 local AnimationPoseCurves = {}
 
@@ -30,18 +30,24 @@ AnimationPoseCurves.LOWER_JOINTS = table.freeze({
 })
 
 AnimationPoseCurves.PRIORITY_MAP = table.freeze({
-	M1_1 = Enum.AnimationPriority.Action,
-	M1_2 = Enum.AnimationPriority.Action,
-	M1_3 = Enum.AnimationPriority.Action,
-	Cast_Light = Enum.AnimationPriority.Action2,
-	Cast_Heavy = Enum.AnimationPriority.Action2,
+	M1_1 = Enum.AnimationPriority.Action2,
+	M1_2 = Enum.AnimationPriority.Action2,
+	M1_3 = Enum.AnimationPriority.Action2,
+	M1_4 = Enum.AnimationPriority.Action2,
+	Cast_Light = Enum.AnimationPriority.Action3,
+	Cast_Heavy = Enum.AnimationPriority.Action3,
 	Dash = Enum.AnimationPriority.Action3,
 	AirStep = Enum.AnimationPriority.Action3,
 	Slide = Enum.AnimationPriority.Action3,
 	Guard = Enum.AnimationPriority.Action3,
+	BlockHold = Enum.AnimationPriority.Action3,
+	ParryDeflect = Enum.AnimationPriority.Action3,
 	Evasive = Enum.AnimationPriority.Action3,
+	GuardBreak = Enum.AnimationPriority.Action4,
+	GuardBreakStun = Enum.AnimationPriority.Action4,
 	Ultimate = Enum.AnimationPriority.Action4,
 	Stun = Enum.AnimationPriority.Action4,
+	Ragdoll = Enum.AnimationPriority.Action4,
 	LobbyIdle = Enum.AnimationPriority.Idle,
 	CombatIdle = Enum.AnimationPriority.Idle,
 	CombatRun = Enum.AnimationPriority.Movement,
@@ -65,6 +71,11 @@ local CURVES: { [string]: ActionCurve } = {
 		strike = { Waist = ang(-20, 0, 0), RightShoulder = ang(112, -14, -10), LeftShoulder = ang(112, 14, 10) },
 		recovery = { Waist = ang(-6, 0, 0), RightShoulder = ang(28, 0, -4), LeftShoulder = ang(28, 0, 4) },
 	},
+	M1_4 = {
+		windup = { Waist = ang(14, -26, 0), RightShoulder = ang(130, -22, 18), LeftShoulder = ang(110, 18, -14) },
+		strike = { Waist = ang(-26, 16, 0), RightShoulder = ang(95, 22, -18), LeftShoulder = ang(95, -22, 18) },
+		recovery = { Waist = ang(-4, 4, 0), RightShoulder = ang(22, 4, -4), LeftShoulder = ang(22, -4, 4) },
+	},
 	Cast_Light = {
 		windup = { Waist = ang(8, -22, 0), RightShoulder = ang(-18, -16, 18), LeftShoulder = ang(26, 18, -10) },
 		strike = { Waist = ang(-10, 18, 0), RightShoulder = ang(96, 8, -12), LeftShoulder = ang(-18, -8, -10) },
@@ -74,6 +85,11 @@ local CURVES: { [string]: ActionCurve } = {
 		windup = { Waist = ang(18, 0, 0), RightShoulder = ang(125, -24, 18), LeftShoulder = ang(125, 24, -18) },
 		strike = { Waist = ang(-18, 0, 0), RightShoulder = ang(104, -12, -16), LeftShoulder = ang(104, 12, 16) },
 		recovery = { Waist = ang(6, 0, 0), RightShoulder = ang(36, 0, -8), LeftShoulder = ang(36, 0, 8) },
+	},
+	GuardBreak = {
+		windup = { Waist = ang(22, 0, 0), RightShoulder = ang(145, -18, 22), LeftShoulder = ang(145, 18, -22) },
+		strike = { Waist = ang(-30, 0, 0), RightShoulder = ang(88, 10, -14), LeftShoulder = ang(88, -10, 14) },
+		recovery = { Waist = ang(-8, 0, 0), RightShoulder = ang(30, 0, -6), LeftShoulder = ang(30, 0, 6) },
 	},
 	Ultimate = {
 		windup = { Waist = ang(-16, 0, 0), RightShoulder = ang(48, -34, 34), LeftShoulder = ang(48, 34, -34) },
@@ -91,16 +107,6 @@ local CURVES: { [string]: ActionCurve } = {
 		strike = { Waist = ang(-34, 0, 0), RightShoulder = ang(-58, 0, 18), LeftShoulder = ang(-58, 0, -18) },
 		recovery = { Waist = ang(-10, 0, 0), RightShoulder = ang(-16, 0, 6), LeftShoulder = ang(-16, 0, -6) },
 	},
-	AirStep = {
-		windup = { Waist = ang(-14, 0, 0), RightHip = ang(38, 0, 0), LeftHip = ang(22, 0, 0) },
-		strike = { Waist = ang(-28, 0, 0), RightShoulder = ang(-48, 0, 26), LeftShoulder = ang(-48, 0, -26) },
-		recovery = { Waist = ang(-8, 0, 0), RightShoulder = ang(-12, 0, 10), LeftShoulder = ang(-12, 0, -10) },
-	},
-	Slide = {
-		windup = { Waist = ang(18, 0, 0), RightHip = ang(36, 0, 0), LeftHip = ang(22, 0, 0) },
-		strike = { Waist = ang(38, 0, 0), RightHip = ang(74, 0, 0), LeftHip = ang(44, 0, 0) },
-		recovery = { Waist = ang(14, 0, 0), RightHip = ang(24, 0, 0), LeftHip = ang(14, 0, 0) },
-	},
 	Guard = {
 		windup = { Waist = ang(-6, -12, 0), RightShoulder = ang(56, -24, -12), LeftShoulder = ang(56, 24, 12) },
 		strike = { Waist = ang(-8, 0, 0), RightShoulder = ang(82, -34, -20), LeftShoulder = ang(82, 34, 20) },
@@ -112,6 +118,7 @@ local CURVES: { [string]: ActionCurve } = {
 		recovery = { Waist = ang(0, 40, 0), RightShoulder = ang(-14, 0, 12), LeftShoulder = ang(-14, 0, -12) },
 	},
 }
+CURVES.BlockHold, CURVES.ParryDeflect, CURVES.GuardBreakStun = CURVES.Guard, CURVES.Evasive, CURVES.Evasive
 
 local IDENTITY = CFrame.new()
 

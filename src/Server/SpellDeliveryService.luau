@@ -1,13 +1,13 @@
 --!strict
--- Física server-authoritative de Delivery: Projectile stepped, Dash anti-clipping y Windup real (Error #39).
+-- Física server-authoritative de Delivery: Projectile stepped, Dash físico (0 CFrame teleport) y Windup real (#39/#45).
 local Players, RunService, ReplicatedStorage =
 	game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local SpellCombatProfile = require(ReplicatedStorage.Shared.SpellCombatProfile)
 local CombatImpactResolver, StatusEffectService =
 	require(script.Parent.CombatImpactResolver), require(script.Parent.StatusEffectService)
+local SpellPatternExecutor = require(script.Parent.SpellPatternExecutor)
 local SpellDeliveryService = {}
-local DEFAULT_PROJ_SPEED, MAX_PROJ_LIFE, MAX_DASH_DISTANCE, WALL_PADDING, MAX_ULT_ANCHOR, DEFAULT_WALK_SPEED =
-	110, 1.5, 28, 2.5, 0.45, 16
+local DEFAULT_PROJ_SPEED, MAX_PROJ_LIFE, MAX_ULT_ANCHOR, DEFAULT_WALK_SPEED = 110, 1.5, 0.45, 16
 
 export type DeliveryRequest = { [string]: any }
 type ActiveProjectile = { [string]: any }
@@ -32,19 +32,25 @@ local function applyHitTarget(target: any, req: DeliveryRequest): ()
 		)
 	end
 end
+
 local function makeWorldRayParams(character: Model?): RaycastParams
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = character and { character } or {}
 	return params
 end
+
 local function isWorldObstacle(hit: RaycastResult): boolean
 	local model = hit.Instance:FindFirstAncestorOfClass("Model")
 	return not (model and model:FindFirstChildOfClass("Humanoid"))
 end
+
 local function stepProjectile(proj: ActiveProjectile, dt: number, now: number): boolean
 	if now >= proj.expiresAt or proj.traveled >= proj.req.def.Range then
 		return false
+	end
+	if proj.accel and proj.accel > 0 then
+		proj.speed = math.min(220, proj.speed + proj.accel * dt)
 	end
 	local stepDist = math.min(proj.speed * dt, proj.req.def.Range - proj.traveled)
 	local nextPos = proj.pos + proj.dir * stepDist
@@ -63,6 +69,7 @@ local function stepProjectile(proj: ActiveProjectile, dt: number, now: number): 
 	proj.pos, proj.traveled = nextPos, proj.traveled + stepDist
 	return true
 end
+
 local function onHeartbeat(dt: number): ()
 	if dt <= 0 or dt ~= dt then
 		return
@@ -75,6 +82,7 @@ local function onHeartbeat(dt: number): ()
 		index -= 1
 	end
 end
+
 local function clearAnchor(userId: number): ()
 	local state = anchors[userId]
 	if state and state.humanoid and state.humanoid.Parent and state.humanoid.Health > 0 then
@@ -82,6 +90,7 @@ local function clearAnchor(userId: number): ()
 	end
 	anchors[userId] = nil
 end
+
 function SpellDeliveryService.clearPlayer(player: Player): ()
 	windupTokens[player.UserId] = (windupTokens[player.UserId] or 0) + 1
 	if anchors[player.UserId] then
@@ -89,6 +98,7 @@ function SpellDeliveryService.clearPlayer(player: Player): ()
 		clearAnchor(player.UserId)
 	end
 end
+
 local function cleanupAll(): ()
 	if heartbeatConn then
 		heartbeatConn:Disconnect()
@@ -104,6 +114,7 @@ local function cleanupAll(): ()
 	table.clear(windupTokens)
 	cleanupBound = false
 end
+
 local function ensureLoop(): ()
 	if cleanupBound then
 		return
@@ -113,9 +124,10 @@ local function ensureLoop(): ()
 	removeConn = Players.PlayerRemoving:Connect(SpellDeliveryService.clearPlayer)
 	script.Destroying:Once(cleanupAll)
 end
+
 local function spawnProjectile(req: DeliveryRequest, hitbox: any): ()
 	local raw = req.def.ProjectileSpeed
-	local speed = (typeof(raw) == "number" and raw > 0) and math.clamp(raw, 60, 180) or DEFAULT_PROJ_SPEED
+	local speed = (typeof(raw) == "number" and raw > 0) and math.clamp(raw, 60, 195) or DEFAULT_PROJ_SPEED
 	req.emitVfx("Travel", req.origin, { speed = speed, maxRange = req.def.Range or 120 })
 	projectiles[#projectiles + 1] = {
 		req = req,
@@ -123,28 +135,12 @@ local function spawnProjectile(req: DeliveryRequest, hitbox: any): ()
 		pos = req.origin,
 		dir = req.aim.Unit,
 		speed = speed,
+		accel = req.accel or 0,
 		traveled = 0,
 		expiresAt = os.clock() + MAX_PROJ_LIFE,
 	}
 end
-local function executeDash(req: DeliveryRequest, hitbox: any): ()
-	local char = req.player.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	if not root or not root:IsA("BasePart") then
-		return
-	end
-	local flat = Vector3.new(req.aim.X, 0, req.aim.Z)
-	local dir = (flat.Magnitude > 1e-3) and flat.Unit or req.aim.Unit
-	local desired = math.min(req.def.Range or MAX_DASH_DISTANCE, MAX_DASH_DISTANCE)
-	local rayHit = workspace:Raycast(root.Position, dir * desired, makeWorldRayParams(char))
-	local distance = (rayHit and isWorldObstacle(rayHit)) and math.max(0, rayHit.Distance - WALL_PADDING) or desired
-	local endPos = root.Position + dir * distance
-	req.emitVfx("Travel", root.Position, { speed = 140, maxRange = distance })
-	for _, target in hitbox.querySegment(req.player, root.Position, endPos, req.def.HitboxRadius or 3) do
-		applyHitTarget(target, req)
-	end
-	root.CFrame = CFrame.lookAt(endPos, endPos + dir)
-end
+
 local function applyUltimateAnchor(player: Player, windup: number): ()
 	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 	if not hum or hum.Health <= 0 then
@@ -161,6 +157,7 @@ local function applyUltimateAnchor(player: Player, windup: number): ()
 		end
 	end)
 end
+
 local function resolveWindupHit(req: DeliveryRequest, hitbox: any, interruptible: boolean): ()
 	local char = req.player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -172,18 +169,9 @@ local function resolveWindupHit(req: DeliveryRequest, hitbox: any, interruptible
 		return
 	end
 	req.emitVfx("Release", curOrigin, nil)
-	local hits = hitbox.queryModels(
-		req.player,
-		req.def.Id,
-		{ origin = curOrigin, aimDirection = req.aim, range = req.def.Range }
-	)
-	for _, target in hits do
-		applyHitTarget(target, req)
-	end
-	if #hits == 0 and (req.def.Delivery == "AoE" or req.def.Delivery == "Ultimate") then
-		req.emitVfx("Impact", curOrigin + req.aim.Unit * math.min(req.def.Range or 16, 16), { damage = 0 })
-	end
+	SpellPatternExecutor.executeAreaOrGuardBreak(req, hitbox, curOrigin)
 end
+
 local function scheduleImpact(req: DeliveryRequest, hitbox: any, windup: number, interruptible: boolean): ()
 	local userId, token = req.player.UserId, (windupTokens[req.player.UserId] or 0) + 1
 	windupTokens[userId] = token
@@ -193,13 +181,17 @@ local function scheduleImpact(req: DeliveryRequest, hitbox: any, windup: number,
 		end
 	end)
 end
+
 function SpellDeliveryService.execute(req: DeliveryRequest, hitbox: any): ()
 	ensureLoop()
+	req.applyTarget = applyHitTarget
 	local delivery = req.def.Delivery
 	if delivery == "Projectile" then
-		spawnProjectile(req, hitbox)
+		SpellPatternExecutor.executeProjectile(req, hitbox, function(subReq: any)
+			spawnProjectile(subReq, hitbox)
+		end)
 	elseif delivery == "Dash" then
-		executeDash(req, hitbox)
+		SpellPatternExecutor.executeDash(req, hitbox)
 	else
 		local profile = SpellCombatProfile.get(req.def.Id)
 		local windup = req.def.Windup or profile.Anticipation or 0.16
@@ -210,4 +202,5 @@ function SpellDeliveryService.execute(req: DeliveryRequest, hitbox: any): ()
 		scheduleImpact(req, hitbox, windup, (req.def.Interruptible == true) or (profile.Counterplay == "Interruptible"))
 	end
 end
+
 return table.freeze(SpellDeliveryService)

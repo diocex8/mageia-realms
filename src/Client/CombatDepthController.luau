@@ -1,9 +1,10 @@
 --!strict
--- Profundidad cliente: M1 (click izq), Evasive, Soft-Lock (Keybinds IAS), bloqueo Lobby y toggle F3.
+-- Profundidad cliente: M1 elemental único (4 golpes + finisher), InputBuffer 0.15s, Evasive y Soft-Lock.
 local Players, RunService = game:GetService("Players"), game:GetService("RunService")
 local ReplicatedStorage, UserInputService = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
 local Workspace, UIFolder, ClientFolder = game:GetService("Workspace"), script.Parent.UI, script.Parent
-local UITheme, ModalKit = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UI.ModalKit)
+local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
+local ElementRegistry = require(ReplicatedStorage.Shared.ElementRegistry)
 local CombatBalanceMath = require(ReplicatedStorage.Shared.Logic.CombatBalanceMath)
 local DojoDebugOverlay, LobbyMenuView = require(UIFolder.DojoDebugOverlay), require(UIFolder.LobbyMenuView)
 local ArenaContextBar = require(UIFolder.ArenaContextBar)
@@ -12,12 +13,14 @@ local AudioController, AnimController =
 	require(ClientFolder.AudioController), require(ClientFolder.CharacterAnimationController)
 local KeybindController, MouseAimResolver =
 	require(ClientFolder.KeybindController), require(ClientFolder.MouseAimResolver)
+local ClientCombatState, CombatCameraController =
+	require(ClientFolder.ClientCombatState), require(ClientFolder.CombatCameraController)
+local SoftLockHelper = require(ClientFolder.SoftLockHelper)
 local CombatDepthController = {}
-local M1_DEBOUNCE, EVASIVE_COOLDOWN, SOFT_LOCK_RANGE, SOFT_LOCK_MAX_DEG = 0.28, 12.0, 70.0, 28.0
+local EVASIVE_COOLDOWN = 12.0
 local attackRemote: RemoteEvent?, evasiveRemote: RemoteEvent? = nil, nil
 local statusExpiries: { [string]: number }, connections: { RBXScriptConnection } = {}, {}
 local lastM1At, evasiveReadyAt, comboStep, initialized = 0, 0, 0, false
-local lockedModel: Model?, lockHighlight: Highlight? = nil, nil
 
 local function isUiBlocked(): boolean
 	return ModalKit.isOpen() or LobbyMenuView.isOpen()
@@ -33,92 +36,56 @@ local function getOriginAndAim(): (Vector3, Vector3)
 	local look = Workspace.CurrentCamera and Workspace.CurrentCamera.CFrame.LookVector
 	return origin, (look and look.Magnitude > 1e-4) and look.Unit or Vector3.new(0, 0, -1)
 end
-local function clearSoftLock(): ()
-	lockedModel = nil
-	if lockHighlight then
-		lockHighlight:Destroy()
-		lockHighlight = nil
-	end
-end
-local function getAliveRoot(model: Model): BasePart?
-	local hum, root = model:FindFirstChildOfClass("Humanoid"), model:FindFirstChild("HumanoidRootPart")
-	if not hum or not root or not root:IsA("BasePart") or hum.Health <= 0 then
-		return nil
-	end
-	return hum:GetState() ~= Enum.HumanoidStateType.Dead and root or nil
-end
-local function pickBestTarget(origin: Vector3, look: Vector3): Model?
-	local bestModel: Model?, bestWeight = nil, 0
-	local function check(model: Model): ()
-		local root = getAliveRoot(model)
-		local offset = root and (root.Position - origin)
-		if not offset or offset.Magnitude > SOFT_LOCK_RANGE or offset.Magnitude <= 1e-3 then
-			return
-		end
-		local deg = math.deg(math.acos(math.clamp(offset.Unit:Dot(look), -1, 1)))
-		local weight = CombatBalanceMath.computeSoftLockWeight(deg, SOFT_LOCK_MAX_DEG)
-		if weight > bestWeight then
-			bestModel, bestWeight = model, weight
-		end
-	end
-	for _, plr in Players:GetPlayers() do
-		if plr ~= Players.LocalPlayer and plr.Character then
-			check(plr.Character)
-		end
-	end
-	local dummies = Workspace:FindFirstChild("DojoDummies")
-	for _, child in dummies and dummies:GetChildren() or {} do
-		if child:IsA("Model") then
-			check(child)
-		end
-	end
-	return bestModel
-end
 function CombatDepthController.toggleSoftLock(): Model?
-	if not CombatHudSync.isLocalAlive() or isUiBlocked() or lockedModel then
-		clearSoftLock()
-		return nil
-	end
-	lockedModel = pickBestTarget(getOriginAndAim())
-	if lockedModel then
-		local hl = Instance.new("Highlight")
-		hl.Name, hl.Adornee, hl.FillColor = "SoftLockHighlight", lockedModel, UITheme.DivineGold
-		hl.OutlineColor, hl.FillTransparency, hl.OutlineTransparency = UITheme.RunicCrystal, 0.85, 0.15
-		hl.Parent = lockedModel
-		lockHighlight = hl
-	end
-	return lockedModel
+	local origin, look = getOriginAndAim()
+	return SoftLockHelper.toggle(origin, look, not CombatHudSync.isLocalAlive() or isUiBlocked())
 end
 function CombatDepthController.getLockedTarget(): Model?
-	return lockedModel
+	return SoftLockHelper.getTarget()
 end
 function CombatDepthController.getSoftLockAim(defaultAim: Vector3): Vector3
-	local root = lockedModel and lockedModel.Parent and getAliveRoot(lockedModel)
-	local offset = root and (root.Position - getOriginAndAim())
-	if not offset or offset.Magnitude > SOFT_LOCK_RANGE or offset.Magnitude <= 1e-3 then
-		clearSoftLock()
-		return defaultAim
-	end
-	return defaultAim:Lerp(offset.Unit, 0.35).Unit
+	local origin, _ = getOriginAndAim()
+	return SoftLockHelper.getAim(origin, defaultAim)
 end
-function CombatDepthController.triggerBasicAttack(): boolean
-	local now = os.clock()
-	local blocked = isUiBlocked() or not CombatHudSync.isLocalAlive() or CombatDepthController.isStunned()
-	if blocked or (now - lastM1At) < M1_DEBOUNCE then
-		return false
-	end
-	comboStep = CombatBalanceMath.computeM1Step(comboStep, now, lastM1At)
-	lastM1At = now
+local function dispatchM1(element: string, stepDef: ElementRegistry.M1StepDef, now: number): ()
 	local origin, _ = getOriginAndAim()
 	local aim = CombatDepthController.getSoftLockAim(MouseAimResolver.resolve(origin))
+	local tempo = ElementRegistry.getTempo(element)
 	MouseAimResolver.faceDirection(aim)
-	AnimController.play("M1_" .. tostring(comboStep), 0.24)
-	VFXController.playPhase({ spellId = "M1_Hit", phase = "Release", origin = origin + aim * 2.4, aimDirection = aim })
-	AudioController.playUiSfx("Hit" .. tostring(comboStep))
+	ClientCombatState.enterAction("M1ing", stepDef.windup + 0.10, {
+		endlag = stepDef.isFinisher and 0.18 or 0.06,
+		tag = stepDef.name,
+	})
+	AnimController.play(stepDef.animKey, stepDef.cooldown, { speed = tempo.animSpeed, fade = tempo.blendFade })
+	local spellKey = string.format("M1_%s_%d", element, stepDef.step)
+	VFXController.playPhase({ spellId = spellKey, phase = "Release", origin = origin + aim * 2.4, aimDirection = aim })
+	AudioController.playUiSfx("Hit" .. tostring(math.min(3, stepDef.step)))
+	if stepDef.isFinisher then
+		CombatCameraController.addTrauma(0.32, origin)
+		CombatCameraController.kickFov(3.5)
+	end
 	ArenaContextBar.notifyCombatActivity()
 	if attackRemote then
 		attackRemote:FireServer({ aimDirection = aim, clientTimestamp = now })
 	end
+end
+function CombatDepthController.triggerBasicAttack(): boolean
+	local now = os.clock()
+	if isUiBlocked() or not CombatHudSync.isLocalAlive() or CombatDepthController.isStunned() then
+		return false
+	end
+	if not ClientCombatState.canAct("M1") then
+		ClientCombatState.bufferAction("M1", nil)
+		return false
+	end
+	local element = ClientCombatState.getElement()
+	local nextStep, stepDef = ElementRegistry.resolveM1Step(element, comboStep, now, lastM1At)
+	if lastM1At > 0 and (now - lastM1At) < stepDef.cooldown * 0.85 then
+		ClientCombatState.bufferAction("M1", nil)
+		return false
+	end
+	comboStep, lastM1At = nextStep, now
+	dispatchM1(element, stepDef, now)
 	return true
 end
 function CombatDepthController.triggerEvasive(): boolean
@@ -131,6 +98,7 @@ function CombatDepthController.triggerEvasive(): boolean
 		return false
 	end
 	evasiveReadyAt = now + EVASIVE_COOLDOWN
+	ClientCombatState.enterAction("Dashing", 0.26, { endlag = 0.10, isEvasive = true, tag = "Evasive" })
 	AnimController.play("Evasive", 0.32)
 	VFXController.playPhase({ spellId = "Evasive_Break", phase = "Release", origin = getOriginAndAim() })
 	AudioController.playUiSfx("Parry")
@@ -153,38 +121,26 @@ local function onStateSync(snap: any): ()
 	end
 	if snap.resetCooldowns == true then
 		evasiveReadyAt, comboStep = 0, 0
-		clearSoftLock()
+		SoftLockHelper.clear()
 	end
-end
-local function isSoftLockKey(code: Enum.KeyCode, kind: Enum.UserInputType): boolean
-	local lockKey = code == KeybindController.getKey("SoftLock") or code == Enum.KeyCode.LeftAlt
-	return lockKey or kind == Enum.UserInputType.MouseButton3 or code == Enum.KeyCode.ButtonR3
 end
 local function onInputBegan(input: InputObject, processed: boolean): ()
-	local code, kind = input.KeyCode, input.UserInputType
 	if processed then
 		return
-	elseif code == Enum.KeyCode.F3 then
+	elseif input.KeyCode == Enum.KeyCode.F3 then
 		DojoDebugOverlay.toggle()
-	elseif kind == Enum.UserInputType.MouseButton1 or code == Enum.KeyCode.ButtonR2 then
+	elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.KeyCode == Enum.KeyCode.ButtonR2 then
 		CombatDepthController.triggerBasicAttack()
-	elseif code == KeybindController.getKey("Evasive") or code == Enum.KeyCode.ButtonB then
+	elseif input.KeyCode == KeybindController.getKey("Evasive") or input.KeyCode == Enum.KeyCode.ButtonB then
 		CombatDepthController.triggerEvasive()
-	elseif isSoftLockKey(code, kind) then
+	elseif
+		input.KeyCode == KeybindController.getKey("SoftLock")
+		or input.KeyCode == Enum.KeyCode.LeftAlt
+		or input.UserInputType == Enum.UserInputType.MouseButton3
+		or input.KeyCode == Enum.KeyCode.ButtonR3
+	then
 		CombatDepthController.toggleSoftLock()
 	end
-end
-local function onHeartbeat(): ()
-	local root = lockedModel and lockedModel.Parent and getAliveRoot(lockedModel)
-	local distOk = root and (root.Position - getOriginAndAim()).Magnitude <= SOFT_LOCK_RANGE
-	if lockedModel and (not CombatHudSync.isLocalAlive() or not distOk) then
-		clearSoftLock()
-	end
-end
-local function onCharacterAdded(): ()
-	evasiveReadyAt, lastM1At, comboStep = 0, 0, 0
-	table.clear(statusExpiries)
-	clearSoftLock()
 end
 local function getRemote(remotes: Instance?, name: string): RemoteEvent?
 	local found = remotes and remotes:WaitForChild(name, 8)
@@ -202,9 +158,16 @@ function CombatDepthController.init(): ()
 		connections[#connections + 1] = sync.OnClientEvent:Connect(onStateSync)
 	end
 	connections[#connections + 1] = UserInputService.InputBegan:Connect(onInputBegan)
-	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
+	connections[#connections + 1] = RunService.Heartbeat:Connect(function()
+		local origin, _ = getOriginAndAim()
+		SoftLockHelper.validateRange(origin, CombatHudSync.isLocalAlive())
+	end)
 	if Players.LocalPlayer then
-		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(onCharacterAdded)
+		connections[#connections + 1] = Players.LocalPlayer.CharacterAdded:Connect(function()
+			evasiveReadyAt, lastM1At, comboStep = 0, 0, 0
+			table.clear(statusExpiries)
+			SoftLockHelper.clear()
+		end)
 	end
 	script.Destroying:Once(CombatDepthController.destroy)
 end
@@ -213,7 +176,7 @@ function CombatDepthController.destroy(): ()
 		conn:Disconnect()
 	end
 	table.clear(connections)
-	clearSoftLock()
+	SoftLockHelper.clear()
 	initialized = false
 end
 return table.freeze(CombatDepthController)

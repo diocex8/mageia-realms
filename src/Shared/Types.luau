@@ -4,9 +4,9 @@
 
 export type ElementId = "Fire" | "Water" | "Wind" | "Lightning" | "Ice" | "Mist" | "Storm"
 export type SpellSlot = number -- 1..5, validado en servidor
-export type DeliveryKind = "Projectile" | "AoE" | "Dash" | "Shield" | "Ultimate"
+export type DeliveryKind = "Projectile" | "AoE" | "Dash" | "Shield" | "GuardBreak" | "Ultimate"
 export type StatusKind = "Burn" | "Stun" | "Freeze" | "Knockback" | "Wet"
-export type PhaseName = "Windup" | "Release" | "Travel" | "Impact"
+export type PhaseName = "Windup" | "Release" | "Travel" | "Impact" | "Interrupted"
 
 export type StatusSpec = {
 	Kind: StatusKind,
@@ -30,6 +30,9 @@ export type SpellDef = {
 	StatusEffect: StatusSpec?,
 	KnockbackForce: number,
 	Interruptible: boolean,
+	BreaksGuard: boolean?,
+	Pattern: string?,
+	Role: string?,
 }
 
 export type PlayerCombatState = {

@@ -1,70 +1,56 @@
 --!strict
--- Entrada cliente (CAS High priority + Sink en Arena, Keybinds IAS, debounce 0.12s y predicción fluida).
+-- Entrada cliente: CAS High, F exclusivo Block/Parry, InputBuffer 0.15s y apuntado cursor/Shift-Lock.
 local ContextActionService = game:GetService("ContextActionService")
-local Players, RunService, ReplicatedStorage =
-	game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
+local RunService, ReplicatedStorage = game:GetService("RunService"), game:GetService("ReplicatedStorage")
 local UIFolder, Parent = script.Parent.UI, script.Parent
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local CombatRules = require(ReplicatedStorage.Shared.Logic.CombatRules)
 local ArcaneFlowMath = require(ReplicatedStorage.Shared.Logic.ArcaneFlowMath)
 local ModalKit = require(ReplicatedStorage.Shared.UI.ModalKit)
-local HUDView, LobbyMenuView, ArenaContextBar =
-	require(UIFolder.HUDView), require(UIFolder.LobbyMenuView), require(UIFolder.ArenaContextBar)
-local CombatHudSync, VFXController = require(Parent.CombatHudSync), require(Parent.VFXController)
-local AudioController, MobilityController = require(Parent.AudioController), require(Parent.MobilityController)
-local CombatDepthController, AnimController =
-	require(Parent.CombatDepthController), require(Parent.CharacterAnimationController)
-local KeybindController, MouseAimResolver = require(Parent.KeybindController), require(Parent.MouseAimResolver)
+local HUDView, LobbyMenuView = require(UIFolder.HUDView), require(UIFolder.LobbyMenuView)
+local CombatHudSync, AudioController, VFXController =
+	require(Parent.CombatHudSync), require(Parent.AudioController), require(Parent.VFXController)
+local MobilityController, CombatDepthController =
+	require(Parent.MobilityController), require(Parent.CombatDepthController)
+local KeybindController, ClientCombatState = require(Parent.KeybindController), require(Parent.ClientCombatState)
+local DefenseCtrl, CastHelper = require(Parent.InputDefenseController), require(Parent.InputCastHelper)
 local InputController = {}
 local ACTION_SPELLS = { "MageiaSpell1", "MageiaSpell2", "MageiaSpell3", "MageiaSpell4", "MageiaSpell5" }
 local ACTION_MANA_STEP, ACTION_GUARD = "MageiaManaStep", "MageiaArcaneGuard"
-local MANA_STEP_COOLDOWN, SLOT_DEBOUNCE = 2.0, 0.12
-local HIGH_PRIORITY = Enum.ContextActionPriority.High.Value
-local hudHandle: any, castRemote: RemoteEvent? = nil, nil
+local MANA_STEP_COOLDOWN, SLOT_DEBOUNCE, HIGH_PRIORITY = 2.0, 0.10, Enum.ContextActionPriority.High.Value
+local hudHandle: any = nil
 local connections: { RBXScriptConnection }, unsubKeys: (() -> ())? = {}, nil
 local cooldownEnds: { [string]: number }, statusExpiries: { [string]: number } = {}, {}
 local lastSlotAttempt: { [number]: number }, currentMana, maxMana, manaRegenRate = {}, 100, 100, 12
-local manaStepReadyAt, hudSyncAccum, castCounter, wasAlive, initialized = 0, 0, 0, true, false
+local manaStepReadyAt, hudSyncAccum, wasAlive, initialized = 0, 0, true, false
 
 local function isUiBlocking(): boolean
 	return ModalKit.isOpen() or LobbyMenuView.isOpen()
-end
-local function getOriginAndAim(): (Vector3, Vector3)
-	local char = Players.LocalPlayer and Players.LocalPlayer.Character
-	local root = char and char:FindFirstChild("HumanoidRootPart")
-	local orig = (root and root:IsA("BasePart")) and root.Position or Vector3.zero
-	return orig, CombatDepthController.getSoftLockAim(MouseAimResolver.resolve(orig))
-end
-local function sendCastRequest(spellId: string, origin: Vector3, aim: Vector3, now: number): ()
-	castCounter += 1
-	VFXController.playPhase({ spellId = spellId, phase = "Windup", origin = origin, aimDirection = aim })
-	AudioController.playUiSfx("Click")
-	if SpellDefinitions[spellId] and SpellDefinitions[spellId].Delivery ~= "Shield" then
-		ArenaContextBar.notifyCombatActivity()
-	end
-	if castRemote then
-		local castId = string.format("c_%d_%d", math.floor(now * 1000), castCounter)
-		castRemote:FireServer({ spellId = spellId, aimDirection = aim, castId = castId, clientTimestamp = now })
-	end
 end
 local function isStunnedNow(): boolean
 	return CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
 		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
 end
-local function canCastSpell(spellId: string, manaCost: number, now: number): boolean
-	local ctx = {
+local function isAllowedCast(spellId: string, manaCost: number, now: number): boolean
+	return CombatRules.canCast({
 		mana = currentMana,
 		manaCost = manaCost,
 		now = now,
 		cooldownEnd = cooldownEnds[spellId] or 0,
 		isStunned = isStunnedNow(),
-	}
-	return CombatRules.canCast(ctx)
+	})
 end
 local function tryCastSlot(slotIndex: number): ()
 	local now = os.clock()
-	local blocked = not CombatHudSync.isLocalAlive() or isUiBlocking()
-	if blocked or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE then
+	if
+		not CombatHudSync.isLocalAlive()
+		or isUiBlocking()
+		or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE
+	then
+		return
+	end
+	if not ClientCombatState.canAct("Spell") then
+		ClientCombatState.bufferAction("Spell", slotIndex)
 		return
 	end
 	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
@@ -72,20 +58,13 @@ local function tryCastSlot(slotIndex: number): ()
 	if not spellId or not def then
 		return
 	end
-	if not canCastSpell(spellId, def.ManaCost, now) then
+	if not isAllowedCast(spellId, def.ManaCost, now) then
 		CombatHudSync.rejectSlot(hudHandle, slotIndex)
 		AudioController.playUiSfx("Error")
 		return
 	end
 	lastSlotAttempt[slotIndex] = now
-	local origin, aim = getOriginAndAim()
-	if def.Delivery ~= "Shield" and def.Delivery ~= "Dash" then
-		MouseAimResolver.faceDirection(aim)
-	end
-	AnimController.playSpell(spellId, function()
-		AudioController.playSpellPhase(def.Element, "Release", origin)
-	end)
-	sendCastRequest(spellId, origin, aim, now)
+	CastHelper.execute(spellId, def, now)
 end
 local function tryManaStep(): ()
 	if not CombatHudSync.isLocalAlive() or isUiBlocking() then
@@ -113,6 +92,7 @@ local function onStateSync(snap: any): ()
 		if snap.resetCooldowns == true then
 			manaStepReadyAt = 0
 			table.clear(statusExpiries)
+			ClientCombatState.reset()
 		end
 		CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, snap.resetCooldowns == true)
 	end
@@ -120,19 +100,7 @@ local function onStateSync(snap: any): ()
 		statusExpiries = CombatHudSync.resolveStatusExpiries(snap.statuses)
 	end
 end
-local function onHeartbeat(dt: number): ()
-	if dt <= 0 or dt ~= dt then
-		return
-	end
-	if not CombatHudSync.isLocalAlive() then
-		if wasAlive then
-			CombatHudSync.updateMana(hudHandle, currentMana / maxMana, maxMana)
-		end
-		table.clear(statusExpiries)
-		wasAlive = false
-		return
-	end
-	wasAlive = true
+local function stepManaRegen(dt: number): ()
 	if currentMana < maxMana then
 		currentMana = CombatRules.computeManaRegen(currentMana, maxMana, manaRegenRate, dt)
 		hudSyncAccum += dt
@@ -142,13 +110,41 @@ local function onHeartbeat(dt: number): ()
 		end
 	end
 end
-local function bindPress(actionName: string, callback: () -> (), ...: Enum.KeyCode): ()
+local function onHeartbeat(dt: number): ()
+	if dt <= 0 or dt ~= dt then
+		return
+	end
+	if not CombatHudSync.isLocalAlive() then
+		if wasAlive then
+			DefenseCtrl.setBlocking(false, false)
+			CombatHudSync.updateMana(hudHandle, currentMana / maxMana, maxMana)
+		end
+		table.clear(statusExpiries)
+		ClientCombatState.reset()
+		wasAlive = false
+		return
+	end
+	wasAlive = true
+	ClientCombatState.stepAndConsume({
+		onM1 = function()
+			CombatDepthController.triggerBasicAttack()
+		end,
+		onSpell = tryCastSlot,
+		onBlock = function()
+			DefenseCtrl.setBlocking(true, isUiBlocking() or isStunnedNow())
+		end,
+	})
+	stepManaRegen(dt)
+end
+local function bindPress(actionName: string, onBegin: () -> (), onEnd: (() -> ())?, ...: Enum.KeyCode): ()
 	local function handler(_: string, state: Enum.UserInputState): Enum.ContextActionResult
 		if isUiBlocking() then
 			return Enum.ContextActionResult.Pass
 		end
 		if state == Enum.UserInputState.Begin then
-			callback()
+			onBegin()
+		elseif state == Enum.UserInputState.End and onEnd then
+			onEnd()
 		end
 		return Enum.ContextActionResult.Sink
 	end
@@ -160,16 +156,20 @@ local function bindKeyboardActions(): ()
 		local actionKey = "Spell" .. tostring(index)
 		bindPress(ACTION_SPELLS[index], function()
 			tryCastSlot(index)
-		end, KeybindController.getKey(actionKey))
+		end, nil, KeybindController.getKey(actionKey))
 		if hudHandle then
 			HUDView.setKeyLabel(hudHandle, index, KeybindController.getDisplayName(actionKey))
 		end
 	end
-	bindPress(ACTION_MANA_STEP, tryManaStep, KeybindController.getKey("ManaStep"), Enum.KeyCode.ButtonL2)
-	local guardCb = function()
-		tryCastSlot(4)
+	bindPress(ACTION_MANA_STEP, tryManaStep, nil, KeybindController.getKey("ManaStep"), Enum.KeyCode.ButtonL2)
+	local bStart = function()
+		DefenseCtrl.setBlocking(true, isUiBlocking() or isStunnedNow())
 	end
-	bindPress(ACTION_GUARD, guardCb, KeybindController.getKey("Guard"), Enum.KeyCode.ButtonL1)
+	local bEnd = function()
+		DefenseCtrl.setBlocking(false, false)
+	end
+	bindPress(ACTION_GUARD, bStart, bEnd, KeybindController.getKey("Guard"), Enum.KeyCode.ButtonL1)
+	VFXController.init()
 end
 local function bindSlotButtons(): ()
 	for index = 1, 5 do
@@ -187,10 +187,12 @@ function InputController.init(hudController: any): ()
 		return
 	end
 	initialized, hudHandle = true, hudController
-	local remotes, castObj, syncObj = ReplicatedStorage:WaitForChild("Remotes", 8), nil, nil
-	castObj, syncObj =
-		remotes and remotes:WaitForChild("CastSpellRequest", 8), remotes and remotes:WaitForChild("CombatStateSync", 8)
-	castRemote = (castObj and castObj:IsA("RemoteEvent")) and castObj or nil
+	local remotes = ReplicatedStorage:WaitForChild("Remotes", 8)
+	local castObj = remotes and remotes:WaitForChild("CastSpellRequest", 8)
+	local blockObj = remotes and remotes:WaitForChild("BlockStateRequest", 8)
+	local syncObj = remotes and remotes:WaitForChild("CombatStateSync", 8)
+	CastHelper.setRemote((castObj and castObj:IsA("RemoteEvent")) and castObj or nil)
+	DefenseCtrl.setRemote((blockObj and blockObj:IsA("RemoteEvent")) and blockObj or nil)
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onStateSync)
 	end

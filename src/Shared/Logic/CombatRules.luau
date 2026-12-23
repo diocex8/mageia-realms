@@ -9,6 +9,18 @@ local PARRY_WINDOW = 0.28
 local GUARD_MULTIPLIER = 0.45
 local MAX_REACTION_BONUS = 1.25
 
+local PERFECT_PARRY_WINDOW = 0.16
+local BLOCK_MITIGATION = 0.30
+local GUARD_BREAK_STUN = 1.15
+local PARRY_ATTACKER_STUN = 0.45
+local FRONTAL_BLOCK_DOT = 0.20
+
+CombatRules.PERFECT_PARRY_WINDOW = PERFECT_PARRY_WINDOW
+CombatRules.BLOCK_MITIGATION = BLOCK_MITIGATION
+CombatRules.GUARD_BREAK_STUN = GUARD_BREAK_STUN
+CombatRules.PARRY_ATTACKER_STUN = PARRY_ATTACKER_STUN
+CombatRules.FRONTAL_BLOCK_DOT = FRONTAL_BLOCK_DOT
+
 type CastContext = {
 	mana: number,
 	manaCost: number,
@@ -17,20 +29,30 @@ type CastContext = {
 	isStunned: boolean,
 }
 
-export type DiminishingResult = {
-	factor: number,
-	nextStacks: number,
-	immuneUntil: number,
+export type DiminishingResult = { factor: number, nextStacks: number, immuneUntil: number }
+export type ParryResult = { damage: number, deflected: boolean }
+export type ReactionResult = { kind: string, bonusMultiplier: number }
+
+export type DefenseContext = {
+	damage: number,
+	isBlocking: boolean,
+	blockElapsed: number,
+	isFrontal: boolean,
+	breaksGuard: boolean,
+	posture: number,
+	postureDamage: number,
 }
 
-export type ParryResult = {
+export type DefenseOutcome = "Hit" | "Blocked" | "PerfectParry" | "GuardBreak"
+
+export type DefenseResult = {
+	outcome: DefenseOutcome,
 	damage: number,
 	deflected: boolean,
-}
-
-export type ReactionResult = {
-	kind: string,
-	bonusMultiplier: number,
+	guardBroken: boolean,
+	nextPosture: number,
+	stunDuration: number,
+	attackerStun: number,
 }
 
 local function isFinite(value: number): boolean
@@ -47,10 +69,7 @@ function CombatRules.canCast(context: CastContext): boolean
 	if not isFinite(context.now) or not isFinite(context.cooldownEnd) then
 		return false
 	end
-	if context.isStunned or context.mana < 0 or context.manaCost < 0 then
-		return false
-	end
-	if context.mana < context.manaCost then
+	if context.isStunned or context.mana < 0 or context.manaCost < 0 or context.mana < context.manaCost then
 		return false
 	end
 	return context.now >= context.cooldownEnd
@@ -65,10 +84,7 @@ function CombatRules.computeManaRegen(current: number, maxMana: number, rate: nu
 		return safeCurrent
 	end
 	local regenerated = safeCurrent + rate * dt
-	if not isFinite(regenerated) then
-		return safeCurrent
-	end
-	return math.clamp(regenerated, 0, maxMana)
+	return isFinite(regenerated) and math.clamp(regenerated, 0, maxMana) or safeCurrent
 end
 
 function CombatRules.computeDiminishingReturn(
@@ -108,26 +124,55 @@ function CombatRules.resolveParry(damage: number, isGuarding: boolean, guardElap
 	return { damage = damage * GUARD_MULTIPLIER, deflected = false }
 end
 
+local function defenseResult(
+	outcome: DefenseOutcome,
+	damage: number,
+	posture: number,
+	flags: { number | boolean }
+): DefenseResult
+	return {
+		outcome = outcome,
+		damage = damage,
+		deflected = flags[1] :: boolean,
+		guardBroken = flags[2] :: boolean,
+		nextPosture = posture,
+		stunDuration = flags[3] :: number,
+		attackerStun = flags[4] :: number,
+	}
+end
+
+function CombatRules.resolveDefense(ctx: DefenseContext): DefenseResult
+	local dmg = (typeof(ctx) == "table" and isFinite(ctx.damage) and ctx.damage > 0) and ctx.damage or 0
+	local posture = (typeof(ctx) == "table" and isFinite(ctx.posture)) and math.clamp(ctx.posture, 0, 100) or 100
+	if dmg <= 0 or not ctx.isBlocking or not ctx.isFrontal then
+		return defenseResult("Hit", dmg, posture, { false, false, 0, 0 })
+	end
+	local elapsed = isFinite(ctx.blockElapsed) and ctx.blockElapsed or 99
+	if elapsed >= 0 and elapsed <= PERFECT_PARRY_WINDOW then
+		return defenseResult("PerfectParry", 0, math.min(100, posture + 15), { true, false, 0, PARRY_ATTACKER_STUN })
+	end
+	local postDmg = isFinite(ctx.postureDamage) and math.max(0, ctx.postureDamage) or 20
+	if ctx.breaksGuard or (posture - postDmg) <= 0 then
+		return defenseResult("GuardBreak", dmg, 100, { false, true, GUARD_BREAK_STUN, 0 })
+	end
+	return defenseResult("Blocked", dmg * BLOCK_MITIGATION, math.max(0, posture - postDmg), { false, false, 0, 0 })
+end
+
 function CombatRules.resolveReaction(status: string, incomingElement: string): ReactionResult?
 	if typeof(status) ~= "string" or typeof(incomingElement) ~= "string" then
 		return nil
 	end
 	if status == "Burn" and incomingElement == "Wind" then
 		return { kind = "Firestorm", bonusMultiplier = math.min(1.2, MAX_REACTION_BONUS) }
-	end
-	if status == "Burn" and incomingElement == "Mist" then
+	elseif status == "Burn" and incomingElement == "Mist" then
 		return { kind = "VaporBurst", bonusMultiplier = math.min(1.15, MAX_REACTION_BONUS) }
-	end
-	if status == "Wet" and (incomingElement == "Lightning" or incomingElement == "Storm") then
+	elseif status == "Wet" and (incomingElement == "Lightning" or incomingElement == "Storm") then
 		return { kind = "Superconduct", bonusMultiplier = math.min(1.18, MAX_REACTION_BONUS) }
-	end
-	if status == "Wet" and incomingElement == "Fire" then
+	elseif status == "Wet" and incomingElement == "Fire" then
 		return { kind = "VaporBurst", bonusMultiplier = math.min(1.2, MAX_REACTION_BONUS) }
-	end
-	if status == "Freeze" and incomingElement == "Lightning" then
+	elseif status == "Freeze" and incomingElement == "Lightning" then
 		return { kind = "Superconduct", bonusMultiplier = math.min(1.18, MAX_REACTION_BONUS) }
-	end
-	if status == "Freeze" and (incomingElement == "Fire" or incomingElement == "Storm") then
+	elseif status == "Freeze" and (incomingElement == "Fire" or incomingElement == "Storm") then
 		return { kind = "Shatter", bonusMultiplier = math.min(1.22, MAX_REACTION_BONUS) }
 	end
 	return nil

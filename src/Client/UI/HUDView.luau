@@ -34,14 +34,15 @@ local function createVitalsRow(
 ): { Medallion: Frame, Health: CanvasGroup, Mana: CanvasGroup }
 	local row = Instance.new("Frame")
 	row.Name, row.BackgroundTransparency, row.ClipsDescendants = "BarsContainer", 1, false
-	row.LayoutOrder, row.Size, row.Parent = 1, UDim2.fromScale(0.96, 0.48), parent
+	row.LayoutOrder, row.Size, row.Parent = 1, UDim2.fromScale(1, 0.48), parent
 	local medallion = MagitecKit.createMedallionFrame(row, elementId)
 	local stack = Instance.new("Frame")
 	stack.Name, stack.BackgroundTransparency, stack.ClipsDescendants = "BarsStack", 1, false
-	stack.Position, stack.Size, stack.Parent = UDim2.fromScale(0.185, 0), UDim2.fromScale(0.805, 1), row
+	stack.AnchorPoint, stack.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	stack.Size, stack.Parent = UDim2.fromScale(0.66, 1), row
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.Padding = UDim.new(0.04, 0)
 	layout.Parent = stack
@@ -83,13 +84,14 @@ local function createRoot(screenGui: ScreenGui): CanvasGroup
 	local root = Instance.new("CanvasGroup")
 	root.Name = "HudRoot"
 	root.BackgroundTransparency = 1
-	root.Size = UDim2.fromScale(0.38, 0.19)
-	root.Position = UDim2.fromScale(0.5, 0.975)
+	root.ClipsDescendants = false
+	root.Size = UDim2.fromScale(0.46, 0.19)
+	root.Position = UDim2.fromScale(0.5, 0.965)
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Parent = screenGui
 	local bounds = Instance.new("UISizeConstraint")
-	bounds.MinSize = Vector2.new(540, 178)
-	bounds.MaxSize = Vector2.new(640, 202)
+	bounds.MinSize = Vector2.new(640, 178)
+	bounds.MaxSize = Vector2.new(760, 202)
 	bounds.Parent = root
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Vertical

@@ -141,6 +141,24 @@ safeInit("MobilityController", function()
 	MobilityController.init(CombatDepthController.isStunned, CombatDepthController.triggerEvasive)
 end)
 
+local mountedAt = os.clock()
+local initReady, preloadReady = false, false
+local function tryDismissLoading(): ()
+	if not (initReady and preloadReady) or loadingHandle.Dismissed then
+		return
+	end
+	local remaining = math.max(0.18, 0.9 - (os.clock() - mountedAt))
+	task.delay(remaining, function()
+		if not loadingHandle.Dismissed then
+			LoadingScreen.dismiss(loadingHandle)
+		end
+	end)
+end
+LoadingScreen.preloadCoreAssets(loadingHandle, function()
+	preloadReady = true
+	tryDismissLoading()
+end)
+
 task.spawn(function()
 	safeInit("DojoDebugOverlay", function()
 		DojoDebugOverlay.init(screenGui)
@@ -153,14 +171,12 @@ task.spawn(function()
 	safeInit("ArenaDropController", function()
 		ArenaDropController.init(screenGui)
 	end)
-	LoadingScreen.setProgress(loadingHandle, 0.80)
 	safeInit("CombatDepthController", CombatDepthController.init)
 	safeInit("InputController", function()
 		InputController.init(hud)
 	end)
-	LoadingScreen.setProgress(loadingHandle, 1.00)
-	task.wait(0.18)
-	LoadingScreen.dismiss(loadingHandle)
+	initReady = true
+	tryDismissLoading()
 end)
 
 local ClientHealthBinder = require(ClientFolder.ClientHealthBinder)

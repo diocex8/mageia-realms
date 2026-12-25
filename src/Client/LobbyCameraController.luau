@@ -7,6 +7,7 @@ local Workspace = game:GetService("Workspace")
 local AssetManifest, UITheme =
 	require(ReplicatedStorage.Shared.AssetManifest), require(ReplicatedStorage.Shared.UITheme)
 local CharacterAnimationController = require(script.Parent.CharacterAnimationController)
+local LobbyAvatarLock = require(script.Parent.LobbyAvatarLock)
 
 local LobbyCameraController = {}
 local STEP_NAME, MAX_SWAY = "MageiaLobbyCameraStep", math.rad(1.5)
@@ -83,6 +84,7 @@ local function poseAvatarOnAltar(): ()
 	if root and root:IsA("BasePart") then
 		local y = sampleAltarSurfaceY() + 3.1
 		root.CFrame, posedOnce = CFrame.lookAt(Vector3.new(0, y, 0), Vector3.new(-4.5, y, 9.5)), true
+		LobbyAvatarLock.apply(true)
 		CharacterAnimationController.playLoop("LobbyIdle")
 	end
 end
@@ -139,6 +141,9 @@ function LobbyCameraController.activate(): ()
 	end
 	active, swayX, swayY, posedOnce = true, 0, 0, false
 	watchDummyBillboards(true)
+	LobbyAvatarLock.setLocked(true, function()
+		posedOnce = false
+	end)
 	poseAvatarOnAltar()
 	spawnCircle()
 	setDepthOfField(true)
@@ -149,6 +154,7 @@ function LobbyCameraController.deactivate(): ()
 	active = false
 	RunService:UnbindFromRenderStep(STEP_NAME)
 	watchDummyBillboards(false)
+	LobbyAvatarLock.setLocked(false, nil)
 	CharacterAnimationController.stopLoop()
 	setDepthOfField(false)
 	destroyCircle()
@@ -161,11 +167,11 @@ function LobbyCameraController.flyInToCombat(onDone: (() -> ())?): ()
 	active = false
 	RunService:UnbindFromRenderStep(STEP_NAME)
 	watchDummyBillboards(false)
+	LobbyAvatarLock.setLocked(false, nil)
 	CharacterAnimationController.stopLoop()
 	setDepthOfField(false)
 	destroyCircle()
-	local cam = Workspace.CurrentCamera
-	local ch = Players.LocalPlayer and Players.LocalPlayer.Character
+	local cam, ch = Workspace.CurrentCamera, Players.LocalPlayer and Players.LocalPlayer.Character
 	local root = ch and ch:FindFirstChild("HumanoidRootPart")
 	if not (cam and root and root:IsA("BasePart")) then
 		LobbyCameraController.deactivate()

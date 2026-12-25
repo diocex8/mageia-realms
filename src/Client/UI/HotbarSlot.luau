@@ -74,12 +74,12 @@ end
 local function createCooldown(surface: Frame): ()
 	local overlay = makeBox(surface, "Cooldown", UDim2.fromScale(1, 0), UDim2.fromScale(0, 1))
 	overlay.AnchorPoint, overlay.BackgroundColor3, overlay.BackgroundTransparency, overlay.ZIndex =
-		Vector2.new(0, 1), UITheme.BackgroundDeep, 0.32, 4
+		Vector2.new(0, 1), UITheme.BackgroundDeep, 0.22, 4
 	styleNode(overlay, UITheme.SlotCornerRadius, nil)
-	local cdText = makeLabel(surface, "CooldownText", UDim2.fromScale(0.9, 0.36), UDim2.fromScale(0.05, 0.32))
-	cdText.Text, cdText.FontFace, cdText.ZIndex = "", UITheme.FontDisplay, 5
+	local cdText = makeLabel(surface, "CooldownText", UDim2.fromScale(0.9, 0.38), UDim2.fromScale(0.05, 0.31))
+	cdText.Text, cdText.FontFace, cdText.ZIndex = "", UITheme.FontDisplay, 6
 	cdText.TextColor3, cdText.TextStrokeColor3, cdText.TextStrokeTransparency =
-		UITheme.TextPrimary, UITheme.BackgroundDeep, 0.30
+		UITheme.DivineGold, UITheme.BackgroundDeep, 0.15
 end
 local function applyPalette(surface: Instance, palette: ElementPalette): ()
 	local surfGrad = surface:FindFirstChild("SurfaceGradient")

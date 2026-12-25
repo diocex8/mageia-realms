@@ -183,6 +183,9 @@ function MobilityController.init(getStunnedFn: (() -> boolean)?, onEvasiveFn: ((
 	unsubKeys = KeybindController.onChanged(bindSlideKey)
 	connections[#connections + 1] = RunService.Heartbeat:Connect(onHeartbeat)
 	connections[#connections + 1] = UserInputService.JumpRequest:Connect(function()
+		if ModalKit.isOpen() or LobbyMenuView.isOpen() then
+			return
+		end
 		local _, hum, root = getCharacterParts()
 		if hum and root and MobilityPhysics.isSliding() then
 			MobilityPhysics.triggerSlideJump(root, hum)

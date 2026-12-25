@@ -31,40 +31,37 @@ local function isStunnedNow(): boolean
 	return CombatHudSync.hasActiveStatus(statusExpiries, "Stun")
 		or CombatHudSync.hasActiveStatus(statusExpiries, "Freeze")
 end
-local function isAllowedCast(spellId: string, manaCost: number, now: number): boolean
-	return CombatRules.canCast({
+local function dispatchSlot(slotIndex: number, spellId: string, def: any, now: number): ()
+	local ctx = {
 		mana = currentMana,
-		manaCost = manaCost,
+		manaCost = def.ManaCost,
 		now = now,
 		cooldownEnd = cooldownEnds[spellId] or 0,
 		isStunned = isStunnedNow(),
-	})
-end
-local function tryCastSlot(slotIndex: number): ()
-	local now = os.clock()
-	if
-		not CombatHudSync.isLocalAlive()
-		or isUiBlocking()
-		or (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE
-	then
-		return
-	end
-	if not ClientCombatState.canAct("Spell") then
-		ClientCombatState.bufferAction("Spell", slotIndex)
-		return
-	end
-	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
-	local def = spellId and SpellDefinitions[spellId]
-	if not spellId or not def then
-		return
-	end
-	if not isAllowedCast(spellId, def.ManaCost, now) then
+	}
+	if not CombatRules.canCast(ctx) then
 		CombatHudSync.rejectSlot(hudHandle, slotIndex)
 		AudioController.playUiSfx("Error")
 		return
 	end
-	lastSlotAttempt[slotIndex] = now
+	lastSlotAttempt[slotIndex], cooldownEnds[spellId] = now, now + def.Cooldown
+	CombatHudSync.syncCooldowns(hudHandle, cooldownEnds, false)
 	CastHelper.execute(spellId, def, now)
+end
+local function tryCastSlot(slotIndex: number): ()
+	local now = os.clock()
+	local debounced = (now - (lastSlotAttempt[slotIndex] or 0)) < SLOT_DEBOUNCE
+	if not CombatHudSync.isLocalAlive() or isUiBlocking() or debounced then
+		return
+	end
+	if not ClientCombatState.canAct("Spell") then
+		return ClientCombatState.bufferAction("Spell", slotIndex)
+	end
+	local spellId = CombatHudSync.getSpellIdForSlot(hudHandle, slotIndex)
+	local def = spellId and SpellDefinitions[spellId]
+	if spellId and def then
+		dispatchSlot(slotIndex, spellId, def, now)
+	end
 end
 local function tryManaStep(): ()
 	if not CombatHudSync.isLocalAlive() or isUiBlocking() then
@@ -144,7 +141,7 @@ local function bindPress(actionName: string, onBegin: () -> (), onEnd: (() -> ()
 		end
 		if state == Enum.UserInputState.Begin then
 			onBegin()
-		elseif state == Enum.UserInputState.End and onEnd then
+		elseif (state == Enum.UserInputState.End or state == Enum.UserInputState.Cancel) and onEnd then
 			onEnd()
 		end
 		return Enum.ContextActionResult.Sink

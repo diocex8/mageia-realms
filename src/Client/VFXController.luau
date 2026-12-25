@@ -10,6 +10,7 @@ local AudioController = require(script.Parent.AudioController)
 local CombatCameraController = require(script.Parent.CombatCameraController)
 local CharacterAnimationController = require(script.Parent.CharacterAnimationController)
 local VFXMetaResolver = require(script.Parent.VFXMetaResolver)
+local BlockShieldVFX = require(script.Parent.BlockShieldVFX)
 local VFXMeshLayers, VFXRecipes, VFXController =
 	require(script.Parent.VFXMeshLayers), require(script.Parent.VFXRecipes), {}
 local MAX_POOL_SIZE, HIGHLIGHT_DURATION = 24, 0.1
@@ -111,6 +112,36 @@ local function applyRecipeOverlay(payload: any, element: string, delivery: strin
 		VFXRecipes.spawnShockwaveRing(payload.origin, primary, radius)
 	end
 end
+local function handleBlockEvent(payload: any, element: string): boolean
+	if string.sub(payload.spellId, 1, 6) ~= "Block_" or typeof(payload.casterUserId) ~= "number" then
+		return false
+	end
+	if payload.phase == "Windup" then
+		BlockShieldVFX.setPlayerShield(payload.casterUserId, element, true)
+		return true
+	elseif payload.phase == "Interrupted" then
+		BlockShieldVFX.setPlayerShield(payload.casterUserId, element, false)
+		return true
+	elseif payload.phase == "Impact" then
+		BlockShieldVFX.pulseAbsorb(payload.casterUserId, element)
+	end
+	return false
+end
+local function handleImpactFeedback(payload: any, profile: any): ()
+	local core = acquireEffectPart()
+	core.Position, core.Color = payload.origin, profile.Impact
+	flashImpactHighlight(core, profile.Impact)
+	local isParry = payload.spellId == "Parry_Success"
+	local char = Players.LocalPlayer and Players.LocalPlayer.Character
+	local charRoot = char and char:FindFirstChild("HumanoidRootPart")
+	local dist = (charRoot and charRoot:IsA("BasePart")) and (charRoot.Position - payload.origin).Magnitude or 0
+	local trauma = ArcaneFlowMath.computeShakeIntensity(isParry and 0.65 or (profile.CameraShake * 0.45), dist)
+	CombatCameraController.addTrauma(math.min(1, trauma), payload.origin)
+	if isParry then
+		CharacterAnimationController.applyHitstop(0.06, char)
+		AudioController.playUiSfx("Parry")
+	end
+end
 function VFXController.playPhase(payload: any): ()
 	if typeof(payload) ~= "table" or typeof(payload.spellId) ~= "string" then
 		return
@@ -118,24 +149,14 @@ function VFXController.playPhase(payload: any): ()
 		return
 	end
 	local element, delivery, damage = VFXMetaResolver.resolve(payload.spellId)
+	if handleBlockEvent(payload, element) then
+		return
+	end
 	local profile = ElementVFXProfile.getProfile(element)
 	applyRecipeOverlay(payload, element, delivery)
 	VFXMeshLayers.renderPhase(buildLayerContext(payload, element, delivery, damage))
 	if payload.phase == "Impact" then
-		local core = acquireEffectPart()
-		core.Position, core.Color = payload.origin, profile.Impact
-		flashImpactHighlight(core, profile.Impact)
-		local isParry = payload.spellId == "Parry_Success"
-		local charRoot = Players.LocalPlayer
-			and Players.LocalPlayer.Character
-			and Players.LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
-		local dist = (charRoot and charRoot:IsA("BasePart")) and (charRoot.Position - payload.origin).Magnitude or 0
-		local trauma = ArcaneFlowMath.computeShakeIntensity(isParry and 0.65 or (profile.CameraShake * 0.45), dist)
-		CombatCameraController.addTrauma(math.min(1, trauma), payload.origin)
-		if isParry then
-			CharacterAnimationController.applyHitstop(0.06, Players.LocalPlayer and Players.LocalPlayer.Character)
-			AudioController.playUiSfx("Parry")
-		end
+		handleImpactFeedback(payload, profile)
 	end
 	AudioController.playSpellPhase(element, payload.phase, payload.origin)
 end
@@ -161,6 +182,7 @@ function VFXController.destroy(): ()
 	end
 	table.clear(activeConnections)
 	table.clear(partPool)
+	BlockShieldVFX.destroy()
 	VFXMeshLayers.destroy()
 	if poolFolder then
 		poolFolder:Destroy()

@@ -96,6 +96,9 @@ local function onPreSimulation(dt: number): ()
 		activePlay = nil
 		return
 	end
+	if blockTrack and blockTrack.IsPlaying then
+		return
+	end
 	local want = hum.MoveDirection.Magnitude > 0.15 and "CombatRun" or "CombatIdle"
 	if not isLobbyOpen() and hum.FloorMaterial ~= Enum.Material.Air and TrackCache.resolveClipId(want) then
 		CharacterAnimationController.playLoop(want)
@@ -130,15 +133,16 @@ function CharacterAnimationController.playLoop(action: string): ()
 end
 function CharacterAnimationController.playBlock(enabled: boolean): ()
 	if not enabled then
-		blockTrack = stopTrack(blockTrack, 0.12)
+		blockTrack = stopTrack(blockTrack, 0.10)
 		return
 	end
 	local char = getLiveChar()
 	local track = char and TrackCache.load(char, "BlockHold") or nil
-	if track then
+	if char and track then
+		TrackCache.stopConflicting(char, track, 0.08)
 		track.Looped, track.Priority, blockTrack = true, Enum.AnimationPriority.Action3, track
 		if not track.IsPlaying then
-			track:Play(0.10)
+			track:Play(0.08)
 		end
 	end
 end

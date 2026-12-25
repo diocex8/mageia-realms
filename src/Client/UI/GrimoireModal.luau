@@ -118,7 +118,8 @@ local function syncLoadoutAndTier(payload: any): ()
 		if onLoadoutCallback then
 			onLoadoutCallback(payload.loadout)
 		end
-	elseif typeof(payload.equipped) == "string" and payload.equipped ~= lastSyncedEquipped then
+	end
+	if typeof(payload.equipped) == "string" and payload.equipped ~= lastSyncedEquipped then
 		lastSyncedEquipped = payload.equipped
 		if onEquipCallback then
 			onEquipCallback(payload.equipped)

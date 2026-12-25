@@ -1,6 +1,7 @@
 --!strict
 -- Object Pool cliente en Workspace/MageiaVFXPool: Meshes, 4-Phase BurstNodes, Trails y GroundSlabs.
 local ReplicatedStorage, Workspace = game:GetService("ReplicatedStorage"), game:GetService("Workspace")
+local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local VFXPool = {}
 local PARK_CFRAME, SLAB_KEYS = CFrame.new(0, -500, 0), { "GroundSlab_A", "GroundSlab_B", "GroundSlab_C" }
 local MAX_MESH_PER_KEY, MAX_BURST_NODES, MAX_GROUND_SLABS = 6, 18, 24
@@ -30,6 +31,25 @@ local function makeBasePart(name: string, castShadow: boolean): Part
 	part.CanCollide, part.CanTouch, part.CanQuery, part.Transparency, part.CFrame = false, false, false, 1, PARK_CFRAME
 	return part
 end
+function VFXPool.applyScrollTexture(part: BasePart, textureUri: string): ()
+	if part:IsA("MeshPart") then
+		part.TextureID = textureUri
+	end
+	part.Material = Enum.Material.ForceField
+end
+local function attachTravelEmitter(part: BasePart): ()
+	local em = Instance.new("ParticleEmitter")
+	em.Name, em.Rate, em.LightEmission, em.LightInfluence = "TravelEmitter", 0, 1, 0
+	em.Texture = AssetManifest.VFX.ArcaneImpact_4x4
+	em.Lifetime, em.Speed = NumberRange.new(0.22, 0.42), NumberRange.new(2, 8)
+	em.SpreadAngle = Vector2.new(45, 45)
+	em.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.4), NumberSequenceKeypoint.new(1, 0) })
+	em.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
+	pcall(function()
+		em.FlipbookLayout, em.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+	end)
+	em.Parent = part
+end
 local function createPooledMesh(meshKey: string): BasePart
 	local prefab = findPrefab(meshKey)
 	local part: BasePart = prefab and prefab:Clone() or makeBasePart("Pooled_" .. meshKey, false)
@@ -39,8 +59,9 @@ local function createPooledMesh(meshKey: string): BasePart
 	end
 	part.Name, part.Anchored, part.CastShadow = "Pooled_" .. meshKey, true, false
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-	part.Material, part.Transparency, part.CFrame, part.Parent =
-		Enum.Material.ForceField, 1, PARK_CFRAME, VFXPool.ensureFolder()
+	VFXPool.applyScrollTexture(part, AssetManifest.VFX.EnergyFlow_UV)
+	part.Transparency, part.CFrame, part.Parent = 1, PARK_CFRAME, VFXPool.ensureFolder()
+	attachTravelEmitter(part)
 	return part
 end
 function VFXPool.acquireMesh(meshKey: string): BasePart
@@ -50,6 +71,10 @@ end
 function VFXPool.releaseMesh(meshKey: string, part: BasePart): ()
 	if not part.Parent then
 		return
+	end
+	local em = part:FindFirstChild("TravelEmitter")
+	if em and em:IsA("ParticleEmitter") then
+		em.Rate = 0
 	end
 	VFXPool.resetTrail(part)
 	part.Transparency, part.CFrame = 1, PARK_CFRAME
@@ -70,8 +95,9 @@ function VFXPool.ensureTrail(part: BasePart, offset: number): Trail
 	attA.Position, attB.Position, attA.Parent, attB.Parent =
 		Vector3.new(0, offset, 0), Vector3.new(0, -offset, 0), part, part
 	local trail = Instance.new("Trail")
-	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.LightEmission, trail.FaceCamera, trail.Parent =
-		attA, attB, 0.24, 0.85, true, part
+	trail.Attachment0, trail.Attachment1, trail.Lifetime, trail.LightEmission, trail.FaceCamera =
+		attA, attB, 0.26, 0.92, true
+	trail.Texture, trail.TextureLength, trail.Parent = AssetManifest.VFX.BeamCore_UV, 3.5, part
 	return trail
 end
 function VFXPool.resetTrail(part: BasePart): ()

@@ -1,9 +1,10 @@
 --!strict
 -- Combate autoritativo: FSM, validación, impactos, recarga maná (5 Hz) y reset en respawn.
-local Players, RunService, RS =
-	game:GetService("Players"), game:GetService("RunService"), game:GetService("ReplicatedStorage")
-local SpellDefinitions = require(RS.Shared.SpellDefinitions)
+local Players, RunService = game:GetService("Players"), game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
 local MovesetConfig, CombatRules = require(RS.Shared.MovesetConfig), require(RS.Shared.Logic.CombatRules)
+local SpellDefinitions = require(RS.Shared.SpellDefinitions)
+local CombatCastHelper = require(script.Parent.CombatCastHelper)
 local CombatProgressionBridge = require(script.Parent.CombatProgressionBridge)
 local CombatStateService = require(script.Parent.CombatStateService)
 local HitboxService, StatusEffectService =
@@ -11,7 +12,7 @@ local HitboxService, StatusEffectService =
 local SpellDeliveryService = require(script.Parent.SpellDeliveryService)
 local CombatService = {}
 
-local MAX_MANA, MANA_REGEN, MANA_SYNC_INTERVAL, GUARD_DURATION, MAX_CAST_ID_LEN = 100, 12, 0.20, 0.5, 64
+local MAX_MANA, MANA_REGEN, MANA_SYNC_INTERVAL, GUARD_DURATION = 100, 12, 0.20, 0.5
 type PlayerState = {
 	Mana: number,
 	SyncedMana: number,
@@ -27,8 +28,9 @@ local states: { [number]: PlayerState }, respawnConns: { [number]: RBXScriptConn
 local lastRejectSync: { [number]: number }, connections: { RBXScriptConnection } = {}, {}
 local initialized, regenSyncAccum = false, 0
 local function getState(player: Player): PlayerState
-	local state = states[player.UserId]
-		or {
+	local s = states[player.UserId]
+	if not s then
+		s = {
 			Mana = MAX_MANA,
 			SyncedMana = MAX_MANA,
 			HadStatuses = false,
@@ -36,13 +38,11 @@ local function getState(player: Player): PlayerState
 			GuardStart = 0,
 			GuardUntil = 0,
 		}
-	states[player.UserId] = state
-	return state
+		states[player.UserId] = s
+	end
+	return s
 end
-local function isAlive(player: Player): boolean
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	return humanoid ~= nil and humanoid.Health > 0 and humanoid:GetState() ~= Enum.HumanoidStateType.Dead
-end
+local isAlive = CombatCastHelper.isAlive
 local function syncState(player: Player, state: PlayerState, resetCooldowns: boolean?): ()
 	if not stateSync then
 		return
@@ -59,14 +59,24 @@ local function syncState(player: Player, state: PlayerState, resetCooldowns: boo
 		statuses = statuses,
 	})
 end
+local function clearServices(player: Player): ()
+	StatusEffectService.clearPlayer(player)
+	SpellDeliveryService.clearPlayer(player)
+	CombatStateService.clearPlayer(player)
+end
 local function resetPlayerState(player: Player): ()
 	local state = getState(player)
 	state.Mana, state.GuardStart, state.GuardUntil = MAX_MANA, 0, 0
 	table.clear(state.Cooldowns)
-	StatusEffectService.clearPlayer(player)
-	SpellDeliveryService.clearPlayer(player)
-	CombatStateService.clearPlayer(player)
+	clearServices(player)
 	syncState(player, state, true)
+end
+function CombatService.refillManaOnly(player: Player): ()
+	local state = getState(player)
+	if state.Mana < MAX_MANA then
+		state.Mana = MAX_MANA
+		syncState(player, state, false)
+	end
 end
 function CombatService.isGuarding(player: Player): boolean
 	return CombatStateService.isBlocking(player) or os.clock() <= getState(player).GuardUntil
@@ -76,16 +86,9 @@ function CombatService.syncPlayerState(player: Player): ()
 end
 CombatService.refillPlayer = resetPlayerState
 local function replicatePhase(exec: CastExecution, phase: string, origin: Vector3, meta: any?): ()
-	if not vfxChannel then
-		return
+	if vfxChannel then
+		vfxChannel:FireAllClients(CombatCastHelper.buildVfxPayload(exec, phase, { origin = origin, meta = meta }))
 	end
-	local data: { [string]: any } =
-		{ castId = exec.CastId, spellId = exec.Def.Id, phase = phase, origin = origin, aimDirection = exec.Aim }
-	if typeof(meta) == "table" then
-		data.damage, data.damageType, data.reaction = meta.damage, meta.damageType, meta.reaction
-		data.speed, data.maxRange, data.windup = meta.speed, meta.maxRange, meta.windup
-	end
-	vfxChannel:FireAllClients(data)
 end
 
 local function regenMana(dt: number): ()
@@ -124,19 +127,15 @@ local function onPlayerRemoving(player: Player): ()
 		respawnConns[player.UserId] = nil
 	end
 	states[player.UserId], lastRejectSync[player.UserId] = nil, nil
-	StatusEffectService.clearPlayer(player)
-	SpellDeliveryService.clearPlayer(player)
-	CombatStateService.clearPlayer(player)
-end
-local function disconnectAll(list: { [any]: RBXScriptConnection }): ()
-	for _, conn in list do
-		conn:Disconnect()
-	end
-	table.clear(list)
+	clearServices(player)
 end
 local function cleanupConnections(): ()
-	disconnectAll(connections)
-	disconnectAll(respawnConns)
+	for _, list in { connections, respawnConns } do
+		for _, conn in list do
+			conn:Disconnect()
+		end
+		table.clear(list)
+	end
 	table.clear(states)
 	table.clear(lastRejectSync)
 	initialized, regenSyncAccum = false, 0
@@ -153,24 +152,12 @@ function CombatService.init(): ()
 	for _, player in Players:GetPlayers() do
 		bindRespawn(player)
 	end
-	connections[#connections + 1] = Players.PlayerAdded:Connect(bindRespawn)
-	connections[#connections + 1] = RunService.Heartbeat:Connect(regenMana)
-	connections[#connections + 1] = Players.PlayerRemoving:Connect(onPlayerRemoving)
+	connections = {
+		Players.PlayerAdded:Connect(bindRespawn),
+		RunService.Heartbeat:Connect(regenMana),
+		Players.PlayerRemoving:Connect(onPlayerRemoving),
+	}
 	script.Destroying:Once(cleanupConnections)
-end
-
-local function validateRequest(player: Player, payload: any): any?
-	if not isAlive(player) or typeof(payload) ~= "table" then
-		return nil
-	end
-	local def, castId, aim = SpellDefinitions[payload.spellId], payload.castId, payload.aimDirection
-	if not def or typeof(castId) ~= "string" or #castId == 0 or #castId > MAX_CAST_ID_LEN then
-		return nil
-	end
-	if typeof(aim) ~= "Vector3" or aim.Magnitude ~= aim.Magnitude or aim.Magnitude < 1e-4 or aim.Magnitude >= 1e6 then
-		return nil
-	end
-	return CombatProgressionBridge.isElementUnlocked(player, def.Element) and def or nil
 end
 
 local function commitCast(exec: CastExecution): ()
@@ -202,7 +189,7 @@ local function commitCast(exec: CastExecution): ()
 end
 
 function CombatService.handleCastRequest(player: Player, payload: any): ()
-	local def = validateRequest(player, payload)
+	local def = CombatCastHelper.validateRequest(player, payload, SpellDefinitions)
 	if not def or not CombatStateService.canAct(player, "Spell") then
 		return
 	end

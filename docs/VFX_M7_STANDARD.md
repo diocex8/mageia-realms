@@ -22,3 +22,14 @@
 5. **Estándar Blender VFX (`assets_src/exports/vfx/`):**
    - Presupuesto estricto **`< 3,000` triángulos** por mesh de VFX.
    - Transformaciones aplicadas (`Ctrl+A` Rotation & Scale), pivote en origen `(0,0,0)` (o base inferior en ondas de suelo), UVs rectos alineados al eje para *UV scrolling*, exportación estandarizada `.fbx` y registro obligatorio en `AssetManifest.luau` (**`0` archivos huérfanos**).
+
+---
+
+## 9. Técnica Procedural Layered VFX (`7VQpF5ERE0M` / Photocraft Pattern)
+1. **Síntesis programática de texturas por capas (cero partículas genéricas):**
+   - Los 8 Flipbooks `4×4` (`1024×1024` RGBA, celdas `256×256`) se generan proceduralmente con **fade radial estricto a `alpha = 0` en los bordes** de cada celda para eliminar cuadros blancos o recortes duros en mipmaps.
+   - Las mallas 3D `Enum.Material.ForceField` **siempre** llevan un `TextureID` UV-scrolling tileable (`512×512` RGBA: `EnergyFlow_UV`, `AnimeSlash_UV`, `BeamCore_UV`, `RunicShield_UV`). Prohibido renderizar `ForceField` sin textura (se vuelve casi invisible).
+2. **Bucle de auto-verificación visual obligatorio:**
+   - Antes de subir a Open Cloud (`assetType = "Image"`, nunca `"Decal"`), exportar hoja de contacto (`contact_sheet_f3.png`) e inspeccionarla visualmente con `read_file` para validar contraste, transparencia y silueta.
+   - Tras integrar en Studio, capturar Play Solo (`Windup`, `Peak`, `Aftermath`, `Block`) e inspeccionar visualmente cada captura antes de aprobar el bloque.
+

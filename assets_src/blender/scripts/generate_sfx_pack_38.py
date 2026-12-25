@@ -17,7 +17,8 @@ from scipy.signal import butter, sosfilt
 
 SR = 44100
 OUT_DIR = Path(__file__).resolve().parents[2] / "audio"
-PEAK_LINEAR = 10 ** (-1.5 / 20.0)  # -1.5 dBFS
+PEAK_LINEAR = 10 ** (-2.5 / 20.0)  # -2.5 dBFS (headroom cálido sin clipping)
+WARM_LP_HZ = 6500.0  # Corte global cálido < 7 kHz (elimina estridencia aguda)
 
 
 def _t(dur: float) -> np.ndarray:
@@ -102,10 +103,12 @@ def _soft_clip(x: np.ndarray, drive: float = 1.3) -> np.ndarray:
 
 
 def _finalize(x: np.ndarray, stereo_spread: float = 0.0) -> np.ndarray:
-    """Remove DC, apply micro fade-in/out, peak normalize to -1.5 dBFS, return int16 (N, 2) or (N,)."""
-    sig = x - np.mean(x, axis=0)
-    fade_in = min(int(SR * 0.004), len(sig) // 8)
-    fade_out = min(int(SR * 0.015), len(sig) // 5)
+    """Warm LP < 6.5 kHz, remove DC, apply micro fades, peak normalize to -2.5 dBFS."""
+    sig = _lp(x - np.mean(x, axis=0), WARM_LP_HZ, order=4)
+    # Suave realce cálido en medios-graves (120–420 Hz) para cuerpo sin fatiga
+    sig = sig + 0.14 * _bp(sig, 95.0, 420.0, order=2)
+    fade_in = min(int(SR * 0.005), len(sig) // 8)
+    fade_out = min(int(SR * 0.022), len(sig) // 5)
     if fade_in > 0:
         sig[:fade_in] *= np.linspace(0.0, 1.0, fade_in)
     if fade_out > 0:
@@ -211,7 +214,7 @@ def build_ui_combat(rng: np.random.Generator) -> dict[str, np.ndarray]:
 
 def _crackles(n: int, rng: np.random.Generator, density: float = 0.004) -> np.ndarray:
     imp = (rng.random(n) < density).astype(np.float64) * (rng.random(n) * 2.0 - 1.0)
-    return _bp(imp, 2200.0, 9500.0, order=2) * 3.0
+    return _bp(imp, 1400.0, 5600.0, order=2) * 2.4
 
 
 def _gen_fire(phase: str, rng: np.random.Generator) -> np.ndarray:

@@ -30,17 +30,24 @@ function CombatDefenseHelper.emitVfx(
 	channel: UnreliableRemoteEvent?,
 	spellId: string,
 	phase: string,
-	origin: Vector3
+	originOrInfo: any
 ): ()
-	if channel then
-		channel:FireAllClients({
-			castId = "def_" .. tostring(math.floor(os.clock() * 1000)),
-			spellId = spellId,
-			phase = phase,
-			origin = origin,
-			aimDirection = Vector3.new(0, 0, -1),
-		})
+	if not channel then
+		return
 	end
+	local isTbl = typeof(originOrInfo) == "table"
+	local origin = isTbl and originOrInfo.origin or originOrInfo
+	local payload: { [string]: any } = {
+		castId = "def_" .. tostring(math.floor(os.clock() * 1000)),
+		spellId = spellId,
+		phase = phase,
+		origin = origin,
+		aimDirection = Vector3.new(0, 0, -1),
+	}
+	if isTbl and typeof(originOrInfo.casterUserId) == "number" then
+		payload.casterUserId = originOrInfo.casterUserId
+	end
+	channel:FireAllClients(payload)
 end
 
 function CombatDefenseHelper.applyPostOutcome(

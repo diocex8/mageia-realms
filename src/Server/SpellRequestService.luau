@@ -10,7 +10,7 @@ local WINDOW_SECONDS = 1
 local requestCounts: { [number]: { count: number, resetAt: number } } = {}
 
 local function isFinite(value: number): boolean
-	return value == value and math.abs(value) < 1e6
+	return value == value and math.abs(value) < 1e9
 end
 
 local function isRateLimited(userId: number): boolean

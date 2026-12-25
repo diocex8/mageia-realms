@@ -46,12 +46,16 @@ local function ensureAdminRemote(): RemoteEvent
 	return remote
 end
 
-local function refillPlayerVitals(player: Player): ()
-	local humanoid = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-	if humanoid and humanoid.Health > 0 then
-		humanoid.Health = humanoid.MaxHealth
+local function refillPlayerVitals(player: Player, keepCooldowns: boolean?): ()
+	local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+	if hum and hum.Health > 0 then
+		hum.Health = hum.MaxHealth
 	end
-	CombatService.refillPlayer(player)
+	if keepCooldowns then
+		CombatService.refillManaOnly(player)
+	else
+		CombatService.refillPlayer(player)
+	end
 end
 
 local function unlockAllAndSync(player: Player, profile: any, equipped: string): ()
@@ -130,7 +134,7 @@ local function runCombatAction(player: Player, action: string): ()
 		godModeUsers[player.UserId] = nextState and true or nil
 		player:SetAttribute("MageiaAdminGodMode", nextState)
 		if nextState then
-			refillPlayerVitals(player)
+			refillPlayerVitals(player, true)
 		end
 	elseif action == "TriggerSurgeBoon" then
 		SurgeBoonService.offerBoons(player, "FreeArena")
@@ -147,11 +151,8 @@ local function handleAdminCommand(player: Player, payload: any): ()
 		return
 	end
 	local action = payload.action
-	if typeof(action) ~= "string" then
-		return
-	end
-	local magnitude = #action
-	if magnitude ~= magnitude or magnitude == math.huge or magnitude == 0 or magnitude > 32 then
+	local magnitude = typeof(action) == "string" and #action or 0
+	if magnitude == 0 or magnitude > 32 or magnitude ~= magnitude then
 		return
 	end
 	local ok = OwnerAdminRules.validateCommand(action, payload.arg)
@@ -178,7 +179,7 @@ local function stepGodMode(dt: number): ()
 	for userId in godModeUsers do
 		local player = Players:GetPlayerByUserId(userId)
 		if player then
-			refillPlayerVitals(player)
+			refillPlayerVitals(player, true)
 		else
 			godModeUsers[userId] = nil
 		end

@@ -36,18 +36,25 @@ function VFXMetaResolver.resolve(spellId: string): (string, string, number)
 end
 
 function VFXMetaResolver.preloadFlipbooks(): ()
-	local emitters: { Instance } = {}
-	for _, uri in AssetManifest.VFX do
-		if typeof(uri) == "string" and uri ~= "" and uri ~= "rbxassetid://0" then
+	local items: { Instance } = {}
+	for key, uri in AssetManifest.VFX do
+		if typeof(uri) ~= "string" or uri == "" or uri == "rbxassetid://0" then
+			continue
+		end
+		if string.find(key, "_4x4", 1, true) ~= nil then
 			local pe = Instance.new("ParticleEmitter")
 			pe.Texture, pe.FlipbookLayout = uri, Enum.ParticleFlipbookLayout.Grid4x4
 			pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-			emitters[#emitters + 1] = pe
+			items[#items + 1] = pe
+		else
+			local img = Instance.new("ImageLabel")
+			img.Image = uri
+			items[#items + 1] = img
 		end
 	end
-	if #emitters > 0 then
-		pcall(ContentProvider.PreloadAsync, ContentProvider, emitters)
-		for _, inst in emitters do
+	if #items > 0 then
+		pcall(ContentProvider.PreloadAsync, ContentProvider, items)
+		for _, inst in items do
 			inst:Destroy()
 		end
 	end

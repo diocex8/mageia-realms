@@ -100,16 +100,22 @@ function CombatStateService.commitDefenseOutcome(
 	local entry, root = getEntry(defender), getLiveRoot(defender)
 	entry.posture = result.nextPosture
 	local pos = root and root.Position or Vector3.zero
+	local info = { origin = pos, casterUserId = defender.UserId }
 	if result.outcome == "PerfectParry" then
-		CombatDefenseHelper.emitVfx(vfxChannel, "Parry_Success", "Impact", pos)
+		CombatDefenseHelper.emitVfx(vfxChannel, "Parry_Success", "Impact", info)
 	elseif result.outcome == "GuardBreak" then
 		entry.isBlocking, entry.lastPostureHitAt = false, os.clock()
-		CombatDefenseHelper.emitVfx(vfxChannel, "GuardBreak_" .. element, "Impact", pos)
+		CombatDefenseHelper.emitVfx(vfxChannel, "Block_" .. element, "Interrupted", info)
+		CombatDefenseHelper.emitVfx(vfxChannel, "GuardBreak_" .. element, "Impact", info)
 	elseif result.outcome == "Blocked" then
 		entry.lastPostureHitAt = os.clock()
-		CombatDefenseHelper.emitVfx(vfxChannel, "Block_" .. element, "Impact", pos)
+		CombatDefenseHelper.emitVfx(vfxChannel, "Block_" .. element, "Impact", info)
 	end
 	CombatDefenseHelper.applyPostOutcome(result, defender, attacker, CombatStateService.enterAction)
+end
+local function emitBlock(player: Player, phase: string, origin: Vector3): ()
+	local elem = CombatProgressionBridge.getEquippedElement(player)
+	CombatDefenseHelper.emitVfx(vfxChannel, "Block_" .. elem, phase, { origin = origin, casterUserId = player.UserId })
 end
 local function handleBlockRequest(player: Player, payload: any): ()
 	if isRateLimited(player.UserId) or not CombatDefenseHelper.isValidBlockPayload(payload) then
@@ -125,16 +131,12 @@ local function handleBlockRequest(player: Player, payload: any): ()
 			and CombatStateMachine.transition(entry.fsm, "Blocking", { now = now, tag = "Block" })
 		if ok then
 			entry.isBlocking, entry.blockStartedAt = true, now
-			CombatDefenseHelper.emitVfx(
-				vfxChannel,
-				"Block_" .. CombatProgressionBridge.getEquippedElement(player),
-				"Release",
-				root.Position
-			)
+			emitBlock(player, "Windup", root.Position)
 		end
 	elseif entry.isBlocking then
 		entry.isBlocking = false
 		CombatStateMachine.transition(entry.fsm, "Idle", { now = now })
+		emitBlock(player, "Interrupted", root.Position)
 	end
 end
 function CombatStateService.clearPlayer(player: Player): ()

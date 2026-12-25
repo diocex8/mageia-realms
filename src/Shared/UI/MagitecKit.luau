@@ -150,8 +150,8 @@ end
 function MagitecKit.createMedallionFrame(parent: GuiObject, elementId: string): Frame
 	local med = Instance.new("Frame")
 	med.Name, med.BackgroundTransparency, med.ClipsDescendants = "ElementMedallion", 1, false
-	med.AnchorPoint, med.Position = Vector2.new(0, 0.5), UDim2.fromScale(0.01, 0.52)
-	med.Size, med.ZIndex, med.Parent = UDim2.fromScale(0.165, 0.94), 8, parent
+	med.AnchorPoint, med.Position = Vector2.new(1, 0.5), UDim2.fromScale(0.145, 0.52)
+	med.Size, med.ZIndex, med.Parent = UDim2.fromScale(0.13, 0.94), 8, parent
 	local ratio = Instance.new("UIAspectRatioConstraint")
 	ratio.AspectRatio, ratio.Parent = 1, med
 	local ringUri = AssetManifest.UI.OctagonMedallion

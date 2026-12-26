@@ -33,6 +33,7 @@ local ScreenScaler, LoadingScreen = require(UIFolder.ScreenScaler), require(UIFo
 local LobbyMenuView, ArenaContextBar = require(UIFolder.LobbyMenuView), require(UIFolder.ArenaContextBar)
 local HUDView, DojoDebugOverlay = require(UIFolder.HUDView), require(UIFolder.DojoDebugOverlay)
 local EconomyDockView, RuneForgeModal = require(UIFolder.EconomyDockView), require(UIFolder.RuneForgeModal)
+local EthicalShopModal = require(UIFolder.EthicalShopModal)
 local GrimoireModal, FusionAltarModal = require(UIFolder.GrimoireModal), require(UIFolder.FusionAltarModal)
 local QuestPopoverView, KeybindModal = require(UIFolder.QuestPopoverView), require(UIFolder.KeybindModal)
 local SurgeBoonBar, OwnerAdminModal = require(UIFolder.SurgeBoonBar), require(UIFolder.OwnerAdminModal)
@@ -83,6 +84,7 @@ local function returnToLobby(): ()
 end
 
 RuneForgeModal.mount(screenGui)
+EthicalShopModal.mount(screenGui)
 GrimoireModal.mount(screenGui, function(elementId: string)
 	HUDView.setElement(hud, elementId)
 	ClientCombatState.setElement(elementId)
@@ -99,7 +101,8 @@ end)
 
 ModalKit.registerModal("GRIMOIRE", GrimoireModal.setVisible)
 ModalKit.registerModal("ALTAR", FusionAltarModal.setVisible)
-ModalKit.registerModal("SHOP", RuneForgeModal.setVisible)
+ModalKit.registerModal("FORGE", RuneForgeModal.setVisible)
+ModalKit.registerModal("SHOP", EthicalShopModal.setVisible)
 ModalKit.registerModal("QUESTS", QuestPopoverView.setVisible)
 ModalKit.registerModal("KEYS", KeybindModal.setVisible)
 ModalKit.registerModal("ADMIN", OwnerAdminModal.setVisible)
@@ -113,6 +116,7 @@ end
 EconomyDockView.mount(screenGui, {
 	OnGrimoire = toggler("GRIMOIRE"),
 	OnAltar = toggler("ALTAR"),
+	OnForge = toggler("FORGE"),
 	OnShop = toggler("SHOP"),
 	OnQuests = toggler("QUESTS"),
 	OnKeys = toggler("KEYS"),
@@ -128,6 +132,7 @@ LobbyMenuView.mount(screenGui, {
 	OnPlayArena = enterArena,
 	OnOpenGrimoire = toggler("GRIMOIRE"),
 	OnOpenAltar = toggler("ALTAR"),
+	OnOpenForge = toggler("FORGE"),
 	OnOpenShop = toggler("SHOP"),
 	OnOpenKeys = toggler("KEYS"),
 })

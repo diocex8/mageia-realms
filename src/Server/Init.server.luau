@@ -26,6 +26,7 @@ local FusionService = require(ServerScriptService.Server.FusionService)
 local CombatProgressionBridge = require(ServerScriptService.Server.CombatProgressionBridge)
 local VFXPrefabLoader = require(ServerScriptService.Server.VFXPrefabLoader)
 local OwnerAdminService = require(ServerScriptService.Server.OwnerAdminService)
+local EthicalShopService = require(ServerScriptService.Server.EthicalShopService)
 
 local function ensureRemote(container: Instance, className: string, name: string): ()
 	if not container:FindFirstChild(name) then
@@ -35,30 +36,34 @@ local function ensureRemote(container: Instance, className: string, name: string
 	end
 end
 
+local REMOTE_NAMES = {
+	"CastSpellRequest",
+	"SelectElementRequest",
+	"CombatStateSync",
+	"BlockStateRequest",
+	"SurgeBoonOffer",
+	"SurgeBoonSelect",
+	"BasicAttackRequest",
+	"EvasiveRequest",
+	"DummyTelemetrySync",
+	"EconomyStateSync",
+	"RuneForgeRequest",
+	"RelicRollRequest",
+	"DropPickupRequest",
+	"QuestStateSync",
+	"QuestClaimRequest",
+	"MasteryUpgradeRequest",
+	"MasteryStateSync",
+	"FusionUnlockRequest",
+	"FusionStateSync",
+	"ShopPurchaseRequest",
+	"ShopEquipCosmeticRequest",
+	"ShopStateSync",
+}
+
 local function initializeRemotes(): ()
 	local container = ReplicatedStorage:WaitForChild("Remotes")
-	local remoteNames = {
-		"CastSpellRequest",
-		"SelectElementRequest",
-		"CombatStateSync",
-		"BlockStateRequest",
-		"SurgeBoonOffer",
-		"SurgeBoonSelect",
-		"BasicAttackRequest",
-		"EvasiveRequest",
-		"DummyTelemetrySync",
-		"EconomyStateSync",
-		"RuneForgeRequest",
-		"RelicRollRequest",
-		"DropPickupRequest",
-		"QuestStateSync",
-		"QuestClaimRequest",
-		"MasteryUpgradeRequest",
-		"MasteryStateSync",
-		"FusionUnlockRequest",
-		"FusionStateSync",
-	}
-	for _, name in remoteNames do
+	for _, name in REMOTE_NAMES do
 		ensureRemote(container, "RemoteEvent", name)
 	end
 	ensureRemote(container, "UnreliableRemoteEvent", "ReplicateSpellVFX")
@@ -81,4 +86,5 @@ MasteryService.init()
 FusionService.init()
 CombatProgressionBridge.init()
 OwnerAdminService.init()
+EthicalShopService.init()
 SpellRequestService.connect(CombatService.handleCastRequest)

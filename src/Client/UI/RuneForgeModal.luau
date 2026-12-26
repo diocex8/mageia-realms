@@ -149,7 +149,7 @@ local function buildChrome(surface: Frame): ()
 	divider.Position, divider.Size, divider.Parent = UDim2.fromScale(0, 0.135), UDim2.fromScale(1, 0.005), surface
 	addBtn(surface, { "X", 0.88, 0.005, 0.12, 0.10, 13, UITheme.DivineGold }, function()
 		RuneForgeModal.setVisible(false)
-		ModalKit.notifyClosed("SHOP")
+		ModalKit.notifyClosed("FORGE")
 	end)
 	addBtn(surface, { "FORGE 5→1", 0, 0.77, 0.475, 0.19, 14, UITheme.RunicCrystal }, function()
 		local tier = SOURCE_TIERS[selectedTierIdx]

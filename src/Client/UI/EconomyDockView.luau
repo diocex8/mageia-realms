@@ -20,6 +20,7 @@ local CURRENCIES: { CurrencySpec } = {
 export type DockActions = {
 	OnGrimoire: (() -> ())?,
 	OnAltar: (() -> ())?,
+	OnForge: (() -> ())?,
 	OnShop: (() -> ())?,
 	OnQuests: (() -> ())?,
 	OnKeys: (() -> ())?,
@@ -86,13 +87,14 @@ local function buildCurrencyStrip(root: Frame): ()
 	stripFrame = strip
 end
 local function makeRailButton(rail: Frame, labelText: string, index: number, onClick: (() -> ())?): ()
-	local isAccent = labelText == "ALTAR"
-	local border, glyph =
-		isAccent and UITheme.DivineGold or UITheme.DivineGoldDark,
-		isAccent and UITheme.RunicCrystal or UITheme.DivineGold
+	local isAccent = labelText == "ALTAR" or labelText == "SHOP"
+	local border = labelText == "SHOP" and UITheme.ShopEmerald
+		or (isAccent and UITheme.DivineGold or UITheme.DivineGoldDark)
+	local glyph = labelText == "SHOP" and UITheme.ShopEmerald
+		or (isAccent and UITheme.RunicCrystal or UITheme.DivineGold)
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = labelText .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.254, 0), UDim2.fromScale(0.238, 1)
+	btn.Position, btn.Size = UDim2.fromScale((index - 1) * 0.202, 0), UDim2.fromScale(0.190, 1)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.Parent =
 		UITheme.SheenLight, 0.04, 0, rail
 	ModalKit.styleSurface(btn, border)
@@ -167,8 +169,9 @@ local function buildActionRail(root: Frame, actions: DockActions?): ()
 	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.54), UDim2.fromScale(1, 0.46), root
 	makeRailButton(rail, "GRIMOIRE", 1, actions and actions.OnGrimoire)
 	makeRailButton(rail, "ALTAR", 2, actions and actions.OnAltar)
-	makeRailButton(rail, "SHOP", 3, actions and actions.OnShop)
-	makeRailButton(rail, "KEYS", 4, actions and actions.OnKeys)
+	makeRailButton(rail, "FORGE", 3, actions and actions.OnForge)
+	makeRailButton(rail, "SHOP", 4, actions and actions.OnShop)
+	makeRailButton(rail, "KEYS", 5, actions and actions.OnKeys)
 	local tip = ModalKit.makeLabel(root, "CurrencyTooltip", 11)
 	tip.Position, tip.Size = UDim2.fromScale(0, 1.04), UDim2.fromScale(1, 0.24)
 	tip.FontFace, tip.TextColor3, tip.TextXAlignment, tip.Visible =
@@ -182,8 +185,8 @@ function EconomyDockView.mount(screenGui: ScreenGui, actions: DockActions?): Fra
 	local root = Instance.new("Frame")
 	root.Name, root.BackgroundTransparency, root.ZIndex = "EconomyDockView", 1, 20
 	root.AnchorPoint, root.Position = Vector2.new(1, 0), UDim2.fromScale(0.992, 0.014)
-	root.Size, root.Parent = UDim2.fromScale(0.34, 0.080), screenGui
-	ModalKit.constrain(root, Vector2.new(456, 72), Vector2.new(556, 86))
+	root.Size, root.Parent = UDim2.fromScale(0.38, 0.080), screenGui
+	ModalKit.constrain(root, Vector2.new(500, 72), Vector2.new(600, 86))
 	buildCurrencyStrip(root)
 	buildActionRail(root, actions)
 	local syncObj = ReplicatedStorage:FindFirstChild("Remotes")

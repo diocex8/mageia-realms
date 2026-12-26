@@ -1,22 +1,27 @@
 --!strict
--- 5 escalones visuales de Maestría (Lv.1->50), Sello Constelación, lomo dorado doble página y apertura Libro Vivo.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
+-- 5 escalones Maestría (Lv.1->50), temática ancestral por página (I..VII), lomo y volteo Libro Vivo.
+local ReplicatedStorage, TweenService = game:GetService("ReplicatedStorage"), game:GetService("TweenService")
 local SpellDefinitions = require(ReplicatedStorage.Shared.SpellDefinitions)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
+local Themes = require(ReplicatedStorage.Shared.GrimoireElementThemes)
 local MagitecKit = require(ReplicatedStorage.Shared.UI.MagitecKit)
 local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 
 local GrimoireRankStyle = {}
-local activeBookTween: Tween? = nil
-local activeSpineTween: Tween? = nil
+local activeBookTween: Tween?, activeSpineTween: Tween?, activeFlipTween: Tween? = nil, nil, nil
 
-export type RankStyle = {
-	Name: string,
-	Accent: Color3,
-	StrokeThickness: number,
-	SealScale: number,
+export type RankStyle = { Name: string, Accent: Color3, StrokeThickness: number, SealScale: number }
+export type PageThemeRefs = {
+	LeftPage: Frame,
+	RightPage: Frame,
+	ChapterLabel: TextLabel,
+	SchoolLabel: TextLabel,
+	LoreLabel: TextLabel,
+	AffinityPill: TextLabel,
+	FolioLabel: TextLabel,
+	Watermark: ImageLabel,
+	SpineGlow: Frame?,
 }
 
 function GrimoireRankStyle.formatLockedReason(elem: string): string
@@ -70,20 +75,21 @@ end
 
 function GrimoireRankStyle.buildBookSpine(surface: Frame): Frame
 	local spine = Instance.new("Frame")
-	spine.Name, spine.BorderSizePixel = "BookSpine", 0
-	spine.Position, spine.Size = UDim2.fromScale(0.582, 0.13), UDim2.fromScale(0.012, 0.86)
-	spine.BackgroundColor3, spine.Parent = UITheme.DivineGoldDark, surface
-	MagitecKit.applyBevelStroke(spine, UITheme.DivineGold, 1.2, UITheme.DivineGoldDark)
+	spine.Name, spine.BorderSizePixel, spine.ZIndex = "BookSpine", 0, 5
+	spine.AnchorPoint, spine.Position, spine.Size =
+		Vector2.new(0.5, 0), UDim2.fromScale(0.5, 0.195), UDim2.fromScale(0.018, 0.78)
+	spine.BackgroundColor3, spine.Parent = UITheme.LeatherCover, surface
+	MagitecKit.applyBevelStroke(spine, UITheme.FiligreeGold, 1.4, UITheme.DivineGoldDark)
 	local glow = Instance.new("Frame")
 	glow.Name, glow.BorderSizePixel = "SpineGlow", 0
 	glow.Size, glow.BackgroundColor3 = UDim2.fromScale(1, 1), UITheme.DivineGold
-	glow.BackgroundTransparency, glow.Parent = 0.65, spine
+	glow.BackgroundTransparency, glow.Parent = 0.62, spine
 	return spine
 end
 
 function GrimoireRankStyle.buildConstellationSeal(parent: Frame): Frame
 	local seal =
-		MagitecKit.createAtlasBadge(parent, SpriteAtlasCatalog.emblem("Fire"), UDim2.fromScale(0.5, 0.15), 0.20)
+		MagitecKit.createAtlasBadge(parent, SpriteAtlasCatalog.emblem("Fire"), UDim2.fromScale(0.5, 0.16), 0.20)
 	seal.Name = "ConstellationSeal"
 	return seal
 end
@@ -112,16 +118,72 @@ function GrimoireRankStyle.applyToChamber(
 	end
 end
 
+local function tintPage(page: Frame, primary: Color3, dark: Color3): ()
+	local stroke = page:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = primary
+	end
+	local grad = page:FindFirstChild("SurfaceGradient")
+	if grad and grad:IsA("UIGradient") then
+		local K = ColorSequenceKeypoint.new
+		grad.Color = ColorSequence.new({ K(0, dark), K(0.5, UITheme.ParchmentDark), K(1, UITheme.LeatherCover) })
+	end
+end
+
+function GrimoireRankStyle.applyElementPageTheme(refs: PageThemeRefs, element: string): ()
+	local theme, pal = Themes.get(element), UITheme.getElementPalette(element)
+	refs.ChapterLabel.Text = theme.PageNum .. " · " .. theme.CodexTitle
+	refs.ChapterLabel.TextColor3 = pal.SecondaryGlow
+	refs.SchoolLabel.Text, refs.SchoolLabel.TextColor3 = theme.SchoolTag, pal.Primary
+	refs.LoreLabel.Text = "“" .. theme.LoreQuote .. "”"
+	refs.AffinityPill.Text, refs.AffinityPill.TextColor3 = theme.AffinityTag, pal.SecondaryGlow
+	refs.FolioLabel.Text = string.format("PAGE %s / VII  ·  %s", theme.PageNum, string.upper(element))
+	MagitecKit.applySpriteAtlas(refs.Watermark, SpriteAtlasCatalog.emblem(theme.WatermarkKey))
+	refs.Watermark.ImageColor3 = pal.Primary
+	tintPage(refs.LeftPage, pal.Primary, pal.DarkShade)
+	tintPage(refs.RightPage, pal.Primary, pal.DarkShade)
+	if refs.SpineGlow then
+		refs.SpineGlow.BackgroundColor3 = pal.Primary
+	end
+end
+
 function GrimoireRankStyle.flashBorder(stroke: UIStroke?, element: string): ()
 	if not stroke then
 		return
 	end
 	stroke.Color = UITheme.getElementPalette(element).Primary
-	task.delay(0.26, function()
+	task.delay(0.28, function()
 		if stroke.Parent then
-			stroke.Color = UITheme.DivineGold
+			stroke.Color = UITheme.FiligreeGold
 		end
 	end)
+end
+
+function GrimoireRankStyle.playPageFlipVisual(spread: Frame?, element: string, dir: number): ()
+	if not spread then
+		return
+	end
+	if activeFlipTween then
+		activeFlipTween:Cancel()
+	end
+	local orig = spread.Position
+	local shift = dir >= 0 and 0.018 or -0.018
+	spread.Position = UDim2.fromScale(orig.X.Scale + shift, orig.Y.Scale)
+	activeFlipTween = TweenService:Create(
+		spread,
+		TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+		{ Position = UDim2.fromScale(0, 0.195) }
+	)
+	activeFlipTween:Play()
+	local spineGlow = spread:FindFirstChild("SpineGlow", true)
+	if spineGlow and spineGlow:IsA("Frame") then
+		spineGlow.BackgroundColor3, spineGlow.BackgroundTransparency = UITheme.getElementPalette(element).Primary, 0.05
+		TweenService:Create(
+			spineGlow,
+			TweenInfo.new(0.36, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+			{ BackgroundTransparency = 0.62 }
+		):Play()
+	end
 end
 
 function GrimoireRankStyle.playBookOpen(panel: CanvasGroup, stroke: UIStroke?, element: string): ()
@@ -133,35 +195,23 @@ function GrimoireRankStyle.playBookOpen(panel: CanvasGroup, stroke: UIStroke?, e
 	end
 	local scale = panel:FindFirstChild("BookOpenScale")
 	local uiScale = (scale and scale:IsA("UIScale")) and scale or Instance.new("UIScale")
-	uiScale.Name, uiScale.Scale, uiScale.Parent = "BookOpenScale", 0.88, panel
+	uiScale.Name, uiScale.Scale, uiScale.Parent = "BookOpenScale", 0.86, panel
 	activeBookTween = TweenService:Create(
 		uiScale,
-		TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+		TweenInfo.new(0.34, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 		{ Scale = 1.0 }
 	)
 	activeBookTween:Play()
-	local spineGlow = panel:FindFirstChild("SpineGlow", true)
-	if spineGlow and spineGlow:IsA("Frame") then
-		spineGlow.BackgroundColor3, spineGlow.BackgroundTransparency = UITheme.getElementPalette(element).Primary, 0.05
-		activeSpineTween = TweenService:Create(
-			spineGlow,
-			TweenInfo.new(0.45, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = 0.68 }
-		)
-		activeSpineTween:Play()
-	end
 	GrimoireRankStyle.flashBorder(stroke, element)
 end
 
 script.Destroying:Once(function()
-	if activeBookTween then
-		activeBookTween:Cancel()
-		activeBookTween = nil
+	for _, tw in { activeBookTween, activeSpineTween, activeFlipTween } do
+		if tw then
+			tw:Cancel()
+		end
 	end
-	if activeSpineTween then
-		activeSpineTween:Cancel()
-		activeSpineTween = nil
-	end
+	activeBookTween, activeSpineTween, activeFlipTween = nil, nil, nil
 end)
 
 return table.freeze(GrimoireRankStyle)

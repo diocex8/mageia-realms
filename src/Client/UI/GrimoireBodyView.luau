@@ -1,27 +1,19 @@
 --!strict
--- Sub-vistas del Arcane Grimoire: Sidebar espaciado, Cámara Rangos Lv.1->50, SpellIcons y 3 Ramas.
+-- Libro Vivo doble página ancestral: ribbon 7 marcadores, página derecha (ramas + lore) y lomo.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
-local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
+local Themes = require(ReplicatedStorage.Shared.GrimoireElementThemes)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
 local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
+local GrimoireSpreadLeft = require(script.Parent.GrimoireSpreadLeft)
 local GrimoireBodyView = {}
 
-export type CenterRefs = {
-	RankLabel: TextLabel,
-	LevelLabel: TextLabel,
-	TierLabel: TextLabel,
-	LockedTooltip: TextLabel,
-	SealFrame: Frame,
-	CrestStroke: UIStroke?,
-	XpFill: Frame,
-	KitRows: { TextLabel },
-	KitIcons: { ImageLabel },
-}
+export type CenterRefs = GrimoireSpreadLeft.CenterRefs
 export type BranchDef = { Label: string, Id: string, Stat: string, Fill: number, Accent: string }
 export type BranchActions = { OnSelect: (string) -> (), OnEquip: () -> (), Cleanups: { () -> () } }
+export type RibbonHandlers = { OnPick: (string) -> (), OnStep: (number) -> () }
 
 local function branchAccent(key: string): Color3
 	if key == "HealthFill" then
@@ -31,189 +23,150 @@ local function branchAccent(key: string): Color3
 	end
 	return UITheme.DivineGold
 end
-local function decorateTab(btn: TextButton, element: string, isFirst: boolean): (Frame, TextLabel?)
-	local cap = btn:FindFirstChild("Caption")
-	if cap and cap:IsA("TextLabel") then
-		cap.Position, cap.Size = UDim2.fromScale(0.26, 0.12), UDim2.fromScale(0.70, 0.76)
-		cap.TextXAlignment = Enum.TextXAlignment.Left
+local function makeRibbonTab(bar: Frame, index: number, elem: string): (TextButton, Frame, TextLabel)
+	local pal, btn = UITheme.getElementPalette(elem), Instance.new("TextButton")
+	btn.Name, btn.AutoButtonColor, btn.Text = string.upper(elem) .. "Button", false, ""
+	btn.Position, btn.Size = UDim2.fromScale(0.09 + (index - 1) * 0.118, 0.08), UDim2.fromScale(0.112, 0.84)
+	btn.BackgroundColor3, btn.BorderSizePixel, btn.ZIndex, btn.Parent = UITheme.LeatherCover, 0, 4, bar
+	ModalKit.styleSurface(btn, pal.Primary)
+	MagitecKit.createAtlasBadge(btn, SpriteAtlasCatalog.emblem(elem), UDim2.fromScale(0.16, 0.5), 0.54)
+	local cap = ModalKit.makeLabel(btn, "Caption", 9)
+	cap.Position, cap.Size = UDim2.fromScale(0.32, 0.12), UDim2.fromScale(0.65, 0.76)
+	cap.FontFace, cap.Text, cap.TextColor3 = UITheme.FontDisplay, Themes.get(elem).PageNum, pal.Primary
+	local ind = Instance.new("Frame")
+	ind.Name, ind.BorderSizePixel, ind.ZIndex = "ActiveBar", 0, 5
+	ind.Position, ind.Size, ind.BackgroundColor3, ind.Visible, ind.Parent =
+		UDim2.fromScale(0, 0.90), UDim2.fromScale(1, 0.10), UITheme.FiligreeGold, index == 1, btn
+	btn:SetAttribute("ElementId", elem)
+	return btn, ind, cap
+end
+local function addArrowsAndFolio(surface: Frame, bar: Frame, onStep: (number) -> (), cleanups: { () -> () }): TextLabel
+	for _, entry in { { "<", 0, -1 }, { ">", 0.925, 1 } } do
+		local d = entry[3] :: number
+		local spec = {
+			text = entry[1],
+			x = entry[2],
+			y = 0.08,
+			width = 0.075,
+			height = 0.84,
+			accent = UITheme.FiligreeGold,
+			onClick = function()
+				onStep(d)
+			end,
+		}
+		ModalKit.addButton(bar, spec, cleanups)
 	end
-	MagitecKit.createAtlasBadge(btn, SpriteAtlasCatalog.emblem(element), UDim2.fromScale(0.13, 0.5), 0.48)
-	local indicator = Instance.new("Frame")
-	indicator.Name, indicator.BorderSizePixel = "ActiveBar", 0
-	indicator.Size, indicator.BackgroundColor3 = UDim2.fromScale(0.035, 1), UITheme.DivineGold
-	indicator.Visible, indicator.Parent = isFirst, btn
-	return indicator, (cap and cap:IsA("TextLabel")) and cap or nil
+	local folio = ModalKit.makeLabel(surface, "FolioLabel", 10)
+	folio.Position, folio.Size, folio.FontFace =
+		UDim2.fromScale(0.32, 0.070), UDim2.fromScale(0.36, 0.036), UITheme.FontLabel
+	folio.TextColor3, folio.TextXAlignment, folio.Text =
+		UITheme.FiligreeGold, Enum.TextXAlignment.Center, "PAGE I / VII  ·  FIRE"
+	return folio
 end
-local function makeTabButton(rail: Frame, index: number, element: string): TextButton
-	local palette = UITheme.getElementPalette(element)
-	local btn = Instance.new("TextButton")
-	btn.Name, btn.AutoButtonColor, btn.Text = string.upper(element) .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0, (index - 1) * 0.144), UDim2.fromScale(1, 0.124)
-	btn.BackgroundColor3, btn.BorderSizePixel, btn.Parent = UITheme.SheenLight, 0, rail
-	ModalKit.styleSurface(btn, palette.Primary)
-	local cap = ModalKit.makeLabel(btn, "Caption", 12)
-	cap.Position, cap.Size = UDim2.fromScale(0.24, 0.12), UDim2.fromScale(0.72, 0.76)
-	cap.FontFace, cap.Text, cap.TextColor3 = UITheme.FontDisplay, string.upper(element), palette.Primary
-	btn:SetAttribute("ElementId", element)
-	return btn
-end
-
-function GrimoireBodyView.buildSidebar(
+function GrimoireBodyView.buildRibbonBar(
 	surface: Frame,
 	elements: { string },
-	onPick: (string) -> (),
+	handlers: RibbonHandlers,
 	cleanups: { () -> () }
-): ({ [string]: Frame }, { [string]: TextLabel })
+)
+	local bar = Instance.new("Frame")
+	bar.Name, bar.BackgroundTransparency, bar.ZIndex = "ElementRail", 1, 4
+	bar.Position, bar.Size, bar.Parent = UDim2.fromScale(0, 0.116), UDim2.fromScale(1, 0.070), surface
+	local folio = addArrowsAndFolio(surface, bar, handlers.OnStep, cleanups)
 	local tabBars: { [string]: Frame }, tabCaptions: { [string]: TextLabel } = {}, {}
-	local rail = Instance.new("Frame")
-	rail.Name, rail.BackgroundTransparency = "ElementRail", 1
-	rail.Position, rail.Size, rail.Parent = UDim2.fromScale(0, 0.14), UDim2.fromScale(0.24, 0.86), surface
-	local pad = Instance.new("UIPadding")
-	pad.PaddingRight, pad.Parent = UDim.new(0.02, 0), rail
-	for index, element in elements do
-		local btn = makeTabButton(rail, index, element)
+	for idx, elem in elements do
+		local btn, ind, cap = makeRibbonTab(bar, idx, elem)
 		cleanups[#cleanups + 1] = UIAnimator.bindInteractiveButton(btn, UITheme.SheenLight, function()
-			onPick(element)
+			handlers.OnPick(elem)
 		end)
-		local bar, cap = decorateTab(btn, element, index == 1)
-		tabBars[element] = bar
-		if cap then
-			tabCaptions[element] = cap
-		end
+		tabBars[elem], tabCaptions[elem] = ind, cap
 	end
-	return tabBars, tabCaptions
+	return tabBars, tabCaptions, folio
 end
-
-local function buildCrestBox(col: Frame): (Frame, TextLabel, TextLabel, TextLabel, TextLabel, Frame, UIStroke?, Frame)
-	local crest = Instance.new("Frame")
-	crest.Name, crest.BackgroundColor3, crest.BorderSizePixel = "CircleChamber", UITheme.SheenLight, 0
-	crest.Size, crest.Parent = UDim2.fromScale(1, 0.42), col
-	ModalKit.styleSurface(crest, UITheme.DivineGold)
-	local seal = GrimoireRankStyle.buildConstellationSeal(crest)
-	local rankLabel = ModalKit.makeLabel(crest, "RankLabel", 11)
-	rankLabel.Position, rankLabel.Size = UDim2.fromScale(0.06, 0.22), UDim2.fromScale(0.88, 0.13)
-	rankLabel.FontFace, rankLabel.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
-	rankLabel.TextColor3, rankLabel.Text = UITheme.StrokeNeutral, "INITIATE"
-	local levelLabel = ModalKit.makeLabel(crest, "MasteryLevel", 16)
-	levelLabel.Position, levelLabel.Size = UDim2.fromScale(0.06, 0.35), UDim2.fromScale(0.88, 0.19)
-	levelLabel.FontFace, levelLabel.TextXAlignment = UITheme.FontDisplay, Enum.TextXAlignment.Center
-	levelLabel.TextColor3 = UITheme.DivineGold
-	levelLabel.Text = "LV. 1 / " .. tostring(MasteryFusionMath.MAX_MASTERY_LEVEL)
-	local tierLabel = ModalKit.makeLabel(crest, "CircleTier", 10)
-	tierLabel.Position, tierLabel.Size = UDim2.fromScale(0.06, 0.54), UDim2.fromScale(0.88, 0.12)
-	tierLabel.FontFace, tierLabel.TextXAlignment = UITheme.FontLabel, Enum.TextXAlignment.Center
-	tierLabel.TextColor3, tierLabel.Text = UITheme.RunicCrystal, "CIRCLE TIER 1 · AURA LOCKED"
-	local lockedTip = ModalKit.makeLabel(crest, "LockedTooltip", 10)
-	lockedTip.Position, lockedTip.Size = UDim2.fromScale(0.05, 0.66), UDim2.fromScale(0.90, 0.14)
-	lockedTip.FontFace, lockedTip.TextXAlignment = UITheme.FontLabel, Enum.TextXAlignment.Center
-	lockedTip.TextColor3, lockedTip.TextWrapped, lockedTip.Visible = UITheme.HealthGlow, true, false
-	local xpFill = ModalKit.makeBar(crest, UDim2.fromScale(0.1, 0.83), UDim2.fromScale(0.8, 0.08), UITheme.DivineGold)
-	return crest, rankLabel, levelLabel, tierLabel, lockedTip, seal, crest:FindFirstChildOfClass("UIStroke"), xpFill
-end
-
-local function buildSpellKitRows(kitBox: Frame): ({ TextLabel }, { ImageLabel })
-	local kitRows: { TextLabel }, kitIcons: { ImageLabel } = {}, {}
-	for slot = 1, 5 do
-		local yPos = 0.19 + (slot - 1) * 0.152
-		local icon = Instance.new("ImageLabel")
-		icon.Name, icon.BackgroundTransparency, icon.ScaleType = "SpellIcon" .. tostring(slot), 1, Enum.ScaleType.Fit
-		icon.ImageColor3 = UITheme.SheenLight
-		icon.Position, icon.Size, icon.Visible, icon.Parent =
-			UDim2.fromScale(0.03, yPos - 0.005), UDim2.fromScale(0.11, 0.135), false, kitBox
-		local row = ModalKit.makeLabel(kitBox, "SpellRow" .. tostring(slot), 11)
-		row.Position, row.Size = UDim2.fromScale(0.16, yPos), UDim2.fromScale(0.80, 0.125)
-		kitRows[slot], kitIcons[slot] = row, icon
-	end
-	return kitRows, kitIcons
-end
-
-function GrimoireBodyView.buildCenterChamber(surface: Frame): CenterRefs
-	GrimoireRankStyle.buildBookSpine(surface)
-	local col = Instance.new("Frame")
-	col.Name, col.BackgroundTransparency = "CenterChamber", 1
-	col.Position, col.Size, col.Parent = UDim2.fromScale(0.255, 0.14), UDim2.fromScale(0.315, 0.86), surface
-	local _, rankLbl, levelLbl, tierLbl, lockedTip, seal, stroke, xpFill = buildCrestBox(col)
-	local kitBox = Instance.new("Frame")
-	kitBox.Name, kitBox.BackgroundColor3, kitBox.BorderSizePixel = "SpellKitBox", UITheme.SheenLight, 0
-	kitBox.Position, kitBox.Size, kitBox.Parent = UDim2.fromScale(0, 0.45), UDim2.fromScale(1, 0.55), col
-	ModalKit.styleSurface(kitBox, UITheme.StrokeNeutral)
-	local kitTitle = ModalKit.makeLabel(kitBox, "KitTitle", 11)
-	kitTitle.Position, kitTitle.Size = UDim2.fromScale(0.05, 0.04), UDim2.fromScale(0.90, 0.12)
-	kitTitle.FontFace, kitTitle.TextColor3, kitTitle.Text = UITheme.FontDisplay, UITheme.DivineGold, "SPELL KIT PREVIEW"
-	local kitRows, kitIcons = buildSpellKitRows(kitBox)
-	return {
-		RankLabel = rankLbl,
-		LevelLabel = levelLbl,
-		TierLabel = tierLbl,
-		LockedTooltip = lockedTip,
-		SealFrame = seal,
-		CrestStroke = stroke,
-		XpFill = xpFill,
-		KitRows = kitRows,
-		KitIcons = kitIcons,
-	}
+local function makeCardLabels(card: TextButton, branch: BranchDef, accent: Color3): ()
+	MagitecKit.createAtlasBadge(card, SpriteAtlasCatalog.branch(branch.Id), UDim2.fromScale(0.5, 0.24), 0.34)
+	local lbl = ModalKit.makeLabel(card, "BranchName", 10)
+	lbl.Position, lbl.Size, lbl.FontFace = UDim2.fromScale(0.05, 0.44), UDim2.fromScale(0.90, 0.15), UITheme.FontDisplay
+	lbl.TextXAlignment, lbl.Text = Enum.TextXAlignment.Center, branch.Label
+	local stat = ModalKit.makeLabel(card, "BranchStat", 11)
+	stat.Position, stat.Size, stat.FontFace =
+		UDim2.fromScale(0.05, 0.62), UDim2.fromScale(0.90, 0.15), UITheme.FontLabel
+	stat.TextColor3, stat.TextXAlignment, stat.Text = accent, Enum.TextXAlignment.Center, branch.Stat
+	ModalKit.makeBar(card, UDim2.fromScale(0.12, 0.82), UDim2.fromScale(0.76, 0.08), accent).Size =
+		UDim2.fromScale(branch.Fill, 1)
 end
 local function buildBranchCard(
 	parent: Frame,
-	index: number,
+	idx: number,
 	branch: BranchDef,
 	onSelect: (string) -> ()
 ): (UIStroke?, () -> ())
-	local accent = branchAccent(branch.Accent)
-	local card = Instance.new("TextButton")
-	card.Name, card.AutoButtonColor, card.Text = branch.Id .. "Card", false, ""
-	card.Position, card.Size = UDim2.fromScale((index - 1) * 0.34, 0.10), UDim2.fromScale(0.32, 0.50)
-	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.SheenLight, 0, parent
+	local accent, card = branchAccent(branch.Accent), Instance.new("TextButton")
+	card.Name, card.AutoButtonColor, card.Text, card.ZIndex = branch.Id .. "Card", false, "", 3
+	card.Position, card.Size = UDim2.fromScale(0.04 + (idx - 1) * 0.315, 0.245), UDim2.fromScale(0.295, 0.345)
+	card.BackgroundColor3, card.BorderSizePixel, card.Parent = UITheme.BackgroundDeep, 0, parent
 	ModalKit.styleSurface(card, accent)
-	MagitecKit.createAtlasBadge(card, SpriteAtlasCatalog.branch(branch.Id), UDim2.fromScale(0.5, 0.24), 0.36)
-	local lbl = ModalKit.makeLabel(card, "BranchName", 11)
-	lbl.Position, lbl.Size = UDim2.fromScale(0.06, 0.44), UDim2.fromScale(0.88, 0.14)
-	lbl.FontFace, lbl.TextXAlignment, lbl.Text = UITheme.FontDisplay, Enum.TextXAlignment.Center, branch.Label
-	local stat = ModalKit.makeLabel(card, "BranchStat", 12)
-	stat.Position, stat.Size = UDim2.fromScale(0.06, 0.62), UDim2.fromScale(0.88, 0.14)
-	stat.FontFace, stat.TextColor3 = UITheme.FontLabel, accent
-	stat.TextXAlignment, stat.Text = Enum.TextXAlignment.Center, branch.Stat
-	local fill = ModalKit.makeBar(card, UDim2.fromScale(0.12, 0.82), UDim2.fromScale(0.76, 0.07), accent)
-	fill.Size = UDim2.fromScale(branch.Fill, 1)
-	local cleanup = UIAnimator.bindInteractiveButton(card, UITheme.SheenLight, function()
-		onSelect(branch.Id)
-	end)
-	return card:FindFirstChildOfClass("UIStroke"), cleanup
+	makeCardLabels(card, branch, accent)
+	return card:FindFirstChildOfClass("UIStroke"),
+		UIAnimator.bindInteractiveButton(card, UITheme.SheenLight, function()
+			onSelect(branch.Id)
+		end)
 end
-local function buildEquipButton(parent: Frame, actions: BranchActions): TextLabel?
-	local eq = ModalKit.addButton(parent, {
+local function makeRightHeader(page: Frame): (TextLabel, TextLabel)
+	local lore = ModalKit.makeLabel(page, "LoreQuote", 11)
+	lore.Position, lore.Size, lore.FontFace = UDim2.fromScale(0.04, 0.03), UDim2.fromScale(0.74, 0.12), UITheme.FontBody
+	lore.TextColor3, lore.TextWrapped, lore.ZIndex = UITheme.TextPrimary, true, 3
+	local pill = ModalKit.makeLabel(page, "AffinityPill", 10)
+	pill.Position, pill.Size, pill.FontFace =
+		UDim2.fromScale(0.79, 0.04), UDim2.fromScale(0.17, 0.08), UITheme.FontDisplay
+	pill.TextXAlignment, pill.ZIndex = Enum.TextXAlignment.Center, 3
+	pill.BackgroundColor3, pill.BackgroundTransparency = UITheme.BackgroundDeep, 0.14
+	MagitecKit.applyBevelStroke(pill, UITheme.FiligreeGold, 1.2, nil)
+	local hdr = ModalKit.makeLabel(page, "PathHeader", 11)
+	hdr.Position, hdr.Size, hdr.FontFace =
+		UDim2.fromScale(0.04, 0.175), UDim2.fromScale(0.92, 0.065), UITheme.FontDisplay
+	hdr.TextColor3, hdr.TextXAlignment, hdr.ZIndex = UITheme.DivineGold, Enum.TextXAlignment.Center, 3
+	hdr.Text = "MASTERY PATHS · MAX ±10% TRADE-OFF"
+	return lore, pill
+end
+function GrimoireBodyView.buildRightPage(spread: Frame, branches: { BranchDef }, actions: BranchActions)
+	local page = Instance.new("Frame")
+	page.Name, page.Position, page.Size = "BranchPanel", UDim2.fromScale(0.514, 0), UDim2.fromScale(0.486, 1)
+	page.BackgroundColor3, page.BorderSizePixel, page.ClipsDescendants, page.Parent =
+		UITheme.SheenLight, 0, true, spread
+	GrimoireSpreadLeft.styleParchment(page)
+	local lore, pill = makeRightHeader(page)
+	local strokes: { [string]: UIStroke } = {}
+	for idx, branch in branches do
+		local st, cl = buildBranchCard(page, idx, branch, actions.OnSelect)
+		if st then
+			strokes[branch.Id] = st
+		end
+		actions.Cleanups[#actions.Cleanups + 1] = cl
+	end
+	local eqSpec = {
 		text = "EQUIP FIRE",
 		x = 0.06,
 		y = 0.84,
 		width = 0.88,
-		height = 0.14,
-		accent = UITheme.DivineGold,
+		height = 0.125,
+		accent = UITheme.WaxSealCrimson,
 		onClick = actions.OnEquip,
-	}, actions.Cleanups)
-	local cap = eq:FindFirstChild("Caption")
-	return (cap and cap:IsA("TextLabel")) and cap or nil
-end
-
-function GrimoireBodyView.buildBranchPanel(
-	surface: Frame,
-	branches: { BranchDef },
-	actions: BranchActions
-): ({ [string]: UIStroke }, TextLabel?)
-	local strokes: { [string]: UIStroke } = {}
-	local right = Instance.new("Frame")
-	right.Name, right.BackgroundTransparency = "BranchPanel", 1
-	right.Position, right.Size, right.Parent = UDim2.fromScale(0.60, 0.14), UDim2.fromScale(0.40, 0.86), surface
-	local hdr = ModalKit.makeLabel(right, "PathHeader", 12)
-	hdr.Size, hdr.FontFace, hdr.TextColor3 = UDim2.fromScale(1, 0.08), UITheme.FontDisplay, UITheme.DivineGold
-	hdr.TextXAlignment, hdr.Text = Enum.TextXAlignment.Center, "MASTERY PATHS · MAX ±10% TRADE-OFF"
-	for idx, branch in branches do
-		local stroke, cleanup = buildBranchCard(right, idx, branch, actions.OnSelect)
-		if stroke then
-			strokes[branch.Id] = stroke
-		end
-		actions.Cleanups[#actions.Cleanups + 1] = cleanup
+	}
+	local cap = ModalKit.addButton(page, eqSpec, actions.Cleanups):FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		cap.TextColor3 = UITheme.SheenLight
 	end
-	return strokes, buildEquipButton(right, actions)
+	return page, strokes, (cap and cap:IsA("TextLabel")) and cap or nil, lore, pill
+end
+function GrimoireBodyView.buildSpread(surface: Frame)
+	local spread = Instance.new("Frame")
+	spread.Name, spread.BackgroundTransparency, spread.ZIndex = "BookSpread", 1, 3
+	spread.Position, spread.Size, spread.Parent = UDim2.fromScale(0, 0.195), UDim2.fromScale(1, 0.79), surface
+	local leftPage, refs, chapter, school, wm = GrimoireSpreadLeft.build(spread)
+	local spine = GrimoireRankStyle.buildBookSpine(surface)
+	spine.Parent, spine.Position, spine.Size = spread, UDim2.fromScale(0.5, 0), UDim2.fromScale(0.022, 1)
+	return spread, refs, leftPage, chapter, school, wm
 end
 
 return table.freeze(GrimoireBodyView)

@@ -35,6 +35,13 @@ UITheme.HealthGlow = Color3.fromRGB(246, 128, 132)
 UITheme.ManaFill = Color3.fromRGB(64, 148, 236)
 UITheme.ManaGlow = Color3.fromRGB(126, 232, 250)
 UITheme.GhostFill = Color3.fromRGB(244, 241, 232)
+UITheme.ParchmentDark = Color3.fromRGB(28, 24, 20)
+UITheme.ParchmentMid = Color3.fromRGB(42, 35, 28)
+UITheme.LeatherCover = Color3.fromRGB(22, 16, 18)
+UITheme.FiligreeGold = Color3.fromRGB(238, 198, 112)
+UITheme.WaxSealCrimson = Color3.fromRGB(168, 42, 48)
+UITheme.ShopEmerald = Color3.fromRGB(56, 204, 146)
+UITheme.ShopEmeraldDark = Color3.fromRGB(20, 68, 52)
 
 UITheme.Elements = {
 	Fire = {

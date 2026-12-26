@@ -1,55 +1,36 @@
 --!strict
--- Arcane Grimoire Libro Vivo (IDEA-132/133): Fix #33A, 5 rangos Lv.1->50, presets y 3 ramas.
+-- Arcane Grimoire Libro Vivo (3D ancestral ViewportFrame + 7 páginas temáticas I..VII + REQ-M6-07).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
+local Themes = require(ReplicatedStorage.Shared.GrimoireElementThemes)
 local ModalKit, ModalHeaderTitle =
 	require(ReplicatedStorage.Shared.UI.ModalKit), require(ReplicatedStorage.Shared.UI.ModalHeaderTitle)
 local AudioController = require(script.Parent.Parent.AudioController)
-local GrimoireBodyView = require(script.Parent.GrimoireBodyView)
-local GrimoireRankStyle = require(script.Parent.GrimoireRankStyle)
+local GrimoireBookStage, GrimoireBodyView =
+	require(script.Parent.GrimoireBookStage), require(script.Parent.GrimoireBodyView)
+local GrimoireRankStyle, GrimoireSpreadLeft =
+	require(script.Parent.GrimoireRankStyle), require(script.Parent.GrimoireSpreadLeft)
 local LoadoutPresetBar = require(script.Parent.LoadoutPresetBar)
 local GrimoireModal = {}
 
 local panel: CanvasGroup?, subtitleLabel: TextLabel?, equipCaption: TextLabel? = nil, nil, nil
 local centerRefs: GrimoireBodyView.CenterRefs?, surfaceStroke: UIStroke? = nil, nil
-local tabBars: { [string]: Frame }, tabCaptions: { [string]: TextLabel } = {}, {}
-local branchStrokes: { [string]: UIStroke } = {}
+local spreadFrame: Frame?, pageThemeRefs: GrimoireRankStyle.PageThemeRefs? = nil, nil
+local tabBars: { [string]: Frame }, tabCaptions: { [string]: TextLabel }, branchStrokes: { [string]: UIStroke } =
+	{}, {}, {}
 local unlockedMap: { [string]: boolean }, masteryMap: { [string]: number } = { Fire = true }, { Fire = 1 }
 local selectedElement, lastSyncedEquipped, connections, buttonCleanups = "Fire", "Fire", {}, {}
 local onEquipCallback: ((string) -> ())?, onLoadoutCallback: (({ string }) -> ())? = nil, nil
-local ELEMENTS = { "Fire", "Water", "Wind", "Lightning", "Ice", "Mist", "Storm" }
 local BRANCHES: { GrimoireBodyView.BranchDef } = {
 	{ Label = "OFFENSIVE", Id = "Offensive", Stat = "+8% DMG", Fill = 0.72, Accent = "HealthFill" },
 	{ Label = "TACTICAL", Id = "Tactical", Stat = "-8% CD", Fill = 0.58, Accent = "RunicCrystal" },
 	{ Label = "KINETIC", Id = "Kinetic", Stat = "+8% SPD", Fill = 0.64, Accent = "DivineGold" },
 }
-
-local function refreshCenterDetails(isUnlocked: boolean): ()
-	if not centerRefs then
-		return
-	end
-	local maxLv = MasteryFusionMath.MAX_MASTERY_LEVEL
-	local lv = math.clamp(math.floor(masteryMap[selectedElement] or 1), 1, maxLv)
-	centerRefs.LevelLabel.Text = "LV. " .. tostring(lv) .. " / " .. tostring(maxLv)
-	GrimoireRankStyle.applyToChamber(
-		centerRefs.RankLabel,
-		centerRefs.SealFrame,
-		centerRefs.CrestStroke,
-		lv,
-		selectedElement
-	)
-	UIAnimator.tweenBarFill(centerRefs.XpFill, lv / maxLv, 0.2, UITheme.DivineGold)
-	centerRefs.LockedTooltip.Visible = not isUnlocked
-	if not isUnlocked then
-		centerRefs.LockedTooltip.Text = GrimoireRankStyle.formatLockedReason(selectedElement)
-	end
-	GrimoireRankStyle.refreshSpellKit(selectedElement, centerRefs.KitRows, centerRefs.KitIcons)
-end
 local function refreshElementView(): ()
 	local upper, isUnlocked = string.upper(selectedElement), unlockedMap[selectedElement] == true
 	if subtitleLabel then
-		subtitleLabel.Text = upper .. " MASTERY  ·  7 ELEMENTS"
+		subtitleLabel.Text = upper .. " CODEX  ·  7 ELEMENTS"
 	end
 	if equipCaption then
 		equipCaption.Text = isUnlocked and ("EQUIP " .. upper) or (upper .. " [LOCKED]")
@@ -58,28 +39,43 @@ local function refreshElementView(): ()
 		bar.Visible = elem == selectedElement
 	end
 	for elem, caption in tabCaptions do
-		caption.Text = unlockedMap[elem] == true and string.upper(elem) or (string.upper(elem) .. " [LOCKED]")
+		local p = Themes.get(elem).PageNum
+		caption.Text = unlockedMap[elem] == true and p or (p .. "·")
 	end
-	refreshCenterDetails(isUnlocked)
+	if pageThemeRefs then
+		GrimoireRankStyle.applyElementPageTheme(pageThemeRefs, selectedElement)
+	end
+	if centerRefs then
+		local lv = masteryMap[selectedElement] or 1
+		GrimoireSpreadLeft.refreshCenter(centerRefs, selectedElement, lv, isUnlocked)
+		local ratio = math.clamp(math.floor(lv) / MasteryFusionMath.MAX_MASTERY_LEVEL, 0, 1)
+		UIAnimator.tweenBarFill(centerRefs.XpFill, ratio, 0.2, UITheme.DivineGold)
+	end
 end
-local function onPickElement(elem: string): ()
+local function turnToElement(elem: string, explicitDir: number?): ()
+	local dir = explicitDir or (Themes.indexOf(elem) >= Themes.indexOf(selectedElement) and 1 or -1)
 	selectedElement = elem
 	AudioController.playUiSfx("BookFlip")
+	GrimoireBookStage.playPageFlip(elem, dir)
+	GrimoireRankStyle.playPageFlipVisual(spreadFrame, elem, dir)
 	GrimoireRankStyle.flashBorder(surfaceStroke, elem)
 	refreshElementView()
 end
+local function onStepPage(delta: number): ()
+	turnToElement(Themes.byIndex(Themes.indexOf(selectedElement) + delta), delta)
+end
 local function selectBranch(branchId: string): ()
 	for id, stroke in branchStrokes do
-		stroke.Color = (id == branchId) and UITheme.DivineGold or UITheme.StrokeNeutral
-		stroke.Thickness = (id == branchId) and 2.2 or 1.4
+		stroke.Color, stroke.Thickness =
+			(id == branchId) and UITheme.DivineGold or UITheme.StrokeNeutral, (id == branchId) and 2.2 or 1.4
 	end
 	ModalKit.fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
 end
 local function onEquipClick(): ()
 	ModalKit.fireRemote("SelectElementRequest", { elementId = selectedElement })
 	if unlockedMap[selectedElement] ~= true and centerRefs then
-		centerRefs.LockedTooltip.Visible = true
-		centerRefs.LockedTooltip.Text = GrimoireRankStyle.formatLockedReason(selectedElement)
+		centerRefs.LockedTooltip.Visible, centerRefs.LockedTooltip.Text =
+			true, GrimoireRankStyle.formatLockedReason(selectedElement)
 	end
 end
 local function onCloseClick(): ()
@@ -91,26 +87,22 @@ local function buildChrome(surface: Frame): ()
 		surface,
 		"Grimoire",
 		"ARCANE GRIMOIRE",
-		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.48, 0.105) }
+		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.46, 0.095) }
 	)
-	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 12)
-	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.015), UDim2.fromScale(0.39, 0.07)
-	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.RunicCrystal
-	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Right
-	local closeSpec: ModalKit.ButtonSpec = {
+	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 11)
+	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.01), UDim2.fromScale(0.40, 0.065)
+	subtitleLabel.FontFace, subtitleLabel.TextColor3, subtitleLabel.TextXAlignment =
+		UITheme.FontLabel, UITheme.RunicCrystal, Enum.TextXAlignment.Right
+	local spec = {
 		text = "X",
-		x = 0.92,
+		x = 0.925,
 		y = 0,
-		width = 0.08,
-		height = 0.09,
+		width = 0.075,
+		height = 0.088,
 		accent = UITheme.DivineGold,
 		onClick = onCloseClick,
 	}
-	ModalKit.addButton(surface, closeSpec, buttonCleanups)
-	local rule = Instance.new("Frame")
-	rule.Name, rule.BorderSizePixel = "HeaderRule", 0
-	rule.Position, rule.Size = UDim2.fromScale(0, 0.112), UDim2.fromScale(1, 0.004)
-	rule.BackgroundColor3, rule.Parent = UITheme.DivineGoldDark, surface
+	ModalKit.addButton(surface, spec, buttonCleanups)
 end
 local function syncLoadoutAndTier(payload: any): ()
 	if typeof(payload.loadout) == "table" then
@@ -129,8 +121,9 @@ local function syncLoadoutAndTier(payload: any): ()
 		LoadoutPresetBar.setActivePreset(payload.activePreset)
 	end
 	if centerRefs and typeof(payload.circleTier) == "number" then
-		local aura = payload.auraUnlocked == true and " · AURA ACTIVE" or " · AURA LOCKED"
-		centerRefs.TierLabel.Text = "CIRCLE TIER " .. tostring(payload.circleTier) .. aura
+		centerRefs.TierLabel.Text = "CIRCLE TIER "
+			.. tostring(payload.circleTier)
+			.. (payload.auraUnlocked == true and " · AURA ACTIVE" or " · AURA LOCKED")
 	end
 end
 local function onMasterySync(payload: any): ()
@@ -142,47 +135,52 @@ local function onMasterySync(payload: any): ()
 	syncLoadoutAndTier(payload)
 	refreshElementView()
 	if typeof(payload.rejectedElement) == "string" and centerRefs then
-		centerRefs.LockedTooltip.Visible = true
-		centerRefs.LockedTooltip.Text = GrimoireRankStyle.formatLockedReason(payload.rejectedElement)
+		centerRefs.LockedTooltip.Visible, centerRefs.LockedTooltip.Text =
+			true, GrimoireRankStyle.formatLockedReason(payload.rejectedElement)
 	end
 end
 local function getSelectedElement(): string
 	return selectedElement
 end
-local function finishMount(root: CanvasGroup, surface: Frame): ()
-	local branchPanel = surface:FindFirstChild("BranchPanel")
-	if branchPanel and branchPanel:IsA("Frame") then
-		LoadoutPresetBar.mount(branchPanel, LoadoutPresetBar.makeDefaultCallbacks(getSelectedElement, buttonCleanups))
-	end
-	refreshElementView()
+local function mountSpread(surface: Frame): ()
+	local handlers = { OnPick = turnToElement, OnStep = onStepPage }
+	local folio
+	tabBars, tabCaptions, folio =
+		GrimoireBodyView.buildRibbonBar(surface, Themes.ELEMENT_ORDER, handlers, buttonCleanups)
+	local leftPage, chapter, school, wm
+	spreadFrame, centerRefs, leftPage, chapter, school, wm = GrimoireBodyView.buildSpread(surface)
+	local actions = { OnSelect = selectBranch, OnEquip = onEquipClick, Cleanups = buttonCleanups }
+	local rightPage, lore, pill
+	rightPage, branchStrokes, equipCaption, lore, pill = GrimoireBodyView.buildRightPage(spreadFrame, BRANCHES, actions)
+	local pages = { leftPage, rightPage, chapter, school, lore, pill, wm }
+	pageThemeRefs = GrimoireSpreadLeft.buildThemeRefs(folio, spreadFrame, pages)
+	LoadoutPresetBar.mount(rightPage, LoadoutPresetBar.makeDefaultCallbacks(getSelectedElement, buttonCleanups))
+end
+local SHELL_SIZE, SHELL_BOUNDS = UDim2.fromScale(0.76, 0.64), { Vector2.new(680, 390), Vector2.new(1020, 560) }
+local function bindSyncRemote(): ()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")
 	if syncObj and syncObj:IsA("RemoteEvent") then
 		connections[#connections + 1] = syncObj.OnClientEvent:Connect(onMasterySync)
 	end
-	root.Destroying:Once(GrimoireModal.destroy)
-	panel = root
 end
-function GrimoireModal.mount(
-	screenGui: ScreenGui,
-	onEquip: ((string) -> ())?,
-	onLoadout: (({ string }) -> ())?
-): CanvasGroup
+function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?, onLoadout: (({ string }) -> ())?)
 	if panel then
 		GrimoireModal.destroy()
 	end
 	onEquipCallback, onLoadoutCallback = onEquip, onLoadout
-	-- Error #19: CanvasGroup transparente + Frame("Surface") gestionado por ModalKit.createShell.
-	local bounds = { Vector2.new(640, 360), Vector2.new(940, 520) }
-	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", UDim2.fromScale(0.70, 0.58), bounds)
+	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", SHELL_SIZE, SHELL_BOUNDS)
 	local surfObj = root:FindFirstChild("Surface")
-	surfaceStroke = surfObj and surfObj:FindFirstChildOfClass("UIStroke") or nil
+	if surfObj and surfObj:IsA("GuiObject") then
+		surfaceStroke, surfObj.BackgroundTransparency = surfObj:FindFirstChildOfClass("UIStroke"), 0.18
+	end
+	GrimoireBookStage.mount(root)
 	buildChrome(surface)
-	tabBars, tabCaptions = GrimoireBodyView.buildSidebar(surface, ELEMENTS, onPickElement, buttonCleanups)
-	centerRefs = GrimoireBodyView.buildCenterChamber(surface)
-	local actions = { OnSelect = selectBranch, OnEquip = onEquipClick, Cleanups = buttonCleanups }
-	branchStrokes, equipCaption = GrimoireBodyView.buildBranchPanel(surface, BRANCHES, actions)
-	finishMount(root, surface)
+	mountSpread(surface)
+	refreshElementView()
+	bindSyncRemote()
+	root.Destroying:Once(GrimoireModal.destroy)
+	panel = root
 	return root
 end
 function GrimoireModal.setVisible(isOpen: boolean): ()
@@ -190,25 +188,28 @@ function GrimoireModal.setVisible(isOpen: boolean): ()
 		return
 	end
 	panel.Visible = isOpen
+	GrimoireBookStage.setVisible(isOpen)
 	if isOpen then
+		GrimoireBookStage.playOpen(selectedElement)
 		GrimoireRankStyle.playBookOpen(panel, surfaceStroke, selectedElement)
 		AudioController.playUiSfx("BookFlip")
 		UIAnimator.openModal(panel)
 	end
 end
 function GrimoireModal.destroy(): ()
-	for _, conn in connections do
-		conn:Disconnect()
+	for _, c in connections do
+		c:Disconnect()
 	end
-	for _, cleanup in buttonCleanups do
-		cleanup()
+	for _, f in buttonCleanups do
+		f()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)
 	table.clear(tabBars)
 	table.clear(tabCaptions)
 	table.clear(branchStrokes)
-	subtitleLabel, equipCaption, centerRefs, surfaceStroke = nil, nil, nil, nil
+	GrimoireBookStage.destroy()
+	subtitleLabel, equipCaption, centerRefs, surfaceStroke, spreadFrame, pageThemeRefs = nil, nil, nil, nil, nil, nil
 	if panel and panel.Parent then
 		panel:Destroy()
 	end

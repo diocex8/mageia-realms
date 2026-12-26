@@ -17,7 +17,8 @@ local ACTIONS: { ActionEntry } = {
 	{ id = "PLAY", title = "PLAY", subtitle = "Enter the Arcane Sanctuary & elemental combat arena.", primary = true },
 	{ id = "GRIMOIRE", title = "GRIMOIRE", subtitle = "Master 7 elements & loadout presets.", primary = false },
 	{ id = "ALTAR", title = "FUSION ALTAR", subtitle = "Awaken Ice, Mist & Storm convergence.", primary = false },
-	{ id = "SHOP", title = "RUNE FORGE", subtitle = "Transmute 5->1 runes & roll relic traits.", primary = false },
+	{ id = "FORGE", title = "RUNE FORGE", subtitle = "Transmute 5->1 runes & roll relic traits.", primary = false },
+	{ id = "SHOP", title = "ARCANE SHOP", subtitle = "Cosmetics, QoL & gifting — 0% P2W.", primary = false },
 }
 local SLIDE_OUT = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 local HOVER_TWEEN = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
@@ -37,25 +38,20 @@ local function makeScrimPanel(root: Frame): Frame
 	line.BackgroundColor3, line.BackgroundTransparency, line.Parent = UITheme.DivineGoldDark, 0.35, rail
 	return rail
 end
-local function buildLogoHeader(rail: Frame): ()
-	local haloUri = AssetManifest.UI.LobbyLogoHalo
-	if typeof(haloUri) == "string" and haloUri ~= "" and haloUri ~= "rbxassetid://0" then
-		local halo = Instance.new("ImageLabel")
-		halo.Name, halo.BackgroundTransparency, halo.ScaleType = "LogoHalo", 1, Enum.ScaleType.Fit
-		halo.Position, halo.Size = UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.92, 0.30)
-		halo.Image, halo.ImageTransparency, halo.ZIndex, halo.Parent = haloUri, 0.72, 4, rail
-	end
-	local titleUri = AssetManifest.Wordmarks.Title
-	if typeof(titleUri) == "string" and titleUri ~= "" and titleUri ~= "rbxassetid://0" then
-		local logo = Instance.new("ImageLabel")
-		logo.Name, logo.BackgroundTransparency, logo.ScaleType = "TitleWordmark", 1, Enum.ScaleType.Fit
-		logo.Position, logo.Size = UDim2.fromScale(0.09, 0.065), UDim2.fromScale(0.80, 0.27)
-		logo.Image, logo.ZIndex, logo.Parent = titleUri, 5, rail
+local function addHeaderImg(rail: Frame, name: string, uri: string?, layout: { any }): ()
+	if typeof(uri) ~= "string" or uri == "" or uri == "rbxassetid://0" then
 		return
 	end
-	local fallback = ModalKit.makeLabel(rail, "TitleFallback", 32)
-	fallback.Position, fallback.Size = UDim2.fromScale(0.12, 0.10), UDim2.fromScale(0.76, 0.12)
-	fallback.FontFace, fallback.TextColor3, fallback.Text = UITheme.FontDisplay, UITheme.DivineGold, "MAGEIA REALMS"
+	local img = Instance.new("ImageLabel")
+	img.Name, img.BackgroundTransparency, img.ScaleType = name, 1, Enum.ScaleType.Fit
+	img.Position, img.Size, img.Image, img.ImageTransparency, img.ZIndex, img.Parent =
+		layout[1], layout[2], uri, layout[3], layout[4], rail
+end
+local function buildLogoHeader(rail: Frame): ()
+	local haloLayout = { UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.92, 0.30), 0.72, 4 }
+	local titleLayout = { UDim2.fromScale(0.09, 0.065), UDim2.fromScale(0.80, 0.27), 0, 5 }
+	addHeaderImg(rail, "LogoHalo", AssetManifest.UI.LobbyLogoHalo, haloLayout)
+	addHeaderImg(rail, "TitleWordmark", AssetManifest.Wordmarks.Title, titleLayout)
 end
 local function runPlayTransition(callbacks: LobbyCallbacks): ()
 	isTransitioning = true
@@ -84,10 +80,8 @@ local function invokeAction(actionId: string, callbacks: LobbyCallbacks): ()
 		runPlayTransition(callbacks)
 		return
 	end
-	local key = (actionId == "GRIMOIRE" and "OnOpenGrimoire")
-		or (actionId == "ALTAR" and "OnOpenAltar")
-		or (actionId == "SHOP" and "OnOpenShop")
-		or "OnOpenKeys"
+	local map = { GRIMOIRE = "OnOpenGrimoire", ALTAR = "OnOpenAltar", FORGE = "OnOpenForge", SHOP = "OnOpenShop" }
+	local key = map[actionId] or "OnOpenKeys"
 	if callbacks[key] then
 		callbacks[key]()
 	end
@@ -97,16 +91,16 @@ local function bindRowHover(btn: TextButton, bar: Frame, label: TextLabel, entry
 		if focused and subtitleLabel then
 			subtitleLabel.Text = entry.subtitle
 		end
-		local barH = focused and 0.78 or (entry.primary and 0.56 or 0.24)
-		local barCol = (focused or entry.primary) and UITheme.DivineGold or UITheme.DivineGoldDark
+		local barH, barCol =
+			focused and 0.78 or (entry.primary and 0.56 or 0.24),
+			(focused or entry.primary) and UITheme.DivineGold or UITheme.DivineGoldDark
 		TweenService:Create(bar, HOVER_TWEEN, { Size = UDim2.new(0, 4, barH, 0), BackgroundColor3 = barCol }):Play()
 		TweenService:Create(label, HOVER_TWEEN, { Position = UDim2.fromScale(focused and 0.11 or 0.08, 0.12) }):Play()
 		TweenService:Create(btn, HOVER_TWEEN, { BackgroundTransparency = focused and 0.42 or 0.88 }):Play()
 	end
-	local function onIn()
+	local onIn, onOut = function()
 		setFocus(true)
-	end
-	local function onOut()
+	end, function()
 		setFocus(false)
 	end
 	connections[#connections + 1], connections[#connections + 2] =
@@ -117,7 +111,7 @@ end
 local function buildActionRow(rail: Frame, idx: number, entry: ActionEntry, callbacks: LobbyCallbacks): ()
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = entry.id .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0.12, 0.37 + (idx - 1) * 0.086), UDim2.fromScale(0.68, 0.072)
+	btn.Position, btn.Size = UDim2.fromScale(0.12, 0.35 + (idx - 1) * 0.076), UDim2.fromScale(0.68, 0.066)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.ZIndex, btn.Parent =
 		UITheme.SurfacePanel, 0.88, 0, 5, rail
 	local rowStroke = MagitecKit.applyBevelStroke(btn, UITheme.DivineGoldDark, 1, nil)
@@ -143,10 +137,9 @@ local function buildActionRow(rail: Frame, idx: number, entry: ActionEntry, call
 end
 local function buildFooter(rail: Frame, callbacks: LobbyCallbacks): ()
 	local sub = ModalKit.makeLabel(rail, "ActionSubtitle", 12)
-	sub.Position, sub.Size = UDim2.fromScale(0.12, 0.74), UDim2.fromScale(0.72, 0.06)
-	sub.FontFace, sub.TextColor3, sub.TextWrapped = UITheme.FontBody, UITheme.TextMuted, true
-	sub.TextXAlignment, sub.Text = Enum.TextXAlignment.Left, ACTIONS[1].subtitle
-	subtitleLabel = sub
+	sub.Position, sub.Size, sub.FontFace, sub.TextColor3, sub.TextWrapped =
+		UDim2.fromScale(0.12, 0.74), UDim2.fromScale(0.72, 0.06), UITheme.FontBody, UITheme.TextMuted, true
+	sub.TextXAlignment, sub.Text, subtitleLabel = Enum.TextXAlignment.Left, ACTIONS[1].subtitle, sub
 	local spec = { text = "KEYBINDS", x = 0.12, y = 0.84, width = 0.34, height = 0.056, accent = UITheme.RunicCrystal }
 	spec.onClick = function()
 		invokeAction("KEYS", callbacks)
@@ -176,18 +169,19 @@ function LobbyMenuView.setOpen(open: boolean): ()
 		activeTween:Cancel()
 		activeTween = nil
 	end
-	if rootFrame then
-		rootFrame.Visible = open
-		if railFrame then
-			railFrame.Position = UDim2.fromScale(0, 0)
-		end
-		if open then
-			LobbyCameraController.activate()
-			ModalKit.focusFirstButton(rootFrame)
-		else
-			LobbyCameraController.deactivate()
-			ModalKit.clearFocus()
-		end
+	if not rootFrame then
+		return
+	end
+	rootFrame.Visible = open
+	if railFrame then
+		railFrame.Position = UDim2.fromScale(0, 0)
+	end
+	if open then
+		LobbyCameraController.activate()
+		ModalKit.focusFirstButton(rootFrame)
+	else
+		LobbyCameraController.deactivate()
+		ModalKit.clearFocus()
 	end
 end
 function LobbyMenuView.setRailHidden(hidden: boolean): ()
@@ -204,11 +198,11 @@ function LobbyMenuView.destroy(): ()
 	end
 	LobbyCameraController.deactivate()
 	activeTween, isOpenFlag, isTransitioning, railFrame, subtitleLabel = nil, false, false, nil, nil
-	for _, conn in connections do
-		conn:Disconnect()
+	for _, c in connections do
+		c:Disconnect()
 	end
-	for _, cleanup in buttonCleanups do
-		cleanup()
+	for _, f in buttonCleanups do
+		f()
 	end
 	table.clear(connections)
 	table.clear(buttonCleanups)

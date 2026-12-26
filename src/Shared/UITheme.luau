@@ -42,6 +42,12 @@ UITheme.FiligreeGold = Color3.fromRGB(238, 198, 112)
 UITheme.WaxSealCrimson = Color3.fromRGB(168, 42, 48)
 UITheme.ShopEmerald = Color3.fromRGB(56, 204, 146)
 UITheme.ShopEmeraldDark = Color3.fromRGB(20, 68, 52)
+UITheme.InkDark = Color3.fromRGB(36, 22, 14)
+UITheme.InkMuted = Color3.fromRGB(92, 66, 44)
+UITheme.InkRule = Color3.fromRGB(142, 108, 68)
+UITheme.InkGold = Color3.fromRGB(158, 104, 24)
+UITheme.ParchmentWarm = Color3.fromRGB(238, 224, 194)
+UITheme.ParchmentShade = Color3.fromRGB(214, 192, 152)
 
 UITheme.Elements = {
 	Fire = {

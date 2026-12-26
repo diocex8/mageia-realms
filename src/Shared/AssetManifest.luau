@@ -160,7 +160,7 @@ local Assets = {
 	},
 	Wordmarks = {
 		Title = "rbxassetid://100214286295745",
-		Grimoire = "rbxassetid://132112855585371",
+		Grimoire = "rbxassetid://97073772075228",
 		FusionAltar = "rbxassetid://130315597882336",
 		RuneForge = "rbxassetid://92020106806082",
 	},

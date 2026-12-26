@@ -4,40 +4,19 @@ local RS, UIS = game:GetService("ReplicatedStorage"), game:GetService("UserInput
 local AssetManifest, UITheme = require(RS.Shared.AssetManifest), require(RS.Shared.UITheme)
 local MovesetConfig = require(RS.Shared.MovesetConfig)
 local VFXGroundFracture, VFXPool = require(script.Parent.VFXGroundFracture), require(script.Parent.VFXPool)
-local VFXRecipes, VFXSlashAndBeam = require(script.Parent.VFXRecipes), require(script.Parent.VFXSlashAndBeam)
-local VFXMeshLayers, runTween = {}, VFXSlashAndBeam.runTween
+local VFXRecipes, VFXSlashAndBeam, VFXElementSignatures =
+	require(script.Parent.VFXRecipes),
+	require(script.Parent.VFXSlashAndBeam),
+	require(script.Parent.VFXElementSignatures)
+local VFXMeshLayers, runTween, EXP_OUT = {}, VFXSlashAndBeam.runTween, Enum.EasingStyle.Exponential
+local getFx, isRing, orientPart =
+	VFXElementSignatures.getFx, VFXElementSignatures.isRing, VFXElementSignatures.orientPart
 export type LayerContext = { [string]: any }
 type ActiveProj = { part: BasePart, meshKey: string, tween: Tween, active: boolean }
-local ELEMENT_FX: { [string]: string } = {
-	Fire = "FireProjectileCone|FireImpactRing|FirePillarCrown|FlameBurst_4x4|WindSlash_4x4|SmokePuff_4x4",
-	Lightning = "LightningBoltArc|LightningStaticRing|LightningImpactStar|LightningArc_4x4|LightningArc_4x4|SmokePuff_4x4",
-	Water = "WaterWaveCrescent|WaterVortexRing|WaterGeyserColumn|WaterSplash_4x4|WaterSplash_4x4|MistCloud_4x4",
-	Wind = "WindSlashArc|WindGustRing|WindTornadoRibbon|WindSlash_4x4|WindSlash_4x4|MistCloud_4x4",
-	Ice = "IceShardCluster|IceFrostRing|IceShardCluster|IceShatter_4x4|IceShatter_4x4|MistCloud_4x4",
-	Mist = "MistVeilRibbon|IceFrostRing|MistVeilRibbon|MistCloud_4x4|ArcaneImpact_4x4|MistCloud_4x4",
-	Storm = "StormBoltTrident|StormThunderRing|StormCycloneFunnel|LightningArc_4x4|WindSlash_4x4|SmokePuff_4x4",
-}
-local function getFx(elem: string): { string }
-	return string.split(ELEMENT_FX[elem] or ELEMENT_FX.Fire, "|")
-end
-local S, N, EXP_OUT = NumberSequence.new, NumberSequenceKeypoint.new, Enum.EasingStyle.Exponential
-local SIZE_BURST, ALPHA_FAST_IN =
-	S({ N(0, 0.4), N(0.14, 3.8), N(0.65, 2.6), N(1, 0) }), S({ N(0, 0.85), N(0.08, 0), N(0.55, 0.28), N(1, 1) })
-local SQUASH_IMPACT, SIZE_SPARKS = S({ N(0, 0.85), N(0.22, -0.35), N(1, 0) }), S({ N(0, 0.45), N(0.15, 0.65), N(1, 0) })
-local SQUASH_SPARKS, SIZE_SMOKE =
-	S({ N(0, 1.2), N(0.35, 0.45), N(1, -0.15) }), S({ N(0, 0.7), N(0.35, 2.3), N(1, 3.4) })
-local ALPHA_SMOKE, SIZE_CHARGE =
-	S({ N(0, 0.9), N(0.15, 0.42), N(0.65, 0.68), N(1, 1) }), S({ N(0, 0.15), N(0.35, 0.85), N(1, 0) })
+local C = VFXElementSignatures.CURVES
 local activeProjectiles: { [string]: ActiveProj } = {}
 local function emitScaled(n: number): number
 	return UIS.TouchEnabled and math.max(3, math.floor(n * 0.6)) or n
-end
-local function isRing(k: string): boolean
-	return string.find(k, "Ring") ~= nil or string.find(k, "Crown") ~= nil or string.find(k, "Vortex") ~= nil
-end
-local function orientPart(p: BasePart, k: string, origin: Vector3, dir: Vector3): ()
-	local isCyl = isRing(k) and p:IsA("Part") and p.Shape == Enum.PartType.Cylinder
-	p.CFrame = isCyl and (CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90))) or CFrame.lookAt(origin, origin + dir)
 end
 local function elementColors(ctx: LayerContext): ColorSequence
 	local K, pal = ColorSequenceKeypoint.new, UITheme.getElementPalette(ctx.element)
@@ -51,33 +30,40 @@ local function setFlipbook(emitter: ParticleEmitter, uri: any): ()
 			Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
 	end)
 end
-local function emitBurstLayers(node: BasePart, ctx: LayerContext, count: number): ()
-	local main, sparks, smoke =
-		node:FindFirstChild("MainEmitter"), node:FindFirstChild("SparksEmitter"), node:FindFirstChild("SmokeEmitter")
-	local seq, fx = elementColors(ctx), getFx(ctx.element)
-	if main and main:IsA("ParticleEmitter") then
-		setFlipbook(main, (AssetManifest.VFX :: any)[fx[4] or "ArcaneImpact_4x4"])
-		main.Lifetime, main.Speed = NumberRange.new(0.28, 0.56), NumberRange.new(8, 22)
-		main.SpreadAngle, main.Orientation = Vector2.new(180, 180), Enum.ParticleOrientation.VelocityParallel
-		main.Rotation, main.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-160, 160)
-		main.Color, main.Size, main.Transparency, main.Squash = seq, SIZE_BURST, ALPHA_FAST_IN, SQUASH_IMPACT
-		main:Emit(emitScaled(count))
-	end
+local function emitSecondary(node: BasePart, ctx: LayerContext, fx: { string }, count: number): ()
+	local sparks, smoke = node:FindFirstChild("SparksEmitter"), node:FindFirstChild("SmokeEmitter")
 	if sparks and sparks:IsA("ParticleEmitter") then
 		setFlipbook(sparks, (AssetManifest.VFX :: any)[fx[5] or "WindSlash_4x4"])
-		sparks.Color, sparks.Size, sparks.Transparency, sparks.Squash = seq, SIZE_SPARKS, ALPHA_FAST_IN, SQUASH_SPARKS
+		sparks.Color, sparks.Size, sparks.Transparency, sparks.Squash =
+			elementColors(ctx), C.Sparks, C.AlphaIn, C.SquashSpk
 		sparks:Emit(emitScaled(math.max(6, math.floor(count * 0.65))))
 	end
 	if smoke and smoke:IsA("ParticleEmitter") then
 		local vKey = fx[6] or "SmokePuff_4x4"
 		setFlipbook(smoke, (AssetManifest.VFX :: any)[vKey])
-		local c1, c2 =
-			vKey == "MistCloud_4x4" and UITheme.SheenLight or UITheme.SurfaceElevated,
-			vKey == "MistCloud_4x4" and ctx.primary or UITheme.BackgroundDeep
-		smoke.Color, smoke.Size, smoke.Transparency = ColorSequence.new(c1, c2), SIZE_SMOKE, ALPHA_SMOKE
+		smoke.Color, smoke.Size, smoke.Transparency =
+			VFXElementSignatures.smokeColor(vKey, ctx.primary), C.Smoke, C.AlphaSmk
 		smoke.Rotation, smoke.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-90, 90)
 		smoke:Emit(emitScaled(math.max(3, math.floor(count * 0.35))))
 	end
+end
+local function emitBurstLayers(node: BasePart, ctx: LayerContext, count: number): ()
+	local core, main = node:FindFirstChild("CoreEmitter"), node:FindFirstChild("MainEmitter")
+	local seq, fx = elementColors(ctx), getFx(ctx.element)
+	if core and core:IsA("ParticleEmitter") then
+		setFlipbook(core, AssetManifest.VFX.ArcaneImpact_4x4)
+		core.Color, core.Size, core.Transparency = ColorSequence.new(UITheme.SheenLight), C.Core, C.AlphaIn
+		core:Emit(emitScaled(math.max(2, math.floor(count * 0.25))))
+	end
+	if main and main:IsA("ParticleEmitter") then
+		setFlipbook(main, (AssetManifest.VFX :: any)[fx[4] or "ArcaneImpact_4x4"])
+		main.Lifetime, main.Speed = NumberRange.new(0.28, 0.56), NumberRange.new(8, 22)
+		main.SpreadAngle, main.Orientation = Vector2.new(180, 180), Enum.ParticleOrientation.VelocityParallel
+		main.Rotation, main.RotSpeed = NumberRange.new(0, 360), NumberRange.new(-160, 160)
+		main.Color, main.Size, main.Transparency, main.Squash = seq, C.Burst, C.AlphaIn, C.SquashImp
+		main:Emit(emitScaled(count))
+	end
+	emitSecondary(node, ctx, fx, count)
 end
 local function emitBurst(ctx: LayerContext, count: number, peakLight: number): ()
 	local node = VFXPool.acquireBurstNode()
@@ -85,7 +71,7 @@ local function emitBurst(ctx: LayerContext, count: number, peakLight: number): (
 	local charge, light = node:FindFirstChild("ChargeEmitter"), node:FindFirstChild("FlashLight")
 	if ctx.phase == "Windup" and charge and charge:IsA("ParticleEmitter") then
 		setFlipbook(charge, AssetManifest.VFX.ArcaneImpact_4x4)
-		charge.Color, charge.Size, charge.Transparency = elementColors(ctx), SIZE_CHARGE, ALPHA_FAST_IN
+		charge.Color, charge.Size, charge.Transparency = elementColors(ctx), C.Charge, C.AlphaIn
 		charge:Emit(emitScaled(count))
 	else
 		emitBurstLayers(node, ctx, count)
@@ -107,7 +93,7 @@ function VFXMeshLayers.cancelProjectile(castId: string?): ()
 end
 function VFXMeshLayers.attachMobilityTrail(root: BasePart, color: Color3, duration: number): ()
 	local trail = VFXPool.ensureTrail(root, 1.2)
-	trail.Color, trail.Transparency = ColorSequence.new(UITheme.SheenLight, color), ALPHA_FAST_IN
+	trail.Color, trail.Transparency = ColorSequence.new(UITheme.SheenLight, color), C.AlphaIn
 	task.delay(math.clamp(duration, 0.12, 1.2) + 0.25, VFXPool.resetTrail, root)
 end
 local function renderEarly(ctx: LayerContext, keys: { string }): ()
@@ -161,7 +147,7 @@ local function renderTravel(ctx: LayerContext, k: string): ()
 	orientPart(proj, k, ctx.origin, ctx.direction)
 	VFXSlashAndBeam.setTravelFlipbook(proj, (AssetManifest.VFX :: any)[fx[4] or "ArcaneImpact_4x4"], elementColors(ctx))
 	local trail = VFXPool.ensureTrail(proj, 1.15)
-	trail.Color, trail.Transparency = elementColors(ctx), ALPHA_FAST_IN
+	trail.Color, trail.Transparency = elementColors(ctx), C.AlphaIn
 	emitBurst(ctx, 10, 2.0)
 	local endPos = ctx.origin + ctx.direction * maxRange
 	local cf = CFrame.lookAt(endPos, endPos + ctx.direction) * CFrame.Angles(0, 0, math.rad(180))
@@ -181,6 +167,7 @@ local function renderImpact(ctx: LayerContext, keys: { string }): ()
 	orientPart(ring, k, ctx.origin, ctx.direction)
 	emitBurst(ctx, heavy and 28 or 20, heavy and 3.0 or 2.4)
 	if heavy or ctx.damage >= 18 then
+		VFXElementSignatures.play(ctx.element, ctx.origin, ctx.direction, ctx.primary)
 		VFXSlashAndBeam.spawnDome(ctx.origin, ctx.primary, heavy and 13 or 8.5, 0.42)
 		VFXGroundFracture.spawn(ctx.origin, heavy and 10 or 6)
 	end
@@ -212,7 +199,7 @@ function VFXMeshLayers.renderPhase(ctx: LayerContext): ()
 end
 function VFXMeshLayers.destroy(): ()
 	table.clear(activeProjectiles)
-	for _, mod in { VFXGroundFracture, VFXSlashAndBeam, VFXPool, VFXRecipes } do
+	for _, mod in { VFXElementSignatures, VFXGroundFracture, VFXSlashAndBeam, VFXPool, VFXRecipes } do
 		mod.destroy()
 	end
 end

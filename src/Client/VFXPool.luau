@@ -119,13 +119,17 @@ local function createBurstNode(): BasePart
 	local charge = makeEmitter(node, "ChargeEmitter", 0.85, 5.0)
 	charge.SpreadAngle, charge.Lifetime, charge.Speed =
 		Vector2.new(180, 180), NumberRange.new(0.18, 0.34), NumberRange.new(-10, -4)
-	makeEmitter(node, "MainEmitter", 0.92, 3.5)
+	local core = makeEmitter(node, "CoreEmitter", 1.0, 8.0)
+	core.ZOffset, core.Lifetime, core.Speed = 2, NumberRange.new(0.08, 0.16), NumberRange.new(0, 2)
+	local main = makeEmitter(node, "MainEmitter", 0.92, 3.5)
+	main.ZOffset = 1
 	local sparks = makeEmitter(node, "SparksEmitter", 1.0, 2.6)
-	sparks.Orientation, sparks.Acceleration = Enum.ParticleOrientation.VelocityParallel, Vector3.new(0, -34, 0)
+	sparks.ZOffset, sparks.Orientation, sparks.Acceleration =
+		0.5, Enum.ParticleOrientation.VelocityParallel, Vector3.new(0, -34, 0)
 	sparks.SpreadAngle, sparks.Lifetime, sparks.Speed =
 		Vector2.new(180, 180), NumberRange.new(0.32, 0.65), NumberRange.new(16, 38)
 	local smoke = makeEmitter(node, "SmokeEmitter", 0.12, 4.2)
-	smoke.ZOffset, smoke.Acceleration, smoke.LightInfluence = -1, Vector3.new(0, 3.5, 0), 0.35
+	smoke.ZOffset, smoke.Acceleration, smoke.LightInfluence = -1.5, Vector3.new(0, 3.5, 0), 0.35
 	smoke.Lifetime, smoke.Speed, smoke.SpreadAngle =
 		NumberRange.new(0.55, 1.05), NumberRange.new(3, 9), Vector2.new(180, 180)
 	local light = Instance.new("PointLight")

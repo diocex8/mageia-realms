@@ -101,7 +101,7 @@ def ejecutar_check() -> int:
 def ejecutar_check_arch() -> int:
     resultados = auditar_arquitectura_estricta(RAIZ)
     print("=" * 72)
-    print("MAGEIA REALMS · GUARDRAILS EN CÓDIGO (ARCH-01..05)")
+    print(f"MAGEIA REALMS · GUARDRAILS EN CÓDIGO (ARCH-01..0{len(resultados)})")
     print("=" * 72)
     for nombre, resultado in resultados:
         marca = "PASS" if resultado.ok else "FAIL"
@@ -111,7 +111,7 @@ def ejecutar_check_arch() -> int:
     if fallidos:
         print(f"\nRESULTADO ARCH: FALLIDO ({len(fallidos)} de {len(resultados)} guardrails)")
         return 1
-    print("\nRESULTADO ARCH: TODO VERDE (5/5 guardrails en código)")
+    print(f"\nRESULTADO ARCH: TODO VERDE ({len(resultados)}/{len(resultados)} guardrails en código)")
     return 0
 
 

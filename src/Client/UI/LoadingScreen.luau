@@ -95,8 +95,10 @@ local function createChrome(root: GuiObject): (Frame, TextLabel)
 	if hasAsset(wordmarkUri) then
 		local logo = Instance.new("ImageLabel")
 		logo.Name, logo.BackgroundTransparency, logo.ScaleType = "TitleWordmark", 1, Enum.ScaleType.Fit
-		logo.Position, logo.Size, logo.Image, logo.Parent =
-			UDim2.fromScale(0.05, 0.06), UDim2.fromScale(0.28, 0.24), wordmarkUri, root
+		logo.AnchorPoint, logo.Position, logo.Size, logo.Image, logo.Parent =
+			Vector2.new(0, 0), UDim2.fromScale(0.02, 0.03), UDim2.fromScale(0.18, 0.24), wordmarkUri, root
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio, aspect.Parent = 1, logo
 	end
 	local pct = addLabel(root, "PercentLabel", UDim2.fromScale(0.06, 0.77), UDim2.fromScale(0.55, 0.045))
 	pct.FontFace, pct.TextColor3, pct.Text = UITheme.FontDisplay, UITheme.DivineGold, "AWAKENING ARCANE REALMS · 0%"

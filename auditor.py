@@ -442,6 +442,60 @@ def auditar_animacion_dinamica(raiz: Path) -> Resultado:
     return Resultado(True, "ARCH-05 OK: animaciones multi-fase vía PreSimulation .Transform + AnimationPriority")
 
 
+def auditar_animaciones_y_markers(raiz: Path) -> Resultado:
+    """ARCH-06 (M7): exige Looped=false, GetMarkerReachedSignal('Impact') y prohíbe CFrame teleport en dashes."""
+    anim_path = raiz / "src" / "Client" / "CharacterAnimationController.luau"
+    cache_path = raiz / "src" / "Client" / "AnimationTrackCache.luau"
+    delivery_path = raiz / "src" / "Server" / "SpellDeliveryService.luau"
+    anim_txt = (anim_path.read_text(encoding="utf-8", errors="replace") if anim_path.is_file() else "") + (
+        cache_path.read_text(encoding="utf-8", errors="replace") if cache_path.is_file() else ""
+    )
+    deliv_txt = delivery_path.read_text(encoding="utf-8", errors="replace") if delivery_path.is_file() else ""
+    problemas: list[str] = []
+    if not re.search(r"Looped\s*=\s*false", anim_txt):
+        problemas.append("falta Looped = false explícito en reproducción de animaciones")
+    if 'GetMarkerReachedSignal("Impact")' not in anim_txt and "GetMarkerReachedSignal('Impact')" not in anim_txt:
+        problemas.append("falta GetMarkerReachedSignal('Impact') con fallback")
+    if re.search(r"root\.CFrame\s*=", deliv_txt):
+        problemas.append("SpellDeliveryService usa root.CFrame = (teleport prohibido en dash)")
+    if problemas:
+        return Resultado(False, "ARCH-06 FALLIDO: " + "; ".join(problemas))
+    return Resultado(True, "ARCH-06 OK: Looped=false, Impact marker y 0 CFrame teleport en dash")
+
+
+def auditar_fsm_buffer_spatialquery(raiz: Path) -> Resultado:
+    """ARCH-07 (M7): exige CombatStateMachine, InputBuffer y 0 .Touched en hitbox/combate servidor."""
+    fsm = raiz / "src" / "Shared" / "Logic" / "CombatStateMachine.luau"
+    buf = raiz / "src" / "Shared" / "Logic" / "InputBuffer.luau"
+    problemas: list[str] = []
+    if not fsm.is_file():
+        problemas.append("falta src/Shared/Logic/CombatStateMachine.luau")
+    if not buf.is_file():
+        problemas.append("falta src/Shared/Logic/InputBuffer.luau")
+    for nombre in ("HitboxService.luau", "CombatService.luau"):
+        p = raiz / "src" / "Server" / nombre
+        if p.is_file() and ".Touched" in "\n".join(_codigo(l) for l in _leer(p)):
+            problemas.append(f"{nombre} usa .Touched (prohibido en combate; usar SpatialQuery)")
+    if problemas:
+        return Resultado(False, "ARCH-07 FALLIDO: " + "; ".join(problemas))
+    return Resultado(True, "ARCH-07 OK: CombatStateMachine + InputBuffer activos y 0 .Touched en combate")
+
+
+def auditar_audio_routing(raiz: Path) -> Resultado:
+    """ARCH-08 (M7): exige SoundGroup, RollOffMin/MaxDistance y voice cap en AudioController."""
+    ruta = raiz / "src" / "Client" / "AudioController.luau"
+    if not ruta.is_file():
+        return Resultado(False, "ARCH-08 FALLIDO: falta src/Client/AudioController.luau")
+    codigo = "\n".join(_codigo(l) for l in _leer(ruta))
+    problemas: list[str] = []
+    for token in ("SoundGroup", "RollOffMinDistance", "RollOffMaxDistance", "MAX_COMBAT_VOICES"):
+        if token not in codigo:
+            problemas.append(f"falta '{token}' en AudioController.luau")
+    if problemas:
+        return Resultado(False, "ARCH-08 FALLIDO: " + "; ".join(problemas))
+    return Resultado(True, "ARCH-08 OK: SoundGroup, RollOff 3D y voice cap activos en AudioController")
+
+
 def auditar_arquitectura_estricta(raiz: Path) -> list[tuple[str, Resultado]]:
     return [
         ("ARCH-01 · Bootstrap Anti-Hang (#35)", auditar_bootstrap_sin_bloqueo(raiz)),
@@ -449,6 +503,9 @@ def auditar_arquitectura_estricta(raiz: Path) -> list[tuple[str, Resultado]]:
         ("ARCH-03 · Tipografía Arcana (UITheme)", auditar_tipografia_arcana(raiz)),
         ("ARCH-04 · Contrato Fases Combate (35/35)", auditar_contrato_fases_combate(raiz)),
         ("ARCH-05 · Animación Dinámica (#36)", auditar_animacion_dinamica(raiz)),
+        ("ARCH-06 · Animaciones & Markers (M7)", auditar_animaciones_y_markers(raiz)),
+        ("ARCH-07 · FSM + Buffer + SpatialQuery (M7)", auditar_fsm_buffer_spatialquery(raiz)),
+        ("ARCH-08 · Audio Routing & Voice Cap (M7)", auditar_audio_routing(raiz)),
     ]
 
 

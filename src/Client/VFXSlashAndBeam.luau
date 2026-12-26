@@ -76,30 +76,48 @@ function VFXSlashAndBeam.spawnDome(origin: Vector3, color: Color3, diameter: num
 	end)
 end
 
-local function attachBeam(part: Part, maxRange: number, color: Color3): Beam
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position, a0.Parent, a1.Parent = Vector3.zero, Vector3.new(0, 0, -maxRange), part, part
+local function makeBeamLayer(part: Part, a0: Attachment, a1: Attachment, spec: { any }): Beam
 	local beam = Instance.new("Beam")
-	beam.Attachment0, beam.Attachment1, beam.Texture = a0, a1, AssetManifest.VFX.BeamCore_UV
-	beam.TextureSpeed, beam.TextureLength, beam.LightEmission = 6, 8, 1
-	beam.FaceCamera, beam.Width0, beam.Width1 = true, 2.6, 1.4
-	beam.Color = ColorSequence.new(UITheme.SheenLight, color)
-	beam.Transparency = NumberSequence.new(0.05)
+	beam.Attachment0, beam.Attachment1, beam.Texture = a0, a1, spec[1]
+	beam.TextureSpeed, beam.TextureLength, beam.LightEmission = spec[2], 8, 1
+	beam.FaceCamera, beam.Width0, beam.Width1, beam.ZOffset = true, spec[3], spec[4], spec[5]
+	beam.Color = spec[6]
+	beam.Transparency = NumberSequence.new(0.04)
 	beam.Parent = part
 	return beam
 end
 
-function VFXSlashAndBeam.spawnBeamRay(origin: Vector3, dir: Vector3, maxRange: number, color: Color3): ()
+local function attachDualBeam(part: Part, endOffset: Vector3, color: Color3): { Beam }
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position, a0.Parent, a1.Parent = Vector3.zero, endOffset, part, part
+	local coreColor = ColorSequence.new(UITheme.SheenLight)
+	local sheathColor = ColorSequence.new(UITheme.SheenLight, color)
+	local inner = makeBeamLayer(part, a0, a1, { AssetManifest.VFX.BeamCore_UV, 10, 1.1, 0.6, 0.2, coreColor })
+	local outer = makeBeamLayer(part, a0, a1, { AssetManifest.VFX.EnergyFlow_UV, 6, 3.2, 1.8, -0.3, sheathColor })
+	return { inner, outer }
+end
+
+local function playBeamAnchor(origin: Vector3, lookAtPos: Vector3, endOffset: Vector3, color: Color3): ()
 	local part = Instance.new("Part")
 	part.Name, part.Anchored, part.Transparency = "VfxBeamAnchor", true, 1
 	part.CanCollide, part.CanTouch, part.CanQuery = false, false, false
-	part.Size, part.CFrame, part.Parent = Vector3.one * 0.2, CFrame.lookAt(origin, origin + dir), VFXPool.ensureFolder()
-	local beam = attachBeam(part, maxRange, color)
-	runTw(beam, TweenInfo.new(0.22, EXP_OUT, Enum.EasingDirection.Out), { Width0 = 0, Width1 = 0 }).Completed:Once(
-		function()
-			part:Destroy()
-		end
-	)
+	part.Size, part.CFrame, part.Parent = Vector3.one * 0.2, CFrame.lookAt(origin, lookAtPos), VFXPool.ensureFolder()
+	local beams = attachDualBeam(part, endOffset, color)
+	local info = TweenInfo.new(0.24, EXP_OUT, Enum.EasingDirection.Out)
+	runTw(beams[1], info, { Width0 = 0, Width1 = 0 })
+	runTw(beams[2], info, { Width0 = 0, Width1 = 0 }).Completed:Once(function()
+		part:Destroy()
+	end)
+end
+
+function VFXSlashAndBeam.spawnBeamRay(origin: Vector3, dir: Vector3, maxRange: number, color: Color3): ()
+	playBeamAnchor(origin, origin + dir, Vector3.new(0, 0, -maxRange), color)
+end
+
+function VFXSlashAndBeam.spawnVerticalBolt(origin: Vector3, color: Color3, height: number): ()
+	local safeH = math.clamp(height, 15, 80)
+	local top = origin + Vector3.new(0, safeH, 0)
+	playBeamAnchor(top, origin, Vector3.new(0, 0, -safeH), color)
 end
 
 function VFXSlashAndBeam.setTravelFlipbook(part: BasePart, uri: any, colorSeq: ColorSequence): ()

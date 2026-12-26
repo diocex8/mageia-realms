@@ -4,6 +4,7 @@ local Players, ReplicatedStorage = game:GetService("Players"), game:GetService("
 local RunService, TweenService = game:GetService("RunService"), game:GetService("TweenService")
 local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
 local ElementVFXProfile = require(ReplicatedStorage.Shared.ElementVFXProfile)
+local ElementVFXTextures = require(ReplicatedStorage.Shared.ElementVFXTextures)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local VFXPool = require(script.Parent.VFXPool)
 
@@ -83,9 +84,13 @@ end
 
 local function tintEntry(entry: ShieldEntry, element: string): ()
 	local color = ElementVFXProfile.getProfile(element).Release
+	local eSpec = ElementVFXTextures.get(element)
+	local accel = eSpec.Physics.sparkAccel
 	entry.element, entry.baseColor = element, color
 	entry.shield.Color, entry.light.Color = color, color
 	entry.outer.ImageColor3, entry.inner.ImageColor3 = color, UITheme.SheenLight
+	entry.emitter.Texture = eSpec.Sparks4x4
+	entry.emitter.Acceleration = Vector3.new(accel[1], accel[2], accel[3])
 	entry.emitter.Color = ColorSequence.new(UITheme.SheenLight, color)
 end
 

@@ -2,6 +2,7 @@
 -- Resolución de metadata VFX para M1 elemental, Block, Parry, GuardBreak y hechizos (35/35).
 local RS = game:GetService("ReplicatedStorage")
 local AssetManifest = require(RS.Shared.AssetManifest)
+local ElementVFXTextures = require(RS.Shared.ElementVFXTextures)
 local SpellDefinitions = require(RS.Shared.SpellDefinitions)
 local ContentProvider = game:GetService("ContentProvider")
 
@@ -35,21 +36,31 @@ function VFXMetaResolver.resolve(spellId: string): (string, string, number)
 	return "Fire", "Projectile", 0
 end
 
+local function makePreloadInst(uri: string, isFlipbook: boolean): Instance
+	if isFlipbook then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Texture, pe.FlipbookLayout = uri, Enum.ParticleFlipbookLayout.Grid4x4
+		pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
+		return pe
+	end
+	local img = Instance.new("ImageLabel")
+	img.Image = uri
+	return img
+end
+
 function VFXMetaResolver.preloadFlipbooks(): ()
 	local items: { Instance } = {}
+	local seen: { [string]: boolean } = {}
 	for key, uri in AssetManifest.VFX do
-		if typeof(uri) ~= "string" or uri == "" or uri == "rbxassetid://0" then
-			continue
+		if typeof(uri) == "string" and uri ~= "" and uri ~= "rbxassetid://0" and not seen[uri] then
+			seen[uri] = true
+			items[#items + 1] = makePreloadInst(uri, string.find(key, "_4x4", 1, true) ~= nil)
 		end
-		if string.find(key, "_4x4", 1, true) ~= nil then
-			local pe = Instance.new("ParticleEmitter")
-			pe.Texture, pe.FlipbookLayout = uri, Enum.ParticleFlipbookLayout.Grid4x4
-			pe.FlipbookMode = Enum.ParticleFlipbookMode.OneShot
-			items[#items + 1] = pe
-		else
-			local img = Instance.new("ImageLabel")
-			img.Image = uri
-			items[#items + 1] = img
+	end
+	for _, entry in ElementVFXTextures.allTextureIds() do
+		if not seen[entry.uri] then
+			seen[entry.uri] = true
+			items[#items + 1] = makePreloadInst(entry.uri, entry.isFlipbook)
 		end
 	end
 	if #items > 0 then

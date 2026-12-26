@@ -81,7 +81,7 @@ local Assets = {
 	},
 	VFX = {
 		ImpactRing = "rbxassetid://132169916397134",
-		SpellTrail = "rbxassetid://108994304887768",
+		SpellTrail = "rbxassetid://104915377032443",
 		FlameBurst_4x4 = "rbxassetid://87750085093398",
 		SmokePuff_4x4 = "rbxassetid://80072091130474",
 		LightningArc_4x4 = "rbxassetid://130501919492232",
@@ -92,7 +92,7 @@ local Assets = {
 		ArcaneImpact_4x4 = "rbxassetid://132169916397134",
 		EnergyFlow_UV = "rbxassetid://118650860967255",
 		AnimeSlash_UV = "rbxassetid://107407624982925",
-		BeamCore_UV = "rbxassetid://108994304887768",
+		BeamCore_UV = "rbxassetid://104915377032443",
 		RunicShield_UV = "rbxassetid://112676545701170",
 	},
 	Audio = {

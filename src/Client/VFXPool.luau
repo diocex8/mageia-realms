@@ -82,6 +82,8 @@ function VFXPool.releaseMesh(meshKey: string, part: BasePart): ()
 	meshPools[meshKey] = bucket
 	if #bucket < MAX_MESH_PER_KEY then
 		bucket[#bucket + 1] = part
+	else
+		part:Destroy()
 	end
 end
 function VFXPool.ensureTrail(part: BasePart, offset: number): Trail
@@ -163,6 +165,8 @@ function VFXPool.releaseBurstNode(node: BasePart): ()
 	node.CFrame = PARK_CFRAME
 	if #burstPool < MAX_BURST_NODES then
 		burstPool[#burstPool + 1] = node
+	else
+		node:Destroy()
 	end
 end
 function VFXPool.acquireGroundSlab(variantIndex: number?): BasePart
@@ -184,6 +188,8 @@ function VFXPool.releaseGroundSlab(slab: BasePart): ()
 		slab.Transparency, slab.CFrame = 1, PARK_CFRAME
 		if #slabPool < MAX_GROUND_SLABS then
 			slabPool[#slabPool + 1] = slab
+		else
+			slab:Destroy()
 		end
 	end
 end

@@ -123,7 +123,7 @@ local function makePageHeader(page: Frame): (TextLabel, TextLabel, ImageLabel)
 end
 function GrimoireSpreadLeft.build(spread: Frame): (Frame, CenterRefs, TextLabel, TextLabel, ImageLabel)
 	local page = Instance.new("Frame")
-	page.Name, page.Position, page.Size = "LeftPage", UDim2.fromScale(0.102, 0.088), UDim2.fromScale(0.362, 0.742)
+	page.Name, page.Position, page.Size = "LeftPage", UDim2.fromScale(0.112, 0.088), UDim2.fromScale(0.354, 0.720)
 	page.BackgroundTransparency, page.BorderSizePixel, page.ClipsDescendants, page.ZIndex, page.Parent =
 		1, 0, true, 4, spread
 	local chapter, school, wm = makePageHeader(page)

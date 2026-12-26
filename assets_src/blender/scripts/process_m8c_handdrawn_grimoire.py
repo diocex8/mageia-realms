@@ -84,29 +84,35 @@ def build_contact_sheet(book: Image.Image, leaf: Image.Image, wordmark: Image.Im
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
-        print("Uso: process_m8c_handdrawn_grimoire.py <open_book> <turning_leaf> <wordmark>")
+    args = sys.argv[1:]
+    keep_wm = "--keep-wordmark" in args
+    args = [a for a in args if a != "--keep-wordmark"]
+    if len(args) not in (2, 3):
+        print("Uso: process_m8c_handdrawn_grimoire.py <open_book> <turning_leaf> [wordmark] [--keep-wordmark]")
         return 1
 
     OUT_UI.mkdir(parents=True, exist_ok=True)
     OUT_BRAND.mkdir(parents=True, exist_ok=True)
 
-    book_raw = remove_chroma_green(Image.open(sys.argv[1]))
-    leaf_raw = remove_chroma_green(Image.open(sys.argv[2]))
-    wm_raw = remove_chroma_green(Image.open(sys.argv[3]))
+    book_raw = remove_chroma_green(Image.open(args[0]))
+    leaf_raw = remove_chroma_green(Image.open(args[1]))
 
     book_out = trim_and_fit(book_raw, 1024, 680, pad_ratio=0.015)
     leaf_out = trim_and_fit(leaf_raw, 512, 680, pad_ratio=0.02)
-    wm_out = trim_and_fit(wm_raw, 1024, 256, pad_ratio=0.03)
 
     p_book = OUT_UI / "GrimoireOpenBook_HandDrawn.png"
     p_leaf = OUT_UI / "GrimoireTurningLeaf_HandDrawn.png"
     p_wm = OUT_BRAND / "wordmark_grimoire_handdrawn.png"
     p_sheet = OUT_UI / "contact_sheet_m8c_handdrawn.png"
 
+    if keep_wm or len(args) == 2:
+        wm_out = Image.open(p_wm).convert("RGBA")
+    else:
+        wm_out = trim_and_fit(remove_chroma_green(Image.open(args[2])), 1024, 256, pad_ratio=0.03)
+        wm_out.save(p_wm, "PNG")
+
     book_out.save(p_book, "PNG")
     leaf_out.save(p_leaf, "PNG")
-    wm_out.save(p_wm, "PNG")
     build_contact_sheet(book_out, leaf_out, wm_out, p_sheet)
 
     for p in (p_book, p_leaf, p_wm, p_sheet):

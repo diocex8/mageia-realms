@@ -2,7 +2,6 @@
 -- Libro Vivo doble hoja dibujada a mano: marcadores I..VII, hoja derecha (ramas + lore) y lomo sutil.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
-local Themes = require(ReplicatedStorage.Shared.GrimoireElementThemes)
 local MagitecKit, ModalKit =
 	require(ReplicatedStorage.Shared.UI.MagitecKit), require(ReplicatedStorage.Shared.UI.ModalKit)
 local SpriteAtlasCatalog = require(ReplicatedStorage.Shared.UI.SpriteAtlasCatalog)
@@ -26,17 +25,17 @@ end
 local function makeRibbonTab(bar: Frame, index: number, elem: string): (TextButton, Frame, TextLabel)
 	local pal, btn = UITheme.getElementPalette(elem), Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = string.upper(elem) .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0.115 + (index - 1) * 0.111, 0.08), UDim2.fromScale(0.105, 0.84)
+	btn.Position, btn.Size = UDim2.fromScale(0.062 + (index - 1) * 0.1255, 0.08), UDim2.fromScale(0.121, 0.84)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.ZIndex, btn.Parent =
 		UITheme.LeatherCover, 0.05, 0, 5, bar
 	MagitecKit.applyCorner(btn, UDim.new(0.18, 0))
 	MagitecKit.applyBevelStroke(btn, pal.Primary, 1.4, nil)
-	local badge = MagitecKit.createAtlasBadge(btn, SpriteAtlasCatalog.emblem(elem), UDim2.fromScale(0.24, 0.5), 0.62)
+	local badge = MagitecKit.createAtlasBadge(btn, SpriteAtlasCatalog.emblem(elem), UDim2.fromScale(0.15, 0.5), 0.56)
 	badge.ZIndex = 6
 	local cap = ModalKit.makeLabel(btn, "Caption", 10)
-	cap.Position, cap.Size, cap.ZIndex = UDim2.fromScale(0.46, 0.10), UDim2.fromScale(0.50, 0.80), 6
+	cap.Position, cap.Size, cap.ZIndex = UDim2.fromScale(0.30, 0.12), UDim2.fromScale(0.66, 0.76), 6
 	cap.FontFace, cap.Text, cap.TextColor3, cap.TextXAlignment =
-		UITheme.FontDisplay, Themes.get(elem).PageNum, UITheme.SheenLight, Enum.TextXAlignment.Center
+		UITheme.FontDisplay, string.upper(elem), UITheme.SheenLight, Enum.TextXAlignment.Center
 	local ind = Instance.new("Frame")
 	ind.Name, ind.BorderSizePixel, ind.ZIndex = "ActiveBar", 0, 7
 	ind.Position, ind.Size, ind.BackgroundColor3, ind.Visible, ind.Parent =
@@ -45,13 +44,13 @@ local function makeRibbonTab(bar: Frame, index: number, elem: string): (TextButt
 	return btn, ind, cap
 end
 local function addArrowsAndFolio(surface: Frame, bar: Frame, onStep: (number) -> (), cleanups: { () -> () }): TextLabel
-	for _, entry in { { "<", 0.04, -1 }, { ">", 0.895, 1 } } do
+	for _, entry in { { "<", 0.014, -1 }, { ">", 0.944, 1 } } do
 		local d = entry[3] :: number
 		local spec = {
 			text = entry[1],
 			x = entry[2],
 			y = 0.08,
-			width = 0.065,
+			width = 0.042,
 			height = 0.84,
 			accent = UITheme.FiligreeGold,
 			onClick = function()
@@ -149,7 +148,7 @@ local function makeRightHeader(page: Frame): (TextLabel, TextLabel)
 end
 function GrimoireBodyView.buildRightPage(spread: Frame, branches: { BranchDef }, actions: BranchActions)
 	local page = Instance.new("Frame")
-	page.Name, page.Position, page.Size = "BranchPanel", UDim2.fromScale(0.536, 0.088), UDim2.fromScale(0.362, 0.742)
+	page.Name, page.Position, page.Size = "BranchPanel", UDim2.fromScale(0.534, 0.088), UDim2.fromScale(0.354, 0.720)
 	page.BackgroundTransparency, page.BorderSizePixel, page.ClipsDescendants, page.ZIndex, page.Parent =
 		1, 0, true, 4, spread
 	local lore, pill = makeRightHeader(page)

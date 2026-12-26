@@ -39,8 +39,8 @@ local function refreshElementView(): ()
 		bar.Visible = elem == selectedElement
 	end
 	for elem, caption in tabCaptions do
-		local p = Themes.get(elem).PageNum
-		caption.Text = unlockedMap[elem] == true and p or (p .. "·")
+		caption.Text = string.upper(elem)
+		caption.TextColor3 = unlockedMap[elem] == true and UITheme.SheenLight or UITheme.TextMuted
 	end
 	if pageThemeRefs then
 		GrimoireRankStyle.applyElementPageTheme(pageThemeRefs, selectedElement)

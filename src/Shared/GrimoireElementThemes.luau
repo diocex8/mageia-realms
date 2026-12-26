@@ -4,8 +4,8 @@ local GrimoireElementThemes = {}
 
 GrimoireElementThemes.CoverTexture = "rbxassetid://137322217317140"
 GrimoireElementThemes.ParchmentTexture = "rbxassetid://109367151891648"
-GrimoireElementThemes.OpenBookTexture = "rbxassetid://105744620914573"
-GrimoireElementThemes.TurningLeafTexture = "rbxassetid://122330775158903"
+GrimoireElementThemes.OpenBookTexture = "rbxassetid://111406521133873"
+GrimoireElementThemes.TurningLeafTexture = "rbxassetid://80855815984928"
 GrimoireElementThemes.ELEMENT_ORDER = table.freeze({ "Fire", "Water", "Wind", "Lightning", "Ice", "Mist", "Storm" })
 
 export type PageTheme = {

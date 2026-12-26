@@ -48,8 +48,8 @@ local function addHeaderImg(rail: Frame, name: string, uri: string?, layout: { a
 		layout[1], layout[2], uri, layout[3], layout[4], rail
 end
 local function buildLogoHeader(rail: Frame): ()
-	local haloLayout = { UDim2.fromScale(0.03, 0.05), UDim2.fromScale(0.92, 0.30), 0.72, 4 }
-	local titleLayout = { UDim2.fromScale(0.09, 0.065), UDim2.fromScale(0.80, 0.27), 0, 5 }
+	local haloLayout = { UDim2.fromScale(0.05, 0.11), UDim2.fromScale(0.86, 0.25), 0.56, 4 }
+	local titleLayout = { UDim2.fromScale(0.11, 0.135), UDim2.fromScale(0.76, 0.22), 0, 5 }
 	addHeaderImg(rail, "LogoHalo", AssetManifest.UI.LobbyLogoHalo, haloLayout)
 	addHeaderImg(rail, "TitleWordmark", AssetManifest.Wordmarks.Title, titleLayout)
 end
@@ -111,7 +111,7 @@ end
 local function buildActionRow(rail: Frame, idx: number, entry: ActionEntry, callbacks: LobbyCallbacks): ()
 	local btn = Instance.new("TextButton")
 	btn.Name, btn.AutoButtonColor, btn.Text = entry.id .. "Button", false, ""
-	btn.Position, btn.Size = UDim2.fromScale(0.12, 0.35 + (idx - 1) * 0.076), UDim2.fromScale(0.68, 0.066)
+	btn.Position, btn.Size = UDim2.fromScale(0.12, 0.375 + (idx - 1) * 0.072), UDim2.fromScale(0.68, 0.062)
 	btn.BackgroundColor3, btn.BackgroundTransparency, btn.BorderSizePixel, btn.ZIndex, btn.Parent =
 		UITheme.SurfacePanel, 0.88, 0, 5, rail
 	local rowStroke = MagitecKit.applyBevelStroke(btn, UITheme.DivineGoldDark, 1, nil)

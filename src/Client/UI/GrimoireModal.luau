@@ -1,5 +1,5 @@
 --!strict
--- Arcane Grimoire Libro Vivo (3D ancestral ViewportFrame + 7 páginas temáticas I..VII + REQ-M6-07).
+-- Arcane Grimoire Libro Vivo dibujado a mano (hojas reales + surco central + 3D + REQ-M6-07).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UITheme, UIAnimator = require(ReplicatedStorage.Shared.UITheme), require(ReplicatedStorage.Shared.UIAnimator)
 local MasteryFusionMath = require(ReplicatedStorage.Shared.Logic.MasteryFusionMath)
@@ -30,7 +30,7 @@ local BRANCHES: { GrimoireBodyView.BranchDef } = {
 local function refreshElementView(): ()
 	local upper, isUnlocked = string.upper(selectedElement), unlockedMap[selectedElement] == true
 	if subtitleLabel then
-		subtitleLabel.Text = upper .. " CODEX  ·  7 ELEMENTS"
+		subtitleLabel.Text = upper .. " CODEX · 7 ELEMENTS"
 	end
 	if equipCaption then
 		equipCaption.Text = isUnlocked and ("EQUIP " .. upper) or (upper .. " [LOCKED]")
@@ -49,7 +49,7 @@ local function refreshElementView(): ()
 		local lv = masteryMap[selectedElement] or 1
 		GrimoireSpreadLeft.refreshCenter(centerRefs, selectedElement, lv, isUnlocked)
 		local ratio = math.clamp(math.floor(lv) / MasteryFusionMath.MAX_MASTERY_LEVEL, 0, 1)
-		UIAnimator.tweenBarFill(centerRefs.XpFill, ratio, 0.2, UITheme.DivineGold)
+		UIAnimator.tweenBarFill(centerRefs.XpFill, ratio, 0.2, UITheme.InkGold)
 	end
 end
 local function turnToElement(elem: string, explicitDir: number?): ()
@@ -67,7 +67,7 @@ end
 local function selectBranch(branchId: string): ()
 	for id, stroke in branchStrokes do
 		stroke.Color, stroke.Thickness =
-			(id == branchId) and UITheme.DivineGold or UITheme.StrokeNeutral, (id == branchId) and 2.2 or 1.4
+			(id == branchId) and UITheme.InkGold or UITheme.InkRule, (id == branchId) and 2.2 or 1.4
 	end
 	ModalKit.fireRemote("MasteryUpgradeRequest", { branch = branchId, element = selectedElement })
 end
@@ -83,22 +83,21 @@ local function onCloseClick(): ()
 	ModalKit.notifyClosed("GRIMOIRE")
 end
 local function buildChrome(surface: Frame): ()
-	ModalHeaderTitle.mount(
-		surface,
-		"Grimoire",
-		"ARCANE GRIMOIRE",
-		{ UDim2.fromScale(0, 0), UDim2.fromScale(0.46, 0.095) }
-	)
-	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 11)
-	subtitleLabel.Position, subtitleLabel.Size = UDim2.fromScale(0.50, 0.01), UDim2.fromScale(0.40, 0.065)
-	subtitleLabel.FontFace, subtitleLabel.TextColor3, subtitleLabel.TextXAlignment =
-		UITheme.FontLabel, UITheme.RunicCrystal, Enum.TextXAlignment.Right
+	local hdr = { UDim2.fromScale(0.24, -0.025), UDim2.fromScale(0.52, 0.125) }
+	ModalHeaderTitle.mount(surface, "Grimoire", "ARCANE GRIMOIRE", hdr)
+	subtitleLabel = ModalKit.makeLabel(surface, "Subtitle", 10)
+	subtitleLabel.Position, subtitleLabel.Size, subtitleLabel.ZIndex =
+		UDim2.fromScale(0.03, 0.015), UDim2.fromScale(0.24, 0.056), 6
+	subtitleLabel.FontFace, subtitleLabel.TextColor3 = UITheme.FontLabel, UITheme.FiligreeGold
+	subtitleLabel.TextXAlignment = Enum.TextXAlignment.Center
+	subtitleLabel.BackgroundColor3, subtitleLabel.BackgroundTransparency = UITheme.BackgroundDeep, 0.25
+	subtitleLabel.TextStrokeColor3, subtitleLabel.TextStrokeTransparency = UITheme.BackgroundDeep, 0.3
 	local spec = {
 		text = "X",
-		x = 0.925,
-		y = 0,
-		width = 0.075,
-		height = 0.088,
+		x = 0.905,
+		y = 0.005,
+		width = 0.065,
+		height = 0.078,
 		accent = UITheme.DivineGold,
 		onClick = onCloseClick,
 	}
@@ -156,7 +155,7 @@ local function mountSpread(surface: Frame): ()
 	pageThemeRefs = GrimoireSpreadLeft.buildThemeRefs(folio, spreadFrame, pages)
 	LoadoutPresetBar.mount(rightPage, LoadoutPresetBar.makeDefaultCallbacks(getSelectedElement, buttonCleanups))
 end
-local SHELL_SIZE, SHELL_BOUNDS = UDim2.fromScale(0.76, 0.64), { Vector2.new(680, 390), Vector2.new(1020, 560) }
+local SHELL_SIZE, SHELL_BOUNDS = UDim2.fromScale(0.84, 0.84), { Vector2.new(690, 460), Vector2.new(1080, 720) }
 local function bindSyncRemote(): ()
 	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 	local syncObj = remotes and remotes:FindFirstChild("MasteryStateSync")
@@ -170,11 +169,11 @@ function GrimoireModal.mount(screenGui: ScreenGui, onEquip: ((string) -> ())?, o
 	end
 	onEquipCallback, onLoadoutCallback = onEquip, onLoadout
 	local root, surface = ModalKit.createShell(screenGui, "GrimoireModal", SHELL_SIZE, SHELL_BOUNDS)
-	local surfObj = root:FindFirstChild("Surface")
-	if surfObj and surfObj:IsA("GuiObject") then
-		surfaceStroke, surfObj.BackgroundTransparency = surfObj:FindFirstChildOfClass("UIStroke"), 0.18
-	end
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio, ratio.Parent = 1.32, root
+	GrimoireSpreadLeft.stripShellBackdrop(root, "Surface")
 	GrimoireBookStage.mount(root)
+	GrimoireSpreadLeft.mountBookArtwork(surface)
 	buildChrome(surface)
 	mountSpread(surface)
 	refreshElementView()
@@ -209,6 +208,7 @@ function GrimoireModal.destroy(): ()
 	table.clear(tabCaptions)
 	table.clear(branchStrokes)
 	GrimoireBookStage.destroy()
+	GrimoireRankStyle.bindTurningLeaf(nil)
 	subtitleLabel, equipCaption, centerRefs, surfaceStroke, spreadFrame, pageThemeRefs = nil, nil, nil, nil, nil, nil
 	if panel and panel.Parent then
 		panel:Destroy()

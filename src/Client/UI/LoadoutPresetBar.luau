@@ -64,6 +64,10 @@ local function addPresetButton(row: Frame, index: number, callbacks: Callbacks):
 	if stroke then
 		presetStrokes[index] = stroke
 	end
+	local cap = btn:FindFirstChild("Caption")
+	if cap and cap:IsA("TextLabel") then
+		cap.TextColor3 = UITheme.SheenLight
+	end
 end
 
 local function buildPresetRow(parent: Frame, callbacks: Callbacks): ()
@@ -104,6 +108,7 @@ local function buildSlotRow(parent: Frame, callbacks: Callbacks): ()
 		}, callbacks.Cleanups)
 		local cap = btn:FindFirstChild("Caption")
 		if cap and cap:IsA("TextLabel") then
+			cap.TextColor3 = UITheme.SheenLight
 			slotCaptions[index] = cap
 		end
 	end
@@ -129,7 +134,7 @@ function LoadoutPresetBar.mount(parent: Frame, callbacks: Callbacks): Frame
 	LoadoutPresetBar.destroy()
 	local bar = Instance.new("Frame")
 	bar.Name, bar.BackgroundTransparency = "LoadoutPresetBar", 1
-	bar.Position, bar.Size, bar.Parent = UDim2.fromScale(0.02, 0.62), UDim2.fromScale(0.96, 0.19), parent
+	bar.Position, bar.Size, bar.Parent = UDim2.fromScale(0.01, 0.625), UDim2.fromScale(0.98, 0.195), parent
 	buildPresetRow(bar, callbacks)
 	buildSlotRow(bar, callbacks)
 	refreshPresets()

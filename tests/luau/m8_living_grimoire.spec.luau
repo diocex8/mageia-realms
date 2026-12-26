@@ -14,6 +14,8 @@ end
 
 assertTrue(isRealUri(Themes.CoverTexture), "CoverTexture must be real rbxassetid")
 assertTrue(isRealUri(Themes.ParchmentTexture), "ParchmentTexture must be real rbxassetid")
+assertTrue(isRealUri(Themes.OpenBookTexture), "OpenBookTexture must be real rbxassetid")
+assertTrue(isRealUri(Themes.TurningLeafTexture), "TurningLeafTexture must be real rbxassetid")
 assertTrue(#Themes.ELEMENT_ORDER == 7, "Expected 7 element pages")
 
 local seenNum, seenTitle, seenSchool, seenLore, seenAff = {}, {}, {}, {}, {}

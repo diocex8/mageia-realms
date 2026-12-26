@@ -90,7 +90,7 @@ local function createSkipButton(root: GuiObject, onSkip: () -> ()): () -> ()
 	pad.MaxTextSize, pad.MinTextSize, pad.Parent = 18, 10, lbl
 	return UIAnimator.bindInteractiveButton(btn, UITheme.RunicCrystal, onSkip, btn)
 end
-local function createChrome(root: GuiObject): (Frame, TextLabel)
+local function createBrandMark(root: GuiObject): ()
 	local wordmarkUri = AssetManifest.Wordmarks.Title
 	if hasAsset(wordmarkUri) then
 		local logo = Instance.new("ImageLabel")
@@ -99,7 +99,13 @@ local function createChrome(root: GuiObject): (Frame, TextLabel)
 			Vector2.new(0, 0), UDim2.fromScale(0.02, 0.03), UDim2.fromScale(0.18, 0.24), wordmarkUri, root
 		local aspect = Instance.new("UIAspectRatioConstraint")
 		aspect.AspectRatio, aspect.Parent = 1, logo
+	else
+		local title = addLabel(root, "TitleFallback", UDim2.fromScale(0.02, 0.03), UDim2.fromScale(0.28, 0.06))
+		title.FontFace, title.TextColor3, title.Text = UITheme.FontDisplay, UITheme.DivineGold, "MAGEIA REALMS"
 	end
+end
+local function createChrome(root: GuiObject): (Frame, TextLabel)
+	createBrandMark(root)
 	local pct = addLabel(root, "PercentLabel", UDim2.fromScale(0.06, 0.77), UDim2.fromScale(0.55, 0.045))
 	pct.FontFace, pct.TextColor3, pct.Text = UITheme.FontDisplay, UITheme.DivineGold, "AWAKENING ARCANE REALMS · 0%"
 	local lore = addLabel(root, "LoreTip", UDim2.fromScale(0.06, 0.82), UDim2.fromScale(0.72, 0.042))

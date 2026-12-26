@@ -1,7 +1,7 @@
 --!strict
--- Coreografías VFX distintivas estilo Opus/anime para los 7 elementos (Object Pooling + .Destroying).
+-- Coreografías VFX distintivas estilo Opus/anime para los 7 elementos (100% únicas en mallas/UVs/slashes).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local AssetManifest = require(ReplicatedStorage.Shared.AssetManifest)
+local ElementVFXTextures = require(ReplicatedStorage.Shared.ElementVFXTextures)
 local UITheme = require(ReplicatedStorage.Shared.UITheme)
 local VFXPool = require(script.Parent.VFXPool)
 local VFXSlashAndBeam = require(script.Parent.VFXSlashAndBeam)
@@ -21,17 +21,9 @@ VFXElementSignatures.CURVES = table.freeze({
 })
 local runTw = VFXSlashAndBeam.runTween
 local activeTokens = 0
-local ELEMENT_FX: { [string]: string } = {
-	Fire = "FireProjectileCone|FireImpactRing|FirePillarCrown|FlameBurst_4x4|WindSlash_4x4|SmokePuff_4x4",
-	Lightning = "LightningBoltArc|LightningStaticRing|LightningImpactStar|LightningArc_4x4|LightningArc_4x4|SmokePuff_4x4",
-	Water = "WaterWaveCrescent|WaterVortexRing|WaterGeyserColumn|WaterSplash_4x4|WaterSplash_4x4|MistCloud_4x4",
-	Wind = "WindSlashArc|WindGustRing|WindTornadoRibbon|WindSlash_4x4|WindSlash_4x4|MistCloud_4x4",
-	Ice = "IceShardCluster|IceFrostRing|IceShardCluster|IceShatter_4x4|IceShatter_4x4|MistCloud_4x4",
-	Mist = "MistVeilRibbon|IceFrostRing|MistVeilRibbon|MistCloud_4x4|ArcaneImpact_4x4|MistCloud_4x4",
-	Storm = "StormBoltTrident|StormThunderRing|StormCycloneFunnel|LightningArc_4x4|WindSlash_4x4|SmokePuff_4x4",
-}
-function VFXElementSignatures.getFx(elem: string): { string }
-	return string.split(ELEMENT_FX[elem] or ELEMENT_FX.Fire, "|")
+
+function VFXElementSignatures.getMeshes(elem: string): { string }
+	return ElementVFXTextures.get(elem).Meshes
 end
 function VFXElementSignatures.isRing(k: string): boolean
 	return string.find(k, "Ring") ~= nil or string.find(k, "Crown") ~= nil or string.find(k, "Vortex") ~= nil
@@ -55,40 +47,39 @@ local function animatePart(meshKey: string, startCf: CFrame, endCf: CFrame, spec
 end
 
 local function playFire(origin: Vector3, color: Color3): ()
+	local flow = ElementVFXTextures.get("Fire").FlowUV
 	for i = 0, 2 do
 		local ang = math.rad(i * 120 + math.random(-15, 15))
 		local base = origin + Vector3.new(math.cos(ang) * 4.5, -1.6, math.sin(ang) * 4.5)
 		local startCf = CFrame.new(base) * CFrame.Angles(0, ang, 0)
 		local endCf = CFrame.new(base + Vector3.new(0, 5.2, 0)) * CFrame.Angles(0, ang + math.rad(90), 0)
-		local spec =
-			{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(1.8, 0.8, 1.8), Vector3.new(3.6, 8.8, 3.6), 0.42 }
-		animatePart("FirePillarCrown", startCf, endCf, spec)
+		animatePart(
+			"FirePillarCrown",
+			startCf,
+			endCf,
+			{ flow, color, Vector3.new(1.8, 0.8, 1.8), Vector3.new(3.6, 8.8, 3.6), 0.42 }
+		)
 	end
 end
 
 local function playWater(origin: Vector3, color: Color3): ()
-	local gBase = origin - Vector3.new(0, 1.8, 0)
+	local flow, gBase = ElementVFXTextures.get("Water").FlowUV, origin - Vector3.new(0, 1.8, 0)
 	animatePart(
 		"WaterGeyserColumn",
 		CFrame.new(gBase),
 		CFrame.new(gBase + Vector3.new(0, 5.8, 0)) * CFrame.Angles(0, math.rad(140), 0),
-		{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(2.2, 1.2, 2.2), Vector3.new(5.8, 12.0, 5.8), 0.46 }
+		{ flow, color, Vector3.new(2.2, 1.2, 2.2), Vector3.new(5.8, 12.0, 5.8), 0.46 }
 	)
 	animatePart(
 		"WaterVortexRing",
 		CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90)),
 		CFrame.new(origin + Vector3.new(0, 1.2, 0)) * CFrame.Angles(math.rad(-160), 0, math.rad(90)),
-		{
-			AssetManifest.VFX.EnergyFlow_UV,
-			UITheme.SheenLight,
-			Vector3.new(0.4, 3.0, 3.0),
-			Vector3.new(0.3, 12.0, 12.0),
-			0.44,
-		}
+		{ flow, UITheme.SheenLight, Vector3.new(0.4, 3.0, 3.0), Vector3.new(0.3, 12.0, 12.0), 0.44 }
 	)
 end
 
-local function playWind(origin: Vector3, dir: Vector3, color: Color3): ()
+local function playWindCuts(origin: Vector3, dir: Vector3, color: Color3, elem: string): ()
+	local slashUri = ElementVFXTextures.get(elem).SlashUV
 	local baseLook = CFrame.lookAt(origin, origin + dir)
 	for i, tilt in { -35, 35, 0, 88 } do
 		task.delay((i - 1) * 0.045, function()
@@ -98,23 +89,36 @@ local function playWind(origin: Vector3, dir: Vector3, color: Color3): ()
 			local sCf = baseLook * CFrame.Angles(0, math.rad(-25 + i * 8), math.rad(tilt))
 			local eCf = baseLook * CFrame.Angles(0, math.rad(55 + i * 8), math.rad(tilt))
 			local tint = i % 2 == 0 and UITheme.SheenLight or color
-			local spec =
-				{ AssetManifest.VFX.AnimeSlash_UV, tint, Vector3.new(3.8, 1.2, 3.4), Vector3.new(11.5, 2.0, 8.8), 0.28 }
-			animatePart("AnimeSlashCrescent", sCf, eCf, spec)
+			animatePart(
+				"AnimeSlashCrescent",
+				sCf,
+				eCf,
+				{ slashUri, tint, Vector3.new(3.8, 1.2, 3.4), Vector3.new(11.5, 2.0, 8.8), 0.28 }
+			)
 		end)
 	end
+end
+
+local function playWind(origin: Vector3, dir: Vector3, color: Color3): ()
+	playWindCuts(origin, dir, color, "Wind")
 	animatePart(
 		"WindTornadoRibbon",
 		CFrame.new(origin - Vector3.new(0, 1.2, 0)),
 		CFrame.new(origin + Vector3.new(0, 4.2, 0)) * CFrame.Angles(0, math.rad(220), 0),
-		{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(2.5, 1.6, 2.5), Vector3.new(8.5, 9.5, 8.5), 0.46 }
+		{
+			ElementVFXTextures.get("Wind").FlowUV,
+			color,
+			Vector3.new(2.5, 1.6, 2.5),
+			Vector3.new(8.5, 9.5, 8.5),
+			0.46,
+		}
 	)
 end
 
 local function playLightning(origin: Vector3, color: Color3): ()
-	VFXSlashAndBeam.spawnVerticalBolt(origin - Vector3.new(0, 1.2, 0), color, 55)
+	VFXSlashAndBeam.spawnVerticalBolt(origin - Vector3.new(0, 1.2, 0), color, 55, "Lightning")
 	animatePart("LightningImpactStar", CFrame.new(origin), CFrame.new(origin) * CFrame.Angles(0, math.rad(110), 0), {
-		AssetManifest.VFX.EnergyFlow_UV,
+		ElementVFXTextures.get("Lightning").FlowUV,
 		UITheme.SheenLight,
 		Vector3.new(2.4, 2.4, 2.4),
 		Vector3.new(11.0, 4.2, 11.0),
@@ -123,35 +127,57 @@ local function playLightning(origin: Vector3, color: Color3): ()
 end
 
 local function playIce(origin: Vector3, color: Color3): ()
+	local flow, base = ElementVFXTextures.get("Ice").FlowUV, origin - Vector3.new(0, 1.8, 0)
+	animatePart(
+		"IceGlacierMonolith",
+		CFrame.new(base),
+		CFrame.new(base + Vector3.new(0, 4.0, 0)) * CFrame.Angles(0, math.rad(24), 0),
+		{ flow, UITheme.SheenLight, Vector3.new(2.6, 1.4, 2.6), Vector3.new(6.8, 10.2, 6.8), 0.56 }
+	)
 	for i = 0, 4 do
 		local ang = math.rad(i * 72)
 		local pos = origin + Vector3.new(math.cos(ang) * 4.8, -1.8, math.sin(ang) * 4.8)
 		local sCf = CFrame.new(pos) * CFrame.Angles(math.rad(18), ang, 0)
 		local eCf = CFrame.new(pos + Vector3.new(0, 3.4, 0)) * CFrame.Angles(math.rad(26), ang, 0)
-		local spec =
-			{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(1.4, 0.9, 1.4), Vector3.new(3.2, 7.6, 3.2), 0.50 }
-		animatePart("IceShardCluster", sCf, eCf, spec)
+		animatePart(
+			"IceShardCluster",
+			sCf,
+			eCf,
+			{ flow, color, Vector3.new(1.4, 0.9, 1.4), Vector3.new(3.2, 7.6, 3.2), 0.50 }
+		)
 	end
 end
 
 local function playMist(origin: Vector3, color: Color3): ()
+	local flow, base = ElementVFXTextures.get("Mist").FlowUV, origin - Vector3.new(0, 1.4, 0)
 	animatePart(
-		"MistVeilRibbon",
-		CFrame.new(origin - Vector3.new(0, 1.0, 0)),
-		CFrame.new(origin + Vector3.new(0, 2.8, 0)) * CFrame.Angles(0, math.rad(-140), 0),
-		{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(3.0, 1.8, 3.0), Vector3.new(13.5, 6.2, 13.5), 0.55 }
+		"MistEclipseShroud",
+		CFrame.new(base),
+		CFrame.new(base + Vector3.new(0, 3.6, 0)) * CFrame.Angles(0, math.rad(-120), 0),
+		{ flow, color, Vector3.new(3.4, 1.8, 3.4), Vector3.new(11.8, 8.8, 11.8), 0.58 }
 	)
-	VFXSlashAndBeam.spawnDome(origin, UITheme.SheenLight, 10.5, 0.42)
+	animatePart(
+		"MistPhantomRing",
+		CFrame.new(origin) * CFrame.Angles(0, 0, math.rad(90)),
+		CFrame.new(origin + Vector3.new(0, 2.0, 0)) * CFrame.Angles(math.rad(140), 0, math.rad(90)),
+		{ flow, UITheme.SheenLight, Vector3.new(0.5, 3.2, 3.2), Vector3.new(0.4, 12.6, 12.6), 0.52 }
+	)
 end
 
 local function playStorm(origin: Vector3, dir: Vector3, color: Color3): ()
-	VFXSlashAndBeam.spawnVerticalBolt(origin - Vector3.new(0, 1.2, 0), color, 62)
-	playWind(origin, dir, UITheme.SheenLight)
+	VFXSlashAndBeam.spawnVerticalBolt(origin - Vector3.new(0, 1.2, 0), color, 62, "Storm")
+	playWindCuts(origin, dir, UITheme.SheenLight, "Storm")
 	animatePart(
 		"StormCycloneFunnel",
 		CFrame.new(origin - Vector3.new(0, 1.4, 0)),
 		CFrame.new(origin + Vector3.new(0, 5.5, 0)) * CFrame.Angles(0, math.rad(260), 0),
-		{ AssetManifest.VFX.EnergyFlow_UV, color, Vector3.new(3.0, 2.2, 3.0), Vector3.new(11.0, 12.0, 11.0), 0.50 }
+		{
+			ElementVFXTextures.get("Storm").FlowUV,
+			color,
+			Vector3.new(3.0, 2.2, 3.0),
+			Vector3.new(11.0, 12.0, 11.0),
+			0.50,
+		}
 	)
 end
 
@@ -174,11 +200,13 @@ function VFXElementSignatures.play(element: string, origin: Vector3, dir: Vector
 	end
 end
 
-function VFXElementSignatures.smokeColor(vaporKey: string, primary: Color3): ColorSequence
-	if vaporKey == "MistCloud_4x4" then
-		return ColorSequence.new(UITheme.SheenLight, primary)
+function VFXElementSignatures.smokeColor(element: string, primary: Color3): ColorSequence
+	if element == "Fire" then
+		return ColorSequence.new(UITheme.SurfaceElevated, UITheme.BackgroundDeep)
+	elseif element == "Storm" then
+		return ColorSequence.new(primary, UITheme.BackgroundDeep)
 	end
-	return ColorSequence.new(UITheme.SurfaceElevated, UITheme.BackgroundDeep)
+	return ColorSequence.new(UITheme.SheenLight, primary)
 end
 
 function VFXElementSignatures.destroy(): ()
